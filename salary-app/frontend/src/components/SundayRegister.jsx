@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { calculateRow, sundayDaysFromAttendance } from '../../../shared/calc.js';
 import {
   clearSundayOvertime,
+  offDayCode,
   offDayEntries,
   offDaysNotOnRegister,
   priceOffDays,
@@ -231,7 +232,7 @@ export default function SundayRegister({
     const byRow = new Map();
     for (const l of lines) {
       if (!byRow.has(l.row_id)) byRow.set(l.row_id, {});
-      byRow.get(l.row_id)[l.day] = code;
+      byRow.get(l.row_id)[l.day] = offDayCode(l, code);
     }
     let sunday = 0;
     let net = 0;
@@ -247,7 +248,7 @@ export default function SundayRegister({
   const fullPrice = useMemo(() => priceOf(catchUp.full, 'SP'), [catchUp, computed, period]);
   // Days an import marked half day or absent on a day nobody was due: back to
   // the day off, which is what they are until somebody says otherwise.
-  const toRest = catchUp.clocked.filter((l) => l.full !== true && l.code !== 'S');
+  const toRest = catchUp.clocked.filter((l) => l.full !== true && l.code !== (l.rest || 'S'));
   const restPrice = useMemo(() => priceOf(toRest, 'S'), [catchUp, computed, period]);
 
   const dayLabel = (d) => `${weekday(period.year, period.month, d)} ${d}`;

@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.52.0';
+export const VERSION = '2.53.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.53.0',
+    date: '28 Nov 2026',
+    title: 'A paid holiday worked goes on the Sunday register',
+    items: [
+      'Somebody who works **six hours on a paid holiday** (a festival marked PH) now goes on the Sunday register as **HP**, with that date as its own column, at the same day rate as a Sunday. Under six hours the day stays the paid holiday.',
+      'It happens on all three ways in: the punch import, a time typed onto the day, and **applying a festival** over a day somebody had already clocked — which used to write PH over their attendance.',
+      'Holidays already on the grid with six clocked hours are offered at the top of the Sunday tab, with the Sundays, to put on in one press. Like Sunday pay, it is paid from the register and not added to the month\u2019s net.',
+    ],
+  },
   {
     version: '2.52.0',
     date: '28 Nov 2026',

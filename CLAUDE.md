@@ -2251,6 +2251,26 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A paid holiday worked goes on the Sunday register (v2.53.0)
+
+Dinesh, on the Sunday tab: *"sunday ke sath paid holiday ka bhi add hoga isme"*. The register
+has always paid **HP** with its own date column — but **nothing ever wrote HP**: a festival
+writes PH for the people it covers, `protectDecided` lets no punch overrule a PH, and
+`settleOffDays` only judged weekly offs. Whoever came in on Diwali stayed PH.
+
+- **`offDayKind(code, person, period, day)`** in `shared/sundayDuty.js`: `'holiday'` for a
+  stored PH, `'weekly'` for the person's own weekly off, else null. `offDayVerdict(times,
+  period, kind)` uses the **same six-hour line**: holiday → HP / PH, weekly → SP / S.
+- Every write path asks it: `settleOffDays` (punch import, with `summary.holidayWorked` and a
+  sentence in `offDaySentence`), `setAttendance`'s auto-mark branch (a phone punch or a typed
+  time on a PH day), `localStore.js`, the Time tab's `queueSave`, and **`applyHoliday`** — a
+  festival applied over a day with six clocked hours writes **HP**, not PH (only when the
+  festival's mark is PH), and PH/HP days get `minutes = 0`.
+- The Sunday tab's catch-up now offers PH days too: lines carry `kind`, `work` (SP/HP) and
+  `rest` (S/PH); `offDayCode(line, 'SP'|'S')` translates, so one button settles both, and
+  `priceOf` prices each line at its own mark.
+- An HP somebody typed is never touched; leave is not a holiday.
+
 ### The leave register shows the days away (v2.51.2) — `daysAwayInYear` in db.js
 
 Dinesh, with the grid full of A/UL/HF beside a Balances page of zeroes: *"attendance me itni

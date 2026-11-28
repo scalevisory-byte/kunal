@@ -280,14 +280,37 @@ export const ownWeeklyOff = (person = {}, period = {}, day) =>
     policyFor({ weekly_off: person.weekly_off }, { weekly_off: person.company_weekly_off })
   );
 
-/** What a clocked weekly off comes to, by the month's own six-hour line. */
-export function offDayVerdict(times = {}, period = {}) {
+/*
+ * A PAID HOLIDAY WORKED (v2.53.0). Dinesh, on the Sunday register: *"sunday
+ * ke sath paid holiday ka bhi add hoga isme"*. The register has always paid
+ * HP (Holiday Present) - but nothing ever WROTE it: a festival writes PH for
+ * the people it covers, and a punch may not overrule a PH somebody set, so
+ * whoever came in on Diwali stayed PH and never reached the register.
+ *
+ * So a day already marked PH that carries a clock-in is judged by the SAME
+ * six-hour line as a Sunday: six hours is HP (a day's pay on the register),
+ * anything less stays PH - the paid holiday it already was. Nothing else
+ * about PH moves, and an HP somebody typed is never touched.
+ */
+export const HOLIDAY_REST = 'PH';
+export const HOLIDAY_WORKED = 'HP';
+
+/** Which kind of day off this is for the six-hour rule: 'holiday', 'weekly', or null. */
+export function offDayKind(code, person, period, day) {
+  if (code === HOLIDAY_REST) return 'holiday';
+  if (OFF_DAY_MAY_BECOME.has(code) && person && ownWeeklyOff(person, period, day)) return 'weekly';
+  return null;
+}
+
+/** What a clocked weekly off (or paid holiday) comes to, by the month's own six-hour line. */
+export function offDayVerdict(times = {}, period = {}, kind = 'weekly') {
   const needed = Math.round(sundayHoursFor(period) * 60);
   const read = readTimes(times, { deductLunch: !period.lunch_paid });
   const worked = read.worked === null ? null : Math.round(read.worked);
   const full = worked === null ? null : worked >= needed;
+  const holiday = kind === 'holiday';
   return {
-    code: full ? 'SP' : 'S',
+    code: full ? (holiday ? HOLIDAY_WORKED : 'SP') : holiday ? HOLIDAY_REST : 'S',
     worked,
     needed,
     full,
@@ -306,21 +329,18 @@ export function offDayVerdict(times = {}, period = {}) {
 export function settleOffDays(entries = [], { period = {}, personOf = () => null, stored = () => '' } = {}) {
   const out = [];
   const settled = new Set();
-  const summary = { worked: 0, short: 0, unknown: 0, wasHalfDay: 0, wasPresent: 0, wasShort: 0, wasOver: 0 };
+  const summary = { worked: 0, short: 0, unknown: 0, holidayWorked: 0, wasHalfDay: 0, wasPresent: 0, wasShort: 0, wasOver: 0 };
   for (const entry of entries) {
     const person = personOf(entry.employee_id);
     const was = String(stored(entry.employee_id, entry.day) || '').trim().toUpperCase();
-    if (
-      !person ||
-      !entry.in_time ||
-      !OFF_DAY_MAY_BECOME.has(was) ||
-      !ownWeeklyOff(person, period, entry.day)
-    ) {
+    const kind = person && entry.in_time ? offDayKind(was, person, period, entry.day) : null;
+    if (!kind) {
       out.push(entry);
       continue;
     }
-    const verdict = offDayVerdict(entry, period);
-    if (verdict.full) summary.worked += 1;
+    const verdict = offDayVerdict(entry, period, kind);
+    if (kind === 'holiday' && verdict.full) summary.holidayWorked += 1;
+    else if (verdict.full) summary.worked += 1;
     else if (verdict.full === false) summary.short += 1;
     else summary.unknown += 1;
     if (entry.code === 'HF') summary.wasHalfDay += 1;
@@ -368,9 +388,9 @@ export function offDaysNotOnRegister(rows = [], period = {}, { punches = null } 
       if (!Number.isFinite(day) || !entry || typeof entry !== 'object') continue;
       if (!entry.in_time) continue;
       const code = codeOf(entry);
-      if (!OFF_DAY_MAY_BECOME.has(code)) continue;
-      if (!ownWeeklyOff(row, period, day)) continue;
-      const verdict = offDayVerdict(entry, period);
+      const kind = offDayKind(code, row, period, day);
+      if (!kind) continue;
+      const verdict = offDayVerdict(entry, period, kind);
       const id = row.employee_id ?? row.id;
       const shift = usual(row);
       const looksFilled = same(entry.in_time, shift.in) && same(entry.out_time, shift.out);
@@ -386,6 +406,10 @@ export function offDaysNotOnRegister(rows = [], period = {}, { punches = null } 
         employee_name: row.employee_name || row.name || '',
         day,
         code,
+        kind,
+        // The mark it goes on the register as, and the one it rests as.
+        work: kind === 'holiday' ? HOLIDAY_WORKED : 'SP',
+        rest: kind === 'holiday' ? HOLIDAY_REST : 'S',
         in_time: entry.in_time || '',
         out_time: entry.out_time || '',
         worked: verdict.worked,
@@ -430,9 +454,15 @@ export function priceOffDays(row = {}, period = {}, marks = {}) {
   };
 }
 
-/** The write: only the mark and its minutes, so the times and the reason stay. */
+/**
+ * The write: only the mark and its minutes, so the times and the reason stay.
+ * 'SP' means "worked" and 'S' means "the day off" - a holiday line turns them
+ * into HP and PH, so one button settles Sundays and festivals alike.
+ */
+export const offDayCode = (line = {}, code = 'SP') =>
+  code === 'SP' ? line.work || 'SP' : code === 'S' ? line.rest || 'S' : code;
 export const offDayEntries = (lines = [], code = 'SP') =>
-  lines.map((l) => ({ employee_id: l.employee_id, day: l.day, code, minutes: 0 }));
+  lines.map((l) => ({ employee_id: l.employee_id, day: l.day, code: offDayCode(l, code), minutes: 0 }));
 
 /**
  * The off-day line of an import's dry run, in words. One sentence read by
@@ -443,7 +473,7 @@ export function offDaySentence(summary = {}, hours = SUNDAY_DAY_HOURS) {
   const worked = Number(summary.worked) || 0;
   const short = Number(summary.short) || 0;
   const unknown = Number(summary.unknown) || 0;
-  if (!worked && !short && !unknown) return '';
+  if (!worked && !short && !unknown && !Number(summary.holidayWorked)) return '';
   const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const parts = [];
   if (worked) {
@@ -451,6 +481,13 @@ export function offDaySentence(summary = {}, hours = SUNDAY_DAY_HOURS) {
       `${n(worked, 'weekly off was', 'weekly offs were')} worked for the ${hours} hours and ` +
         `${worked === 1 ? 'goes' : 'go'} on the Sunday register as SP - a day's Sunday pay each, ` +
         `settled there and not in the month's net`
+    );
+  }
+  const holidays = Number(summary.holidayWorked) || 0;
+  if (holidays) {
+    parts.push(
+      `${n(holidays, 'paid holiday was', 'paid holidays were')} worked for the ${hours} hours and ` +
+        `${holidays === 1 ? 'goes' : 'go'} on the same register as HP`
     );
   }
   if (short) parts.push(`${n(short, 'was', 'were')} under ${hours} hours and ${short === 1 ? 'stays' : 'stay'} the day off`);

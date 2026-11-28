@@ -133,7 +133,8 @@ test('only a mark nobody chose, or the day off itself, gives way', () => {
   assert.equal(on(9, 8).code, 'P', 'nobody is guessed at');
 
   assert.deepEqual([...got.settled].sort(), ['1:8', '2:8', '3:8']);
-  assert.deepEqual(got.summary, { worked: 1, short: 1, unknown: 1, wasHalfDay: 1, wasPresent: 2, wasShort: 0, wasOver: 1 });
+  // v2.53.0: holidayWorked counts a paid holiday lifted to HP; none here.
+  assert.deepEqual(got.summary, { worked: 1, short: 1, unknown: 1, holidayWorked: 0, wasHalfDay: 1, wasPresent: 2, wasShort: 0, wasOver: 1 });
 });
 
 test('the catch-up finds what is already on the grid, in three piles', () => {

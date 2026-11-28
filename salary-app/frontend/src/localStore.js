@@ -2090,7 +2090,10 @@ export async function handle(method, path, body) {
               period || {},
               day
             );
-            if (!('code' in entry) && times.in_time && OFF_DAY_MAY_BECOME.has(code) && theirOff) {
+            if (!('code' in entry) && times.in_time && code === 'PH') {
+              // A paid holiday worked: the server's rule in `setAttendance`.
+              code = offDayVerdict(times, period || {}, 'holiday').code;
+            } else if (!('code' in entry) && times.in_time && OFF_DAY_MAY_BECOME.has(code) && theirOff) {
               // Their own weekly off: the six-hour line, word for word the
               // server's rule in `setAttendance`.
               code = offDayVerdict(times, period || {}).code;

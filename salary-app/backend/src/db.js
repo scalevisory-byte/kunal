@@ -3210,7 +3210,23 @@ export const applyHoliday = db.transaction((holiday) => {
     `INSERT INTO attendance (period_id, employee_id, day, code, minutes) VALUES (?, ?, ?, ?, 0)
      ON CONFLICT(period_id, employee_id, day) DO UPDATE SET code = excluded.code`
   );
-  for (const person of people) upsert.run(holiday.period_id, person.id, holiday.day, holiday.code);
+  /* Somebody who already WORKED that day (v2.53.0): a paid holiday written over
+     six clocked hours would wipe the fact that they came in. Six hours or more
+     goes down as HP (holiday worked, on the Sunday register); anything less is
+     the paid holiday. Only for PH - a festival set to write some other mark
+     writes it as before. And a paid-by-the-day mark carries no minutes. */
+  const period = getPeriod(holiday.period_id) || {};
+  const dayRow = db.prepare(
+    `SELECT in_time, lunch_out, lunch_in, out_time FROM attendance WHERE period_id = ? AND employee_id = ? AND day = ?`
+  );
+  const zero = db.prepare(`UPDATE attendance SET minutes = 0 WHERE period_id = ? AND employee_id = ? AND day = ?`);
+  for (const person of people) {
+    let code = holiday.code;
+    const times = holiday.code === 'PH' ? dayRow.get(holiday.period_id, person.id, holiday.day) : null;
+    if (times?.in_time) code = offDayVerdict(times, period, 'holiday').code;
+    upsert.run(holiday.period_id, person.id, holiday.day, code);
+    if (code === 'PH' || code === 'HP') zero.run(holiday.period_id, person.id, holiday.day);
+  }
   db.prepare(`UPDATE holidays SET applied_at = datetime('now') WHERE id = ?`).run(holiday.id);
   return people.length;
 });
@@ -3496,7 +3512,11 @@ const writeAttendance = db.transaction((periodId, entries) => {
        * followed. And a day punched in but never out is marked Present with no
        * minutes: somebody was here, and nothing invents a departure.
        */
-      if (!('code' in entry) && times.in_time && OFF_DAY_MAY_BECOME.has(code) && isOwnOff(employeeId, day)) {
+      if (!('code' in entry) && times.in_time && code === 'PH') {
+        /* A paid holiday with a clock-in on it (v2.53.0): six hours is HP, on
+           the Sunday register; less stays the paid holiday. */
+        code = offDayVerdict(times, month || {}, 'holiday').code;
+      } else if (!('code' in entry) && times.in_time && OFF_DAY_MAY_BECOME.has(code) && isOwnOff(employeeId, day)) {
         /* Their own weekly off: judged by the six-hour line, never as a short
            working day. A phone punch on a Sunday used to come out P or HF -
            and HF docks half a day from somebody who came in on their day off. */

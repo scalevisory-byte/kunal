@@ -858,12 +858,13 @@ export const HELP = [
     keywords: [
       'sunday', 'SP', 'HP', 'holiday working', 'register', 'ravivar', 'extra day',
       'sunday present', 'sunday nathi', 'sunday show nathi', 'sunday count', 'sunday alag',
-      'sunday nahi dikh raha', 'weekly off worked', 'day off worked', 'sunday approval', 'sunday payment approval', 'manager approve sunday',
+      'sunday nahi dikh raha', 'weekly off worked', 'day off worked', 'paid holiday', 'festival worked', 'holiday present', 'tyohar', 'sunday approval', 'sunday payment approval', 'manager approve sunday',
     ],
     lines: [
       'The **Sunday** tab. It is both things at once: which Sundays each person worked, and what that comes to in money. (The same register is also a fold at the bottom of **Attendance**, where somebody marking the grid is already standing.)',
       '**Somebody who clocks six hours on their own day off is put on the register by the punch import** — the day is written **SP**. Under six hours, or with no out time yet, the day stays the weekly off (**S**) with the times kept, and the evening’s pull settles it once the out punch arrives. It is their OWN day off that counts: for a driver off on Thursdays, it is the Thursday.',
       '**Days already on the grid are offered at the top of the tab.** An import before this used to write a Sunday as an ordinary day, so nobody the readers saw ever reached the register. The line names how many carried the six hours and what that comes to, and one button puts them on. Days under six hours are listed apart and added one by one, by name, if they should count.',
+      '**A paid holiday worked goes on it too.** A festival day marked **PH** with six clocked hours becomes **HP** (holiday worked) — by the punch import, by a time typed onto the day, and when the festival is applied over a day somebody had already clocked. Under six hours it stays PH, the paid holiday. The date gets its own column beside the Sundays, at the same day rate.',
       'Anybody else is added by hand: mark the day **SP** (worked the off day) or **HP** (worked the holiday) and the person appears with their day rate and what they are owed.',
       'Each row: a ✓ per date worked, the **hours** the clock says for those days, the **day rate** (salary ÷ 26), the **amount**, who paid it and whether it is done.',
       'It is paid and ticked off separately from the month’s salary, with its own status — the salary sheet’s net payable does not include a rupee of it.',

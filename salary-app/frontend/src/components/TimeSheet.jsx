@@ -202,7 +202,9 @@ export default function TimeSheet({ period, rows, onSave, onPatchPeriod, locked,
            HF docks half a day from somebody who came in on their day off. */
         const onOwnOff =
           !!row && !!merged.in_time && OFF_DAY_MAY_BECOME.has(current) && ownWeeklyOff(row, period, d);
-        const code = onOwnOff
+        const code = !!merged.in_time && current === 'PH'
+          ? offDayVerdict(merged, period, 'holiday').code
+          : onOwnOff
           ? offDayVerdict(merged, period).code
           : worked.code && AUTO_MARKS.has(current)
             ? worked.code
