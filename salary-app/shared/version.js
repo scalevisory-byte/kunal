@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.4';
+export const VERSION = '2.55.5';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.5',
+    date: '29 Nov 2026',
+    title: 'Employees see their own leave month by month',
+    items: [
+      'On the employee login, **My leave** has a **Month by month** button under the leave figures. It opens a short table — each month, how many days it took off the yearly limit, and what made that up (“1 absent · 1 no approval (×2)”) — with the year’s total and what is left at the foot.',
+      'It stays closed until pressed, and it shows only their own days — the same figures the office sees on Leave → Balances.',
+    ],
+  },
   {
     version: '2.55.4',
     date: '29 Nov 2026',

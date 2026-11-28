@@ -7379,3 +7379,6 @@ td.tr-actions button + button { margin-left: 0.4rem; }
 /* Sunday register: a paid holiday's column (v2.55.3). Opaque - a sticky
    header cell must be, or the rows scroll through it. */
 table.sheet thead th.holiday { background: color-mix(in srgb, var(--warn) 14%, var(--line-soft)); }
+.my-leave-months { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
+.my-leave-months .table-wrap { width: 100%; }
+.my-leave-months td.my-made-of { white-space: normal; }

@@ -68,6 +68,11 @@ test('absent, unpaid, no-approval and half days are on the register, beside the 
   const { usedOf } = await import('../../shared/leavePolicy.js');
   const sum = Object.values(row.yearly.months).reduce((t, m) => t + usedOf(m), 0);
   assert.equal(sum, row.yearly.used, 'the months add up to the year');
+
+  // v2.55.5: the employee's own page reads the same months, theirs only.
+  const { leaveBalanceFor } = await import('../src/leaveBalance.js');
+  const mine = leaveBalanceFor({ ...emp }, 2026);
+  assert.deepEqual(mine.yearly.months, row.yearly.months);
 });
 
 test('an application is refused once absences have used the twenty up, and UL is limited too', async () => {

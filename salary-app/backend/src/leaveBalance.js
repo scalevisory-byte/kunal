@@ -13,7 +13,7 @@
  */
 import { ATTENDANCE_CODES } from '../../shared/calc.js';
 import { ledgersFor } from '../../shared/leaveLedger.js';
-import { getEmployee, leavePolicy, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
+import { getEmployee, leaveByMonthInYear, leavePolicy, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
 import { LIMITED_LEAVE, usedOf, yearlyLeave } from '../../shared/leavePolicy.js';
 import { managerOf } from './attendanceSelf.js';
 import { MANAGER_FIRST_KINDS, daysOf } from '../../shared/attendanceRequests.js';
@@ -61,7 +61,13 @@ export function leaveBalanceFor(employee, year = new Date().getFullYear()) {
     /* The one balance that matters once casual and sick leave are unpaid:
        the two together against the year's limit. Null while the rule is off. */
     yearly: policy.on
-      ? { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: usedOf(line) }) }
+      ? {
+          ...line,
+          ...yearlyLeave({ limit: policy.yearly_limit, used: usedOf(line) }),
+          /* v2.55.4/5: the same days, month by month - the employee's own
+             page shows them (Dinesh: "employee login me bhi monthwise"). */
+          months: leaveByMonthInYear(year, employee.id).get(employee.id) || {},
+        }
       : null,
     types: ledgers.map((l) => {
       const type = TYPES.find((t) => t.code === l.code);

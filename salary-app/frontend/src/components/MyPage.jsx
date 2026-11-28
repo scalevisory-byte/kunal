@@ -21,6 +21,7 @@ import MyDashboard from './my/MyDashboard.jsx';
 import { WEEKDAYS, monthWeeks } from '../../../shared/monthGrid.js';
 import { noticeCheck, workingDayFor } from '../../../shared/leaveNotice.js';
 import { todayIso } from '../../../shared/today.js';
+import { usedOf } from '../../../shared/leavePolicy.js';
 import MyHolidays from './my/MyHolidays.jsx';
 import MyDocuments from './my/MyDocuments.jsx';
 import MyAssets from './my/MyAssets.jsx';
@@ -1029,6 +1030,7 @@ useEffect(() => {
               days you can take in the year — an absence without approval counts as two — and each day comes off that month's salary. Once they are
               used, no more leave can be applied for.
             </p>
+            <MyLeaveMonths yearly={leave.balance.yearly} />
           </>
         ) : (
           <div className="figures">
@@ -1599,6 +1601,76 @@ function MyCalendar({ period, days: all = [], punches = {}, matched = '', what }
           )
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * THEIR LEAVE, MONTH BY MONTH (v2.55.5). Dinesh: *"employee login me bhi
+ * monthwise leave dikhao"* - and, of the office's version, *"optional
+ * rakhna"*. So it is behind a button, and when open it is the same slices
+ * the office's register shows: the months add up to the year above.
+ */
+const MY_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function MyLeaveMonths({ yearly }) {
+  const [open, setOpen] = useState(false);
+  const months = Object.keys(yearly?.months || {})
+    .map(Number)
+    .sort((a, b) => a - b);
+  if (!months.length) return null;
+  /* Three columns, so it fits a phone: the figure that matters first, then
+     what made it up in words. Seven narrow columns ran off a 414px screen
+     with "Counted" - the point of the table - out of sight. */
+  const NAMES = [
+    ['CL', 'casual'],
+    ['SL', 'sick'],
+    ['UL', 'unpaid'],
+    ['A', 'absent'],
+    ['AD', 'no approval (×2)'],
+    ['HF', 'half day (not counted)'],
+  ];
+  const madeOf = (line) =>
+    NAMES.filter(([k]) => line[k])
+      .map(([k, word]) => `${line[k]} ${word}`)
+      .join(' · ');
+  return (
+    <div className="my-leave-months">
+      <button type="button" className="ghost" onClick={() => setOpen(!open)}>
+        {open ? 'Hide month by month' : 'Month by month'}
+      </button>
+      {open && (
+        <div className="table-wrap">
+          <table className="sheet">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th className="num" title="What the month took off the limit">Counted</th>
+                <th>Made up of</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((m) => {
+                const line = { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0, ...yearly.months[m] };
+                return (
+                  <tr key={m}>
+                    <td>{MY_MONTHS[m - 1]}</td>
+                    <td className="num strong">{days(usedOf(line))}</td>
+                    <td className="muted small my-made-of">{madeOf(line) || '-'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Year</td>
+                <td className="num strong">{days(yearly.used)}</td>
+                <td className="muted small">of {yearly.limit}, {days(yearly.left)} left</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

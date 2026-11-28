@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Their own leave, month by month (v2.55.5)
+
+Dinesh: *"employee login me bhi monthwise leave dikhao"*. `leaveByMonthInYear(year, employeeId)`
+now takes an employee, and `leaveBalanceFor` carries `yearly.months` - so `/api/me/leave` (login's
+own id) and the manager's team view get the same months the office register does.
+`MyLeaveMonths` in MyPage.jsx sits under the leave figures **behind a button** (his "optional").
+**Three columns, not seven**: Month / Counted / "made up of" in words - the seven-column first
+draft ran off a 414px phone with Counted, the column that matters, out of sight.
+
 ### Leave month by month (v2.55.4)
 
 Dinesh: *"monthwise leave dekhni he to"*, then *"optional rakhna"*. `leaveByMonthInYear(year)` in

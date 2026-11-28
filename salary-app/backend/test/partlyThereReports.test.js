@@ -254,3 +254,10 @@ test('every paid holiday has a column on the Sunday register, worked or not (v2.
   assert.ok(reg.includes('new Set(holidayDays)'), 'the holiday days seed the columns');
   assert.ok(reg.includes('a Sunday or a paid holiday as an ordinary day'));
 });
+
+test('the employee login shows their own leave month by month, behind a button (v2.55.5)', () => {
+  const my = read('frontend/src/components/MyPage.jsx');
+  assert.ok(my.includes('<MyLeaveMonths yearly={leave.balance.yearly} />'));
+  assert.ok(my.includes("'Month by month'"), 'closed until pressed');
+  assert.ok(my.includes('usedOf(line)'), 'counted by the same rule as the limit');
+});

@@ -2663,15 +2663,16 @@ export function daysAwayInYear(year) {
  * the twelve add up to the year's figures on the register.
  * Map employee_id -> { month: { CL, SL, UL, A, AD, HF } }.
  */
-export function leaveByMonthInYear(year) {
+export function leaveByMonthInYear(year, employeeId = null) {
   const rows = db
     .prepare(
       `SELECT a.employee_id, p.month, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD', 'HF')
+          ${employeeId ? 'AND a.employee_id = ?' : ''}
         GROUP BY a.employee_id, p.month, a.code`
     )
-    .all(Number(year));
+    .all(...(employeeId ? [Number(year), Number(employeeId)] : [Number(year)]));
   const out = new Map();
   for (const r of rows) {
     const person = out.get(r.employee_id) || {};
