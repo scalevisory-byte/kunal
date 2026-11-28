@@ -349,3 +349,13 @@ test('the leave balance report shows the yearly rule when it is on', () => {
   assert.match(src, /if \(yearly\.policy\?\.on\)/);
   assert.match(src, /<LeaveYearly rows=\{own\}/);
 });
+
+test('no report is only a pointer to another tab any more', async () => {
+  // "yaha pe bhi kuch nahi aa raha": settlement, leave ledger and year end
+  // each said "it opens on the X tab" and showed nothing.
+  const { REPORTS } = await import('../../shared/reportCatalog.js');
+  const pointers = REPORTS.filter((r) => String(r.at || '').startsWith('tab:')).map((r) => r.id);
+  assert.deepEqual(pointers, []);
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/src/components/Reports.jsx'), 'utf8');
+  for (const id of ['settlement', "'leave-ledger'", "'leave-year-end'", "'leave-bonus-register'"]) assert.match(src, new RegExp(`\\n    ${id}: \\(\\) =>`), id);
+});

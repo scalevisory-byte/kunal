@@ -125,7 +125,7 @@ export const REPORTS = [
     { filters: ['month', 'company'], at: 'panel:sunday-holiday-pay',
       note: 'Sunday work and holiday work side by side - dates, days and amounts - and what the register pays.' }),
   R('settlement', 'Full and final settlement', 'payroll', 'ready',
-    { filters: ['employee'], at: 'tab:people', note: 'People → exits. No export yet.' }),
+    { filters: ['employee'], at: 'panel:settlement', note: 'Everybody who has left and their full and final; pick a person for their statement. The same screen as People → Exits.' }),
 
   /* ---- C. Leave ---- */
   R('leave-month', 'Monthly leave register', 'leave', 'ready',
@@ -139,14 +139,14 @@ export const REPORTS = [
   R('leave-by-department', 'Department-wise leave summary', 'leave', 'ready',
     { filters: ['month', 'company', 'department'], at: 'panel:leave-by-department' }),
   R('leave-ledger', 'Employee leave ledger', 'leave', 'ready',
-    { filters: ['employee'], at: 'tab:leave',
-      note: 'Leave → a name opens their ledger: opening, credits, every day taken, closing.' }),
+    { filters: ['employee'], at: 'panel:leave-ledger',
+      note: 'Pick a person: opening, credits, every day taken, closing. The same ledger as Leave → a name.' }),
   R('leave-bonus-register', 'Leave bonus register', 'leave', 'ready',
-    { filters: ['company'], at: 'tab:leave',
+    { filters: ['company'], at: 'panel:leave-bonus-register',
       note: 'The contract\u2019s yearly bonus: each person\u2019s leaves month by month, their slab, the bonus and where it was paid. Paid from Leave \u2192 Bonus.' }),
   R('leave-year-end', 'Carry forward and lapsed leave', 'leave', 'ready',
-    { filters: ['company'], at: 'tab:leave',
-      note: 'Leave → Year end. Preview first; posting writes two entries per carried line.' }),
+    { filters: ['company'], at: 'panel:leave-year-end',
+      note: 'What carries into next year and what lapses. Preview first; posting writes two entries per carried line. The same screen as Leave → Year end.' }),
 
   /* ---- D. Statutory ---- */
   R('pf-register', 'PF register', 'statutory', 'ready', { at: 'panel:statutory' }),

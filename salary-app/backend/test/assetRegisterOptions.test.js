@@ -273,7 +273,8 @@ test('the register screen: one filter for the list and every count, and the brie
   // The filter used to be written out three times and the copies drifted.
   assert.equal((src.match(/if \(filter === 'out' && assetStatus\(a\) !== 'assigned'\) return false;/g) || []).length, 0);
   assert.match(src, /const passes = \(a, skip = ''\)/);
-  assert.match(src, /groupTally\(everything\.filter\(\(a\) => passes\(a, 'group'\)\)\)/);
+  // (v2.57.1: the group buttons roll their subgroups up - `{ top: true }`.)
+  assert.match(src, /groupTally\(everything\.filter\(\(a\) => passes\(a, 'group'\)\)(, \{ top: true \})?\)/);
   assert.match(src, /natureTally\(everything\.filter\(\(a\) => passes\(a, 'nature'\)\)\)/);
   assert.match(src, /passes\(a, 'status'\)/);
   for (const words of ['On the register', 'Out with staff', 'In the office', 'Being repaired', 'Damaged', 'Written off', 'Disposed', 'Not specified', '+ Add group']) {
@@ -304,4 +305,29 @@ test('ledger search: the people list, the ledger itself and the statement can ea
   const statement = read('../../frontend/src/components/people/AssetStatement.jsx');
   assert.match(statement, /shownBlocks\.map/);
   assert.ok(read('../../frontend/src/components/people/Assets.jsx').includes('<HandoverSlips onError={onError} employees={employees} />'));
+});
+
+test('subgroups: one level, rolled up into their group, and refused deeper', async () => {
+  const top = (await call(admin, 'POST', '/api/people/asset-masters', { kind: 'category', name: 'Office kit' })).body;
+  const sub = await call(admin, 'POST', '/api/people/asset-masters', { kind: 'category', name: 'Screens', parent_id: top.id });
+  assert.equal(sub.status, 201, JSON.stringify(sub.body));
+  const deeper = await call(admin, 'POST', '/api/people/asset-masters', { kind: 'category', name: 'Big screens', parent_id: sub.body.id });
+  assert.equal(deeper.status, 400, 'groups inside groups inside groups are refused');
+  await call(admin, 'POST', '/api/people/asset-masters', { kind: 'type', name: 'Monitor', parent_id: sub.body.id });
+  make('Dell monitor', { kind: 'Monitor' });
+  const list = (await call(admin, 'GET', '/api/people/asset-masters')).body.masters;
+  assert.equal(list.find((m) => m.id === sub.body.id).assets, 1);
+  assert.equal(list.find((m) => m.id === top.id).assets, 1, 'the group counts its subgroup');
+  // A group with a subgroup under it is not deleted out from under it.
+  assert.equal((await call(admin, 'DELETE', `/api/people/asset-masters/${top.id}`)).status, 400);
+});
+
+test('a bulk update shows on the asset\'s own History tab', async () => {
+  const fresh = make('History laptop', { department: 'Accounts' });
+  await call(admin, 'POST', '/api/people/assets/bulk/update', { ids: [fresh.id], patch: { department: 'Sales' } });
+  const hist = (await call(admin, 'GET', `/api/people/assets/${fresh.id}/history`)).body;
+  const line = hist.events.find((e) => e.what === 'Bulk update');
+  assert.ok(line, 'the change is on the timeline');
+  assert.match(line.detail, /Accounts → Sales/);
+  assert.equal(line.by, 'Dinesh');
 });

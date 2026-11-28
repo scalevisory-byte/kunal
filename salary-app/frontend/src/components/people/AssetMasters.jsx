@@ -27,7 +27,7 @@ const LISTS = [
   [
     'category',
     'Categories',
-    'These ARE the register’s groups — IT equipment, Furniture, Vehicles. Add one here and it becomes a group button on the register, with the Types under it counting towards it.',
+    'These ARE the register’s groups — IT equipment, Furniture, Vehicles. Add one here and it becomes a group button on the register, with the Types under it counting towards it. A group can have subgroups (IT equipment › Laptops): pick the group under “Under”, or type it in the subgroup box beside the group.',
   ],
   [
     'type',
@@ -78,7 +78,7 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
       await api.post('/people/asset-masters', {
         kind,
         name: name.trim(),
-        parent_id: kind === 'type' ? Number(parent) || null : null,
+        parent_id: kind === 'type' || kind === 'category' ? Number(parent) || null : null,
         ...(kind === 'vendor' ? contact : {}),
       });
       setName('');
@@ -144,13 +144,18 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
       onError(err);
     }
   };
+  /*
+   * Under each group: its SUBGROUPS (categories under it, one level - v2.57.1)
+   * and its TYPES (Laptop, Chair). Typed in place, keyed by what is added.
+   */
   const [sub, setSub] = useState({});
-  const addSub = async (category) => {
-    const name = String(sub[category.id] || '').trim();
+  const addUnder = async (category, kind) => {
+    const key = `${kind}-${category.id}`;
+    const name = String(sub[key] || '').trim();
     if (!name) return;
     try {
-      await api.post('/people/asset-masters', { kind: 'type', name, parent_id: category.id });
-      setSub((s) => ({ ...s, [category.id]: '' }));
+      await api.post('/people/asset-masters', { kind, name, parent_id: category.id });
+      setSub((s) => ({ ...s, [key]: '' }));
       await load();
     } catch (err) {
       onError(err);
@@ -199,7 +204,18 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
             <select value={parent} onChange={(e) => setParent(e.target.value)}>
               <option value="">Choose a category…</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
+                <option key={c.id} value={c.id}>{c.parent_name ? `${c.parent_name} › ${c.name}` : c.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {kind === 'category' && (
+          <label className="field inline">
+            Under
+            <select value={parent} onChange={(e) => setParent(e.target.value)}>
+              <option value="">— a group of its own</option>
+              {categories.filter((c) => !c.parent_id).map((c) => (
+                <option key={c.id} value={c.id}>a subgroup of {c.name}</option>
               ))}
             </select>
           </label>
@@ -278,23 +294,45 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
                 </button>
               </span>
               {kind === 'category' ? (
-                <div className="master-subs">
-                  <span className="muted small">Subgroups (types):</span>{' '}
-                  {rows
-                    .filter((t) => t.kind === 'type' && t.parent_id === row.id)
-                    .map((t) => (
-                      <span key={t.id} className={`chip${Number(t.active) === 0 ? ' chip-off' : ''}`} title={`${t.assets || 0} assets`}>
-                        {t.name} <span className="chip-n">{t.assets || 0}</span>
-                      </span>
-                    ))}
-                  <input
-                    className="master-sub-input"
-                    value={sub[row.id] || ''}
-                    placeholder="+ subgroup, e.g. Laptop"
-                    onChange={(e) => setSub((s) => ({ ...s, [row.id]: e.target.value }))}
-                    onKeyDown={(e) => e.key === 'Enter' && addSub(row)}
-                  />
-                </div>
+                <>
+                  {/* Subgroups only under a top-level group: one level, never deeper. */}
+                  {!row.parent_id ? (
+                    <div className="master-subs">
+                      <span className="muted small">Subgroups:</span>{' '}
+                      {rows
+                        .filter((c) => c.kind === 'category' && c.parent_id === row.id)
+                        .map((c) => (
+                          <span key={c.id} className={`chip${Number(c.active) === 0 ? ' chip-off' : ''}`} title={`${c.assets || 0} assets`}>
+                            {c.name} <span className="chip-n">{c.assets || 0}</span>
+                          </span>
+                        ))}
+                      <input
+                        className="master-sub-input"
+                        value={sub[`category-${row.id}`] || ''}
+                        placeholder="+ subgroup, e.g. Laptops"
+                        onChange={(e) => setSub((s) => ({ ...s, [`category-${row.id}`]: e.target.value }))}
+                        onKeyDown={(e) => e.key === 'Enter' && addUnder(row, 'category')}
+                      />
+                    </div>
+                  ) : null}
+                  <div className="master-subs">
+                    <span className="muted small">Types:</span>{' '}
+                    {rows
+                      .filter((t) => t.kind === 'type' && t.parent_id === row.id)
+                      .map((t) => (
+                        <span key={t.id} className={`chip${Number(t.active) === 0 ? ' chip-off' : ''}`} title={`${t.assets || 0} assets`}>
+                          {t.name} <span className="chip-n">{t.assets || 0}</span>
+                        </span>
+                      ))}
+                    <input
+                      className="master-sub-input"
+                      value={sub[`type-${row.id}`] || ''}
+                      placeholder="+ type, e.g. Laptop"
+                      onChange={(e) => setSub((s) => ({ ...s, [`type-${row.id}`]: e.target.value }))}
+                      onKeyDown={(e) => e.key === 'Enter' && addUnder(row, 'type')}
+                    />
+                  </div>
+                </>
               ) : null}
               {kind === 'vendor' && open === row.id ? (
                 <div className="grid master-contact">

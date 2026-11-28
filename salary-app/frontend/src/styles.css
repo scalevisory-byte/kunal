@@ -7514,3 +7514,9 @@ button.active .chip-n { background: rgba(255, 255, 255, 0.2); color: #fff; }
 }
 :root[data-theme='dark'] .ai-mark { background: #4a3a14; color: #f5d68a; }
 :root[data-theme='dark'] .vf-field.ai-filled input { background: #2c2618; border-color: #8a6a24; }
+
+/* Reports → a report that needs one person first (v2.57.1). */
+.report-pick .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.report-pick .chip { font-size: 0.8rem; padding: 0.2rem 0.55rem; }
+/* The subgroups of the group picked on the asset register. */
+.subgroup-chips { margin-top: -0.1rem; padding-left: 0.6rem; border-left: 2px solid #d6dbe4; }

@@ -8,7 +8,7 @@ import { ASSET_STATES, allocationProblem, assetStatus, statusLabel } from '../..
 import { isOut, registerTotals, whereItIs } from '../../../../shared/assetReport.js';
 import { onRegister } from '../../../../shared/assetStatus.js';
 import { matchesFilter } from '../../../../shared/assetDashboard.js';
-import { groupActive, groupLabel, groupOf, groupTally, setOwnGroups } from '../../../../shared/assetGroups.js';
+import { groupActive, groupLabel, groupName, groupOf, groupTally, isSubgroup, setOwnGroups, topGroupOf } from '../../../../shared/assetGroups.js';
 import { NATURES, matchesNature, natureLabel, natureOf, natureTally } from '../../../../shared/assetNature.js';
 import AssetClaims from './AssetClaims.jsx';
 import { assetAlerts, nameSome } from '../../../../shared/assetAlerts.js';
@@ -227,6 +227,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
    * group at a time, blank for all of them.
    */
   const [group, setGroup] = useState('');
+  /* A subgroup inside the group picked above (v2.57.1); blank for all of it. */
+  const [subgroup, setSubgroup] = useState('');
   const [query, setQuery] = useState('');
   /*
    * The alert line somebody clicked, as { label, ids }.
@@ -470,7 +472,9 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
      * The group is WORKED OUT from the kind, never read off a column - so
      * narrowing by it cannot disagree with what the row says it is.
      */
-    if (skip !== 'group' && group && groupOf(a.kind, a.label) !== group) return false;
+    // A group takes in its subgroups; a subgroup narrows inside it.
+    if (skip !== 'group' && group && topGroupOf(groupOf(a.kind, a.label)) !== group) return false;
+    if (skip !== 'group' && skip !== 'subgroup' && subgroup && groupOf(a.kind, a.label) !== subgroup) return false;
     if (skip !== 'nature' && !matchesNature(a, nature)) return false;
     /* One person's things: who HAS it now, never who once had it. */
     if (pick.employee_id && !(isOut(a) && Number(a.employee_id) === Number(pick.employee_id))) return false;
@@ -493,7 +497,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
   const shown = useMemo(
     () => everything.filter((a) => passes(a)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [everything, filter, q, narrowed, group, nature, dateFocus, pick, masters]
+    [everything, filter, q, narrowed, group, subgroup, nature, dateFocus, pick, masters]
   );
   /* The ticked rows, as assets - from the whole register, so a tick survives a filter change. */
   const tickedRows = useMemo(() => everything.filter((a) => ticked.has(a.id)), [everything, ticked]);
@@ -506,7 +510,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [everything, q, narrowed, group, nature, dateFocus, pick, masters]);
+  }, [everything, q, narrowed, group, subgroup, nature, dateFocus, pick, masters]);
   /*
    * v2.39.0: SORT, PAGE AND CHOOSE COLUMNS - on what is already filtered.
    *
@@ -614,7 +618,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
    * the whole list. The same rule the test-results filter follows.
    */
   const groups = useMemo(
-    () => groupTally(everything.filter((a) => passes(a, 'group'))),
+    () => groupTally(everything.filter((a) => passes(a, 'group')), { top: true }),
     /* `masters` is in here because the office's own categories decide what
        the groups ARE - adding one has to redraw these buttons. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -625,10 +629,20 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
    * Fixed / Movable / not said, counted the same way and for the same
    * reason: before its own filter, after every other one.
    */
+  /* The subgroups of the group picked, each with its count. */
+  const subgroups = useMemo(
+    () =>
+      group
+        ? groupTally(everything.filter((a) => passes(a, 'subgroup'))).filter((g) => isSubgroup(g.group) && topGroupOf(g.group) === group)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [everything, filter, q, narrowed, masters, nature, pick, dateFocus, group]
+  );
+
   const natures = useMemo(
     () => natureTally(everything.filter((a) => passes(a, 'nature'))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [everything, filter, q, narrowed, group, masters, pick, dateFocus]
+    [everything, filter, q, narrowed, group, subgroup, masters, pick, dateFocus]
   );
 
   /* Who is holding something, for the "whose" dropdown: only people who are. */
@@ -994,7 +1008,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
           onError={onError}
           onChanged={takeMasters}
           onListGroup={(key) => {
-            setGroup(key);
+            setGroup(topGroupOf(key));
+            setSubgroup(isSubgroup(key) ? key : '');
             setFilter('all');
             setView('register');
           }}
@@ -1315,7 +1330,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
             ))}
           </select>
         )}
-        {(q || Object.values(pick).some(Boolean) || filter !== 'all' || group || nature) && (
+        {(q || Object.values(pick).some(Boolean) || filter !== 'all' || group || subgroup || nature) && (
           <button
             className="link"
             onClick={() => {
@@ -1323,6 +1338,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
               setPick({ company_id: '', branch_id: '', department: '', kind: '', employee_id: '' });
               setFilter('all');
               setGroup('');
+              setSubgroup('');
               setNature('');
             }}
           >
@@ -1570,14 +1586,14 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
 
       {assets.length > 0 && (
         <div className="sub-tabs toolbar group-chips">
-          <button className={group ? undefined : 'active'} onClick={() => setGroup('')}>
+          <button className={group ? undefined : 'active'} onClick={() => { setGroup(''); setSubgroup(''); }}>
             All groups <span className="chip-n">{groups.reduce((n, g) => n + g.count, 0)}</span>
           </button>
           {groups.map((g) => (
             <button
               key={g.group}
               className={`${group === g.group ? 'active' : ''}${groupActive(g.group) ? '' : ' chip-off'}`.trim() || undefined}
-              onClick={() => setGroup(group === g.group ? '' : g.group)}
+              onClick={() => { setGroup(group === g.group ? '' : g.group); setSubgroup(''); }}
               title={`${g.kinds.join(', ')}${groupActive(g.group) ? '' : ' — switched off: kept for these assets, not offered for new ones'}`}
             >
               {g.label} <span className="chip-n">{g.count}</span>
@@ -1609,9 +1625,28 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
               <button className="link" onClick={() => setNewGroup(null)}>cancel</button>
             </span>
           ))}
-          <button className="link" onClick={() => setView('masters')} title="Rename, switch off, and the types under each group">
+          <button className="link" onClick={() => setView('masters')} title="Rename, switch off, subgroups and the types under each group">
             manage groups
           </button>
+        </div>
+      )}
+      {/* The subgroups of the group picked, if it has any (v2.57.1). */}
+      {group && subgroups.length > 0 && (
+        <div className="sub-tabs toolbar group-chips subgroup-chips">
+          <span className="muted small">{groupName(group)} ›</span>
+          <button className={subgroup ? undefined : 'active'} onClick={() => setSubgroup('')}>
+            All of it <span className="chip-n">{groups.find((g) => g.group === group)?.count ?? 0}</span>
+          </button>
+          {subgroups.map((g) => (
+            <button
+              key={g.group}
+              className={`${subgroup === g.group ? 'active' : ''}${groupActive(g.group) ? '' : ' chip-off'}`.trim() || undefined}
+              onClick={() => setSubgroup(subgroup === g.group ? '' : g.group)}
+              title={g.kinds.join(', ')}
+            >
+              {groupName(g.group)} <span className="chip-n">{g.count}</span>
+            </button>
+          ))}
         </div>
       )}
 

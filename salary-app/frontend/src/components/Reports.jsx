@@ -1,4 +1,7 @@
 import SlipReport from './SlipReport.jsx';
+import Leaving from './people/Leaving.jsx';
+import LeaveLedger from './LeaveLedger.jsx';
+import LeaveYearEnd from './LeaveYearEnd.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   STANDALONE,
@@ -286,8 +289,38 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
   const monthly = (draw) =>
     shown ? draw(shown) : <p className="muted small">No month is open. Open one at the top of the page and this report fills in.</p>;
 
+  /*
+   * THE LAST THREE POINTERS (v2.57.1, "yaha pe bhi kuch nahi aa raha"): the
+   * full and final, the leave ledger and the year end were each a sentence
+   * pointing at another tab. They are the SAME screens as there, opened here.
+   */
+  const pickedPerson = filters.employee_id ? employees.find((e) => String(e.id) === String(filters.employee_id)) : null;
   const PANELS = {
     payslip: () => (shown ? <SlipReport payroll={shown} /> : null),
+    settlement: () => (
+      <Leaving key={filters.employee_id || 'all'} employees={employees} onReload={onReload} onError={(err) => setError(err.message)} only={pickedPerson} />
+    ),
+    'leave-ledger': () =>
+      pickedPerson ? (
+        <LeaveLedger key={pickedPerson.id} employeeId={pickedPerson.id} year={period?.year} onClose={() => setFilters((f) => ({ ...f, employee_id: '' }))} />
+      ) : (
+        <div className="report-pick">
+          <p className="muted small">Pick a person in the Employee box above, or click a name:</p>
+          <div className="chips">
+            {employees
+              .filter((e) => e.active !== 0 && e.active !== false)
+              .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+              .map((e) => (
+                <button key={e.id} className="chip" onClick={() => setFilters((f) => ({ ...f, employee_id: String(e.id) }))}>
+                  {e.name}
+                </button>
+              ))}
+          </div>
+        </div>
+      ),
+    'leave-year-end': () => (
+      <LeaveYearEnd year={period?.year} companyId={filters.company_id || null} onDone={() => onReload?.()} onError={(m) => setError(typeof m === 'string' ? m : m?.message)} />
+    ),
     'leave-bonus-register': () => <LeaveBonusRegisterReport period={period} companyId={filters.company_id || null} />,
     'payroll-by-company': () => <Totals period={period} payroll={shown} grab={grab} />,
     'cost-company': () => <Totals period={period} payroll={shown} grab={grab} />,

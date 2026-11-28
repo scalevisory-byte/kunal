@@ -45,7 +45,7 @@ import {
 } from '../../shared/licenses.js';
 import { STAGE_STEPS, categoryOf, cleanDocKind, docKindLabel, dueReminders, stageProblem } from '../../shared/renewals.js';
 import { STATE_KEYS, allocationProblem } from '../../shared/assetStatus.js';
-import { groupOf, setOwnGroups } from '../../shared/assetGroups.js';
+import { groupOf, setOwnGroups, topGroupOf } from '../../shared/assetGroups.js';
 import { CLEARANCE_STEPS, cleanState, exitClearance } from '../../shared/exitClearance.js';
 import {
   instalmentOf,
@@ -54,7 +54,7 @@ import {
   validatePenalty,
   wageCheck,
 } from '../../shared/penalties.js';
-import { todayIso } from '../../shared/today.js';
+import { isoOf, todayIso } from '../../shared/today.js';
 
 // The trail itself lives in db.js, because the payroll write paths there write
 // to it too and db.js cannot import this file without a cycle.
@@ -600,8 +600,18 @@ export function createMaster(input = {}) {
   const name = String(input.name || '').trim();
   if (!name) throw new Error('give it a name');
   // A type under no category is a type of nothing.
-  const parentId = kind === 'type' ? Number(input.parent_id) || null : null;
+  const parentId = kind === 'type' || kind === 'category' ? Number(input.parent_id) || null : null;
   if (kind === 'type' && !parentId) throw new Error('which category is this a type of?');
+  /*
+   * A SUBGROUP (v2.57.1) is a category under another category - ONE level.
+   * Its group must itself be a top-level category, or "groups inside groups
+   * inside groups" makes a chart nobody can count down.
+   */
+  if (kind === 'category' && parentId) {
+    const parent = db.prepare(`SELECT * FROM asset_masters WHERE id = ?`).get(parentId);
+    if (!parent || parent.kind !== 'category') throw new Error('a subgroup goes under a group');
+    if (parent.parent_id) throw new Error(`${parent.name} is itself a subgroup - put this under its group instead`);
+  }
   const twin = db
     // Case-insensitive: "Furniture" and "FURNITURE" are one group, and two
     // buttons for it would split its count in half (v2.56.0).
@@ -722,9 +732,15 @@ export function masterUsage() {
     bump(of.brand, String(a.brand || '').trim().toLowerCase());
     bump(of.vendor, String(a.vendor || '').trim().toLowerCase());
   }
+  // A group counts its subgroups' assets too, exactly as the register's buttons do.
+  const tops = new Map();
+  for (const [key, n] of groups) {
+    const top = topGroupOf(key);
+    if (top !== key) tops.set(top, (tops.get(top) || 0) + n);
+  }
   return (row) =>
     row.kind === 'category'
-      ? groups.get(`own:${String(row.name).trim().toLowerCase()}`) || 0
+      ? (groups.get(`own:${String(row.name).trim().toLowerCase()}`) || 0) + (tops.get(`own:${String(row.name).trim().toLowerCase()}`) || 0)
       : of[row.kind]?.get(String(row.name).trim().toLowerCase()) || 0;
 }
 
@@ -750,7 +766,7 @@ export const deleteMaster = (id) => {
     }
     if (row.kind === 'category') {
       const types = db.prepare(`SELECT COUNT(*) AS n FROM asset_masters WHERE parent_id = ?`).get(id).n;
-      if (types) throw new Error(`${row.name} still has ${types} type${types === 1 ? '' : 's'} under it - move or remove those first`);
+      if (types) throw new Error(`${row.name} still has ${types} type${types === 1 ? '' : 's'} or subgroup${types === 1 ? '' : 's'} under it - move or remove those first`);
     }
   }
   const gone = db.prepare(`DELETE FROM asset_masters WHERE id = ?`).run(id).changes > 0;
@@ -2766,6 +2782,28 @@ export function assetHistory(id) {
 
   if (asset.written_off_on) {
     events.push({ on: asset.written_off_on, what: 'Written off', detail: asset.written_off_why });
+  }
+
+  /*
+   * CHANGES MADE TO THE RECORD ITSELF (v2.57.1). A bulk update - "set these
+   * forty to Sales" - and a renumbering wrote to the trail, but the asset's
+   * own History tab read only handovers, services, verifications and moves,
+   * so the one place somebody looks to ask "who changed this department, and
+   * when" did not say. Read from the trail, never stored twice. SQLite's
+   * datetime('now') is UTC, so the day is turned into the office's own date.
+   */
+  const CHANGED = { 'bulk updated': 'Bulk update', changed: 'Changed' };
+  for (const a of db
+    .prepare(
+      `SELECT * FROM audit_log WHERE entity = 'assets' AND entity_id = ? AND action IN ('bulk updated', 'changed') ORDER BY at, id`
+    )
+    .all(id)) {
+    events.push({
+      on: isoOf(new Date(`${String(a.at).replace(' ', 'T')}Z`)) || String(a.at).slice(0, 10),
+      what: CHANGED[a.action],
+      detail: `${a.field || 'record'}: ${a.from_value || '(blank)'} → ${a.to_value || '(blank)'}${a.note ? ` — ${a.note}` : ''}`,
+      by: a.who || null,
+    });
   }
 
   events.sort((a, b) => String(a.on).localeCompare(String(b.on)));

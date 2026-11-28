@@ -2251,6 +2251,26 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Subgroups, bulk changes on the History tab, and no report left a pointer (v2.57.1)
+
+The two gaps left from the asset brief (*"haan dono kar do"*) plus *"yaha pe bhi kuch nahi aa raha"*
+off Reports → Full and final settlement.
+
+- **Subgroups** are a Category with `parent_id` pointing at another Category - ONE level
+  (`createMaster` refuses a parent that is itself a subgroup). `shared/assetGroups.js` holds
+  `PARENT_OF`; `groupOf` still returns the leaf, `topGroupOf` the group, `groupLabel` reads
+  "IT equipment › Laptops" for reports, `groupName` the short name for chips, and
+  `groupTally(…, { top: true })` rolls subgroups up. The register's group chips are top-level;
+  picking one shows a `subgroup-chips` row. `masterUsage` counts a group's subgroups into it; a group
+  with a subgroup under it refuses deletion like one with types.
+- **`assetHistory` reads the trail**: audit lines `bulk updated` / `changed` on that asset become
+  History events ("Bulk update · department: Accounts → Sales"), never stored twice. `at` is UTC from
+  SQLite, so the day goes through `isoOf`.
+- **No report is a pointer now**: settlement renders `Leaving` (with `only` = the picked employee),
+  leave-ledger renders `LeaveLedger` (or a list of names to pick from), leave-year-end renders
+  `LeaveYearEnd`, leave-bonus-register's catalogue entry now says `panel:`. A test asserts no
+  `at: 'tab:'` remains.
+
 ### Reading a rent agreement with Claude, and six reports put right (v2.57.0)
 
 Dinesh: *"rent agreement ki copy upload karne se sari detail fill ho jaye esa banavo"*, then,

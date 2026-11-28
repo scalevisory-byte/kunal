@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.0';
+export const VERSION = '2.57.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.1',
+    date: '29 Nov 2026',
+    title: 'Subgroups, bulk changes on the asset history, and the last three reports',
+    items: [
+      '**Asset groups can have subgroups** — IT equipment › Laptops. Add one under Assets → Settings → Lists (Under: “a subgroup of …”, or the subgroup box beside a group). Pick a group on the register and its subgroups appear as a second row of chips, each with its count; the group still counts everything in it. One level only, and a group with a subgroup under it cannot be deleted.',
+      '**A bulk update now shows on the asset’s own History tab** — what field, from what to what, who and when.',
+      '**Reports → Full and final settlement**, **Employee leave ledger** and **Carry forward and lapsed leave** show the real screen there and then (the same one as People → Exits and Leave), instead of a sentence pointing at another tab. No report in the list is only a pointer any more.',
+    ],
+  },
   {
     version: '2.57.0',
     date: '29 Nov 2026',

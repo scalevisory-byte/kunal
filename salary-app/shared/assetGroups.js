@@ -125,6 +125,14 @@ let CUSTOM_OF = new Map();
  * old asset keeps its group - but it is no longer offered for a new one.
  */
 let INACTIVE = new Set();
+/*
+ * SUBGROUPS (v2.57.1): "IT equipment › Laptops". A Category may sit under
+ * another Category - one level, never deeper - and the Types under the
+ * subgroup file their assets there. The subgroup's assets still count
+ * towards the group above it, so the group buttons keep their totals and a
+ * subgroup is only a narrower view inside one.
+ */
+let PARENT_OF = new Map();
 
 const keyOf = (name) => `own:${String(name).trim().toLowerCase()}`;
 
@@ -138,10 +146,13 @@ export function setOwnGroups(categories = [], types = []) {
   CUSTOM_LABELS = new Map();
   CUSTOM_OF = new Map();
   INACTIVE = new Set();
+  PARENT_OF = new Map();
   for (const category of categories) {
     const name = String(category?.name || '').trim();
     if (name) CUSTOM_LABELS.set(keyOf(name), name);
     if (name && category.active !== undefined && !Number(category.active) && category.active !== true) INACTIVE.add(keyOf(name));
+    const parent = String(category?.parent_name || '').trim();
+    if (name && parent && keyOf(parent) !== keyOf(name)) PARENT_OF.set(keyOf(name), keyOf(parent));
   }
   for (const type of types) {
     const kind = String(type?.name || '').trim();
@@ -156,10 +167,22 @@ export function setOwnGroups(categories = [], types = []) {
 /** For a test, and for the standalone build starting from nothing. */
 export const clearOwnGroups = () => setOwnGroups([], []);
 
-/** False for a Category somebody has switched off. Built-in groups are always on. */
-export const groupActive = (key) => !INACTIVE.has(key);
+/** False for a Category somebody has switched off - or one under a switched-off group. */
+export const groupActive = (key) => !INACTIVE.has(key) && !(PARENT_OF.has(key) && INACTIVE.has(PARENT_OF.get(key)));
 
-export const groupLabel = (key) => CUSTOM_LABELS.get(key) || GROUP_LABELS.get(key) || 'Other';
+/** The group a key belongs to at the top: itself, or the group it is a subgroup of. */
+export const topGroupOf = (key) => PARENT_OF.get(key) || key;
+/** Is this key a subgroup (a Category under another)? */
+export const isSubgroup = (key) => PARENT_OF.has(key);
+/** The subgroup's own short name, without its group in front. */
+export const groupName = (key) => CUSTOM_LABELS.get(key) || GROUP_LABELS.get(key) || 'Other';
+
+/**
+ * What a group is called. A subgroup reads "IT equipment › Laptops", so a
+ * report that lists it on its own still says where it belongs.
+ */
+export const groupLabel = (key) =>
+  PARENT_OF.has(key) ? `${groupName(PARENT_OF.get(key))} › ${groupName(key)}` : groupName(key);
 
 /**
  * Every group a filter can offer: the office's own first, because they are
@@ -233,10 +256,11 @@ export function groupOf(kind, label = '') {
  * of forty-seven kinds reads as eight lines. A group with nothing in it is
  * left out rather than shown as a zero - the point is what you HAVE.
  */
-export function groupTally(assets = []) {
+export function groupTally(assets = [], { top = false } = {}) {
   const rows = new Map();
   for (const asset of assets) {
-    const key = groupOf(asset.kind, asset.label);
+    // `top`: a subgroup's assets are counted under the group above it.
+    const key = top ? topGroupOf(groupOf(asset.kind, asset.label)) : groupOf(asset.kind, asset.label);
     if (!rows.has(key)) rows.set(key, { group: key, label: groupLabel(key), count: 0, cost: 0, kinds: new Set() });
     const row = rows.get(key);
     row.count += 1;
