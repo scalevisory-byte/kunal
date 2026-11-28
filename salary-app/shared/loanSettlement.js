@@ -61,6 +61,8 @@ export function settlementOf(loan = {}, repayments = []) {
     name: loan.employee_name || '',
     code: loan.employee_code || '',
     company_name: loan.company_name || '',
+    company_id: loan.company_id || null,
+    kind: loan.kind === 'advance' ? 'advance' : 'loan',
     department: loan.department || '',
     amount,
     repaid,

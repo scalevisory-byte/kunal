@@ -2251,6 +2251,54 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Every report on the screen; the partly-there reports finished; four asset/licence items (v2.55.0)
+
+Dinesh, on the Reports screen: *"bahut sare register me esa aa raha he / data view hi nahi ho
+rahe"* (a file report showed only Download), and *"partly wale sare report baki he abhi"*. Then
+the four items he picked from the asset/licence brief.
+
+- **`ReportTable.jsx` is the one table every report draws through**: search, a total under every
+  `num`/`money`/`mins` column, and Print / CSV of **exactly the rows on screen** (never a second
+  fetch). **`CsvView`** (in `PartReports.jsx`) fetches the same file a Download hands over and draws
+  it, narrowed by the filter bar where the file has a Company/Department/Name column, and says when
+  a filter cannot narrow it. The header Print stays only for panels that also have a CSV.
+- **`shared/moreReports.js` builds all 27** that were `partial`; the catalogue now has none, and a
+  test says so. Each builder ASSEMBLES: money from `calculateRow`, late/early from
+  `lateEarlyLine` (the function the sheet charges from), loans from `loanSettlement`. Null is "not
+  known", never 0. Month-on-month and the by-month reports read past months with `sync=false`.
+- **`loans.kind`** ('loan' | 'advance', default 'loan', migrated by ALTER) — the advance register
+  was "partly there" only because nothing told the two apart. `listLoans` now also carries
+  `employee_code`, `department`, `company_id`; the offline store got `/loans/settlement`.
+- **Saved asset reports** — `asset_saved_reports` (`backend/src/assetSavedReports.js`), rules in
+  `shared/savedAssetReport.js` (`normaliseSaved`, `passes`, `runSavedReport`). Columns are the
+  export's own catalogue (`assetExport.js`), so a saved report and the Export spreadsheet cannot
+  disagree. Written off/disposed stay out unless a status asks for them or `include_gone`. Names
+  are unique (case-insensitive). Server only. Assets → Reports.
+- **Phone scan** — `ScanAsset.jsx` uses the browser's own `BarcodeDetector` (QR + Code 128), no
+  library, the picture never leaves the phone; `shared/scanCode.js` turns the QR's
+  `…/asset/<code>` link or a bare barcode into the code. No detector, no camera, or plain http →
+  one sentence and a type-the-code box, never a dead end. On the register (opens the asset), the
+  stock take (continuous, ticks each), and the transfer form.
+- **Branch transfers** — `backend/src/assetTransfers.js`: `asset_transfers` (slip, `TR-0001` read
+  off the highest used) + `asset_transfer_items` (each item's FROM branch/location). **Dispatch moves
+  the register at once**; receiving is a separate act (who, when; not before it was sent). Cancel
+  before receipt restores each asset **unless it is on a later live slip** — found by a failing
+  test: a location-only move afterwards was being half-undone. Written off/disposed refused; the
+  holder never changes. The asset's `/history` route merges the moves in. Assets → Assignments.
+- **Licence named approver** — `licenses.approver_user_id/approver_name`, set on **submit** from
+  `GET /people/licenses/approvers` (active logins whose role has `approve`; an HR login is refused).
+  Only that login **or an Admin** may approve/reject (403 naming them); reject/withdraw clears it.
+  The digest takes `license_approvals` (sent to this login, or to nobody and they may approve) and
+  adds an item with **`mine: true`**; `RequestReminder` now pops for `i.staff || i.mine`. Nothing is
+  sent by WhatsApp or email.
+- Fixed: Punch totals pushed the page sideways (now in a `ScrollFrame`); a tab report read "lives
+  on the  tab" (TAB_LABEL lacked leave/sunday).
+- Driver trap: the nav rail has a **Reports** button too — scope clicks to `.asset-sections`.
+- **Mistake worth remembering:** `backend/test/moreReports.test.js` already existed (19 tests for
+  missing punch, deductions, department cost, loans) and was overwritten by a new file of the same
+  name; caught by `git status` showing `M` instead of `??`. Restored; the new tests live in
+  `partlyThereReports.test.js`. **Check a filename is free before `Write`.**
+
 ### Sunday working shown only on the Sunday tab; erasing the asset register (v2.54.0)
 
 Dinesh: *"salary sheet me sunday nahi dikhna chahiye / attendance me bhi SP nahi dikhna chahiye /

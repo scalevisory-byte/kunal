@@ -7333,3 +7333,45 @@ button.ac-go { flex: 0 0 auto; font-size: 0.75rem; padding: 0.2rem 0.65rem; }
 .ae-card { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .ae-check { display: flex; align-items: center; gap: 0.4rem; }
 .ae-check input[type='checkbox'] { width: auto; min-width: 0; margin: 0; padding: 0; flex: 0 0 auto; }
+
+/* ---- ReportTable: every report drawn on the screen (v2.55.0) ---- */
+.rt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.rt-bar .rt-search { flex: 1 1 14rem; max-width: 22rem; }
+.rt-actions { margin-left: auto; display: flex; gap: 0.5rem; }
+.rt-pick { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--muted); }
+.rt-pick select { width: auto; min-width: 0; }
+.rt-pick button { padding: 0.2rem 0.55rem; }
+.rt-notes { margin: 0; padding-left: 1.1rem; }
+.rt-notes li { margin: 0.1rem 0; }
+.report-body table.sheet.rt-table { width: auto; min-width: 100%; }
+table.sheet.rt-table td { white-space: nowrap; }
+table.sheet.rt-table td:not(.num) { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+table.sheet.rt-table tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
+table.sheet.rt-table tr.rt-group td { font-weight: 600; background: var(--line-soft); }
+@media (max-width: 640px) {
+  .rt-actions { margin-left: 0; }
+}
+
+/* ---- phone scan (v2.55.0) ---- */
+.scan-backdrop { z-index: 80; }
+.scan-modal { width: min(32rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: 0.6rem; }
+.scan-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.scan-video { width: 100%; max-height: 60vh; background: #000; border-radius: 6px; object-fit: cover; }
+.scan-last { margin: 0; }
+.scan-modal .row .grow { flex: 1; min-width: 0; }
+
+/* ---- saved asset reports (v2.55.0) ---- */
+.sar-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.sar-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.35rem 0.5rem; border-radius: 6px; }
+.sar-list li.on { background: var(--line-soft); }
+.sar-list li .link { font-weight: 600; }
+.sar-edit { border-top: 1px solid var(--line); padding-top: 0.75rem; margin-top: 0.5rem; }
+
+/* ---- branch transfers (v2.55.0) ---- */
+.tr-picked { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tr-picked .chip button { margin-left: 0.3rem; padding: 0 0.3rem; border: 0; background: none; cursor: pointer; }
+.tr-status-in_transit { color: var(--warn, #b45309); font-weight: 600; }
+.tr-status-received { color: var(--good, #15803d); font-weight: 600; }
+.tr-status-cancelled { color: var(--muted); text-decoration: line-through; }
+td.tr-actions { white-space: nowrap; }
+td.tr-actions button + button { margin-left: 0.4rem; }

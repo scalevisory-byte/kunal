@@ -20,10 +20,25 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.54.0';
+export const VERSION = '2.55.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.0',
+    date: '29 Nov 2026',
+    title: 'Every report on the screen; the partly-there reports finished; scan, transfers, saved reports, a named approver',
+    items: [
+      '**Every report opens on the screen.** A register that was only a Download button — the Sunday working register, the salary register, the asset register and the rest — is now drawn as a table you can search, with a total under every figure column, and **Print** / **Download CSV** of exactly what is shown, narrowed by the filters.',
+      '**The 27 “Partly there” reports are finished**: daily attendance (pick the day), late coming, early leaving, overtime, holiday working, bank and cash payment registers, month-on-month comparison, PT statement, joiners, leavers, department-wise staff, loan / advance / EMI / outstanding registers, asset verification, damaged or missing assets, openings, employee cost (CTC), absenteeism and payroll by month, late-coming summary, and joining-and-exit with attrition. Every figure comes from the calculation the payslip uses.',
+      '**Loans tab: a Kind for each — Loan or Salary advance**, so advances have their own register. Every loan already given stays a loan.',
+      '**Assets: Scan a sticker** with the phone camera to open an asset, or to tick it off on a stock take as you walk.',
+      '**Assets → Assignments → Branch transfers**: a numbered slip (TR-0001) for moving assets between branches or places, printed with signature lines, marked received at the other end.',
+      '**Assets → Reports → Saved reports**: your own columns and filters under a name, saved for the whole office.',
+      '**Licence renewals go to a named approver.** Pick who approves when you submit; it shows on their dashboard and in their hourly reminder, and only they (or an Admin) can decide it.',
+      'Fixed on the way: Punch totals pushed the whole Reports page sideways; a report opening on another tab said “lives on the  tab” with the name missing.',
+    ],
+  },
   {
     version: '2.54.0',
     date: '28 Nov 2026',

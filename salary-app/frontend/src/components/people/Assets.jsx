@@ -21,6 +21,9 @@ import AssetExport from './AssetExport.jsx';
 import HandoverSlips from './HandoverSlips.jsx';
 import Maintenance from './Maintenance.jsx';
 import StockTake from './StockTake.jsx';
+import ScanAsset from './ScanAsset.jsx';
+import SavedAssetReports from './SavedAssetReports.jsx';
+import AssetTransfers from './AssetTransfers.jsx';
 import WarrantyAmc from './WarrantyAmc.jsx';
 import PurchaseRequests from './PurchaseRequests.jsx';
 import AssetDisposals from './AssetDisposals.jsx';
@@ -949,6 +952,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
       <section className="stack">
         {tabs}
         <HandoverSlips onError={onError} />
+        <AssetTransfers assets={assets} branches={allBranches} onError={onError} onDone={load} />
       </section>
     );
   }
@@ -957,6 +961,9 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
     return (
       <section className="stack">
         {tabs}
+        {/* Saved reports first (v2.55.0): a named set of columns and
+            filters the whole office can open again, on the screen. */}
+        <SavedAssetReports companies={companies} branches={allBranches} employees={employees} assets={assets} onError={onError} />
         {/* Reports: the downloads that lived on the register's toolbar, in
             one place, above the full statement. */}
         <div className="card">
@@ -1242,6 +1249,18 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
         <button className="ghost" onClick={() => setImporting((v) => !v)}>
           {importing ? 'Cancel' : 'Import from Excel'}
         </button>
+        {/* Scan a sticker with the phone and land on that asset (v2.55.0). */}
+        <ScanAsset
+          label="Scan a sticker"
+          onCode={async (code) => {
+            try {
+              const found = await api.get(`/people/assets/by-code/${encodeURIComponent(code)}`);
+              setHistory(assets.find((a) => a.id === found.id) || found);
+            } catch (err) {
+              onError(err);
+            }
+          }}
+        />
         {/*
           * Generating codes lived under Lists, which is three clicks from
           * here and reads as settings. Anybody who can see a register full

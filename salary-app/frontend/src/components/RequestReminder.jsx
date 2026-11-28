@@ -50,7 +50,7 @@ export default function RequestReminder({ onGo }) {
         .get('/people/digest')
         .then((got) => {
           if (!alive) return;
-          const waiting = (got?.items || []).filter((i) => i.staff);
+          const waiting = (got?.items || []).filter((i) => i.staff || i.mine);
           itemsRef.current = waiting;
           setItems(waiting);
           if (reminderDue(waiting, readSeen(), Date.now())) setOpen(true);

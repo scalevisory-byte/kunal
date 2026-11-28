@@ -2117,6 +2117,19 @@ export const syncPayrollRows = db.transaction((periodId) => {
 
 /* ---------------- loans and advances ---------------- */
 
+/*
+ * A LOAN OR A SALARY ADVANCE.
+ *
+ * Both are money handed over and taken back from the salary, so they share
+ * one table and one recovery path - but the office reports them apart, and
+ * the advance register was "partly there" for exactly that reason: nothing
+ * told the two apart. Every loan already given stays a loan.
+ */
+if (!db.prepare(`PRAGMA table_info(loans)`).all().some((c) => c.name === 'kind')) {
+  db.exec(`ALTER TABLE loans ADD COLUMN kind TEXT NOT NULL DEFAULT 'loan'`);
+}
+const loanKindOf = (v) => (v === 'advance' ? 'advance' : 'loan');
+
 const loanRow = (row) => ({
   ...row,
   repaid: row.repaid || 0,
@@ -2132,7 +2145,8 @@ export function listLoans({ employee_id, includeClosed = true } = {}) {
   }
   const rows = db
     .prepare(
-      `SELECT l.*, e.name AS employee_name, c.name AS company_name,
+      `SELECT l.*, e.name AS employee_name, e.code AS employee_code, e.department,
+              e.company_id, c.name AS company_name,
               (SELECT COALESCE(SUM(r.amount), 0) FROM loan_repayments r WHERE r.loan_id = l.id) AS repaid
        FROM loans l
        JOIN employees e ON e.id = l.employee_id
@@ -2161,8 +2175,8 @@ export function createLoan(input) {
   if (!getEmployee(Number(input.employee_id))) throw new Error('employee not found');
   const info = db
     .prepare(
-      `INSERT INTO loans (employee_id, amount, instalment, given_on, reason, status)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO loans (employee_id, amount, instalment, given_on, reason, status, kind)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       Number(input.employee_id),
@@ -2170,7 +2184,8 @@ export function createLoan(input) {
       Number(input.instalment) || 0,
       input.given_on || null,
       input.reason || null,
-      input.status === 'held' ? 'held' : 'active'
+      input.status === 'held' ? 'held' : 'active',
+      loanKindOf(input.kind)
     );
   return getLoan(info.lastInsertRowid);
 }
@@ -2178,10 +2193,10 @@ export function createLoan(input) {
 export function updateLoan(id, patch) {
   const fields = [];
   const values = [];
-  for (const key of ['amount', 'instalment', 'given_on', 'reason', 'status']) {
+  for (const key of ['amount', 'instalment', 'given_on', 'reason', 'status', 'kind']) {
     if (!(key in patch)) continue;
     fields.push(`${key} = ?`);
-    values.push(patch[key] === '' ? null : patch[key]);
+    values.push(key === 'kind' ? loanKindOf(patch[key]) : patch[key] === '' ? null : patch[key]);
   }
   if (!fields.length) return getLoan(id);
   db.prepare(`UPDATE loans SET ${fields.join(', ')} WHERE id = ?`).run(...values, id);

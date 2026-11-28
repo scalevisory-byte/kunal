@@ -78,6 +78,9 @@ export function digest(input = {}) {
      * and the licence tab cannot come to different answers about it.
      */
     licenses = [],
+    /* Renewals waiting on the login asking - sent to them by name, or to
+       nobody in particular when they may approve (v2.55.0). */
+    license_approvals: licenseApprovals = [],
     /*
      * The asset register, already dressed by shared/assetAlerts.js - the same
      * module the register's own strip and the maintenance panel use, so the
@@ -137,10 +140,33 @@ export function digest(input = {}) {
       text: line.replace(/^•\s*/, ''),
       go,
       ...(focus ? { focus } : {}),
-      ...(staff ? { staff: true } : {}),
+      ...(staff === true ? { staff: true } : {}),
+      // A decision sent to this person by name: it pops up like a staff
+      // request does, because it is waiting on them and nobody else.
+      ...(staff === 'mine' ? { mine: true } : {}),
     });
     count += n;
   };
+
+  /*
+   * A RENEWAL SENT TO YOU.
+   *
+   * Dinesh: "licence approval naamit approver ko notification". There is no
+   * channel to send through (see the top of this file), so "reaching them"
+   * is this line on their dashboard and their hourly reminder - and only
+   * theirs, because the route hands in only what is waiting on this login.
+   */
+  if (licenseApprovals.length) {
+    const named = licenseApprovals.filter((l) => l.approver_user_id);
+    add(
+      `• ${licenseApprovals.length} ${licenseApprovals.length === 1 ? 'renewal' : 'renewals'} waiting for ${named.length ? 'your' : 'an'} approval: ${names(licenseApprovals.map((l) => l.name))}`,
+      licenseApprovals.length,
+      'queue',
+      'license',
+      'approvals',
+      'mine'
+    );
+  }
 
   /* --- waiting on a decision --- */
 

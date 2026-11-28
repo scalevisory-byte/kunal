@@ -34,6 +34,31 @@ import { rupees } from '../format.js';
 import { printFromCsv } from '../printCsv.js';
 
 import AttendanceSheet from './AttendanceSheet.jsx';
+import {
+  AbsenteeismReport,
+  BankReport,
+  CashReport,
+  ComparisonReport,
+  CostReport,
+  CsvView,
+  DailyAttendanceReport,
+  DamagedReport,
+  DepartmentListReport,
+  EmiReport,
+  JoinersReport,
+  LateEarlyReport,
+  LateSummaryReport,
+  LeaversReport,
+  LoanReport,
+  MovementReport,
+  OpeningsReport,
+  OutstandingReport,
+  OvertimeReport,
+  PayrollTrendReport,
+  PtStatementReport,
+  SundayHolidayReport,
+  VerificationReport,
+} from './PartReports.jsx';
 /**
  * Every report in one place, by category.
  *
@@ -256,13 +281,16 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
    * downloaded; a tab is somewhere it has not been moved off yet, and says so
    * rather than pretending to live here.
    */
+  /* A month's report with no month open says so, rather than drawing nothing. */
+  const monthly = (draw) =>
+    shown ? draw(shown) : <p className="muted small">No month is open. Open one at the top of the page and this report fills in.</p>;
+
   const PANELS = {
     'leave-bonus-register': () => <LeaveBonusRegisterReport period={period} companyId={filters.company_id || null} />,
     'payroll-by-company': () => <Totals period={period} payroll={shown} grab={grab} />,
     'cost-company': () => <Totals period={period} payroll={shown} grab={grab} />,
     'attendance-register': () => (shown ? <AttendanceReport payroll={shown} /> : null),
     'attendance-percent': () => (shown ? <AttendanceReport payroll={shown} /> : null),
-    absenteeism: () => (shown ? <AttendanceReport payroll={shown} /> : null),
     'attendance-approvals': () => (
       <AttendanceRequests period={period} onReload={onReload} onError={(err) => setError(err.message)} />
     ),
@@ -311,6 +339,39 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     'esi-register': () => <Statutory period={period} show="esi" />,
     'pt-register': () => <Statutory period={period} show="pt" />,
     'wage-register': () => <Statutory period={period} show="wages" />,
+
+    /*
+     * THE TWENTY-SEVEN THAT WERE "PARTLY THERE".
+     *
+     * Dinesh: *"partly wale sare report baki he abhi"*. Each one is now a
+     * table on the screen with its own search, total, Print and CSV - built
+     * in shared/moreReports.js from the same calculation the payslip uses.
+     */
+    'attendance-daily': () => monthly((p) => <DailyAttendanceReport payroll={p} />),
+    'late-coming': () => monthly((p) => <LateEarlyReport payroll={p} kind="late" />),
+    'early-leaving': () => monthly((p) => <LateEarlyReport payroll={p} kind="early" />),
+    'late-summary': () => monthly((p) => <LateSummaryReport payroll={p} />),
+    overtime: () => monthly((p) => <OvertimeReport payroll={p} />),
+    'holiday-register': () => monthly((p) => <SundayHolidayReport payroll={p} only="holiday" />),
+    'sunday-holiday-pay': () => monthly((p) => <SundayHolidayReport payroll={p} />),
+    'bank-register': () => monthly((p) => <BankReport payroll={p} />),
+    'cash-register': () => monthly((p) => <CashReport payroll={p} />),
+    'salary-comparison': () => monthly((p) => <ComparisonReport payroll={p} filters={filters} />),
+    'payroll-comparison': () => monthly((p) => <PayrollTrendReport payroll={p} filters={filters} />),
+    'pt-statement': () => monthly((p) => <PtStatementReport payroll={p} />),
+    'cost-employee': () => monthly((p) => <CostReport payroll={p} />),
+    absenteeism: () => monthly((p) => <AbsenteeismReport payroll={p} filters={filters} />),
+    'employee-joined': () => <JoinersReport employees={employees} filters={filters} />,
+    'employee-left': () => <LeaversReport employees={employees} filters={filters} />,
+    'employee-by-department': () => <DepartmentListReport employees={employees} filters={filters} />,
+    movement: () => <MovementReport employees={employees} filters={filters} />,
+    'loan-register': () => <LoanReport period={period} filters={filters} employees={employees} />,
+    'advance-register': () => <LoanReport period={period} filters={filters} employees={employees} kind="advance" />,
+    'loan-outstanding': () => <OutstandingReport period={period} filters={filters} employees={employees} />,
+    'emi-deductions': () => monthly((p) => <EmiReport period={period} payroll={p} filters={filters} employees={employees} />),
+    'asset-verification': () => <VerificationReport filters={filters} />,
+    'asset-damaged': () => <DamagedReport filters={filters} />,
+    'hiring-openings': () => <OpeningsReport filters={filters} />,
   };
 
   const FILES = period
@@ -326,8 +387,6 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
           `/periods/${period.id}/export.csv`,
         ],
         'sunday-register': [`/periods/${period.id}/sunday.csv`, `Sunday-${period.label}.csv`],
-        'sunday-holiday-pay': [`/periods/${period.id}/sunday.csv`, `Sunday-${period.label}.csv`],
-        'bank-register': [`/periods/${period.id}/bank.csv`, `Bank-${period.label}.csv`],
         'unpaid-salary': [`/periods/${period.id}/bank.csv`, `Bank-${period.label}.csv`],
         'leave-balance': [`/leave.csv?year=${period.year}`, `Leave-${period.year}.csv`],
         'employee-master': ['/employees.csv', 'Employee-master.csv'],
@@ -378,6 +437,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     hiring: 'Hiring',
     dashboard: 'Dashboard', time: 'Time', attendance: 'Attendance', sheet: 'Salary sheet',
     people: 'People', employees: 'Employees', assets: 'Assets', loans: 'Loans',
+    leave: 'Leave', sunday: 'Sunday',
   };
 
   const open = REPORTS.find((r) => r.id === openId) || null;
@@ -651,7 +711,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
                 * to print from it without a parser the standalone build
                 * cannot carry.
                 */}
-              {FILES[open.id] && (FILES[open.id][2] || FILES[open.id][0]).includes('.csv') && (
+              {PANELS[open.id] && FILES[open.id] && (FILES[open.id][2] || FILES[open.id][0]).includes('.csv') && (
                 <button
                   disabled={printing}
                   onClick={() => printOne(open)}
@@ -678,14 +738,29 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
             {PANELS[open.id] ? (
               PANELS[open.id]()
             ) : FILES[open.id] ? (
-              <p className="muted small">
-                Downloads as a CSV, which opens in Excel. Everything in it comes from the same
-                records the salary sheet is paid from.
-              </p>
+              /*
+               * A FILE REPORT, ON THE SCREEN.
+               *
+               * Dinesh, on the Sunday register: *"bahut sare register me esa aa
+               * raha he, data view hi nahi ho rahe"*. The page said "Downloads
+               * as a CSV" and showed nothing. The same file the Download button
+               * hands over is now read and drawn here, narrowed by the filter
+               * bar, with its own Print of exactly what is on screen.
+               */
+              <CsvView
+                key={open.id}
+                path={(FILES[open.id][2] || FILES[open.id][0]).includes('.csv') ? FILES[open.id][2] || FILES[open.id][0] : FILES[open.id][0]}
+                title={open.name}
+                subtitle={period ? period.label : ''}
+                filters={filters}
+                companies={companies}
+                employees={employees}
+                filename={FILES[open.id][1].replace(/\.xlsx$/, '.csv')}
+              />
             ) : open.at?.startsWith('tab:') ? (
               <p className="muted small">
-                This one lives on the {TAB_LABEL[open.at.slice(4)]} tab and has not been brought
-                across yet.
+                {open.note ? `${open.note} ` : ''}It opens on the {TAB_LABEL[open.at.slice(4)] || open.at.slice(4)} tab —
+                the button above takes you there.
               </p>
             ) : (
               <p className="muted small">

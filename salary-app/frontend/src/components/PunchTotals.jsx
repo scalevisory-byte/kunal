@@ -3,6 +3,7 @@ import { STANDALONE, api } from '../api.js';
 import { PUNCH_TOTAL_COLUMNS } from '../../../shared/punchTotals.js';
 import { col, printReport } from '../printReport.js';
 import { toCsv } from '../../../shared/statutory.js';
+import ScrollFrame from './ScrollFrame.jsx';
 
 /**
  * How many punches each person actually has — just to look at.
@@ -193,7 +194,9 @@ export default function PunchTotals({ period, onGo }) {
         <button type="button" className="ghost" onClick={print}>Print</button>
       </div>
 
-      <div className="report-body">
+      {/* In a frame of its own: the table is wider than the panel beside the
+          report list at 1440px, and it was dragging the whole page sideways. */}
+      <ScrollFrame>
         <table className="sheet">
           <thead>
             <tr>
@@ -231,7 +234,7 @@ export default function PunchTotals({ period, onGo }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollFrame>
 
       {unknown.length ? (
         <>

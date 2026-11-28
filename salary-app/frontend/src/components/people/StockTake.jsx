@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import ScrollFrame from '../ScrollFrame.jsx';
+import ScanAsset from './ScanAsset.jsx';
 import { rupees } from '../../format.js';
 import { SCOPE_FIELDS, inScope, roundFigures, scopeChoices, unplaced } from '../../../../shared/stockTake.js';
 
@@ -69,6 +70,11 @@ export default function StockTake({ onError }) {
     const code = scan.trim();
     if (!code) return;
     setScan('');
+    await tick(code);
+  };
+
+  /* The same tick, from the phone's camera (v2.55.0) or the box above. */
+  const tick = async (code) => {
     try {
       const asset = await api.get(`/people/assets/by-code/${encodeURIComponent(code)}`);
       await api.post(`/people/assets/${asset.id}/verify`, { round, found: true });
@@ -145,6 +151,7 @@ export default function StockTake({ onError }) {
           <button type="submit" disabled={!scan.trim()}>
             Found it
           </button>{' '}
+          <ScanAsset continuous label="Scan with the phone camera" onCode={tick} />{' '}
           {said && <span className="muted small">{said}</span>}
         </form>
       </div>

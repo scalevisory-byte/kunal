@@ -1117,8 +1117,20 @@ function RenewalWorkflow({ license, canApprove, onDone, onError }) {
     proposed_cost: license.proposed_cost ?? license.cost ?? '',
     proposed_until: license.proposed_until || '',
     note: license.proposal_note || '',
+    approver_user_id: license.approver_user_id || '',
   });
   const [busy, setBusy] = useState(false);
+  /*
+   * WHO IT GOES TO (v2.55.0). Dinesh: the approval should go to a named
+   * person and reach them. The list is the logins that may approve; the one
+   * picked sees it on their dashboard and in their hourly reminder, and only
+   * they (or an Admin) can then approve it. Blank = any Manager or Admin.
+   */
+  const [approvers, setApprovers] = useState([]);
+  useEffect(() => {
+    if (STANDALONE) return;
+    api.get('/people/licenses/approvers').then((r) => setApprovers(r.approvers || [])).catch(() => setApprovers([]));
+  }, []);
   if (license.cancelled_on) return null;
   const stage = license.renewal_stage || null;
   const steps = Object.entries(STAGE_STEPS).filter(([key, s]) => s.from.includes(stage) && (!s.approve || canApprove));
@@ -1173,6 +1185,7 @@ function RenewalWorkflow({ license, canApprove, onDone, onError }) {
           {license.proposed_until ? `New term to ${license.proposed_until}` : ''}
           {license.proposed_cost ? ` · ${rupees(license.proposed_cost)}` : ''}
           {license.approved_by ? ` · approved by ${license.approved_by}` : ''}
+          {stage === 'pending_approval' && license.approver_name ? ` · sent to ${license.approver_name}` : ''}
         </p>
       ) : (
         <p className="muted small">
@@ -1194,6 +1207,19 @@ function RenewalWorkflow({ license, canApprove, onDone, onError }) {
             Remarks
             <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="needed to send back or drop" />
           </label>
+          {stage !== 'pending_approval' && approvers.length ? (
+            <label>
+              Send for approval to
+              <select value={form.approver_user_id} onChange={(e) => setForm({ ...form, approver_user_id: e.target.value })}>
+                <option value="">Any Manager or Admin</option>
+                {approvers.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
       ) : null}
       <div className="row">
@@ -1212,13 +1238,19 @@ function RenewalWorkflow({ license, canApprove, onDone, onError }) {
             Paid — mark renewed
           </button>
         ) : null}
-        {stage === 'pending_approval' && !canApprove ? (
-          <span className="muted small">Waiting for a Manager or an Admin to approve.</span>
+        {stage === 'pending_approval' ? (
+          <span className="muted small">
+            {license.approver_name
+              ? `Waiting for ${license.approver_name} to approve — it is on their dashboard and their reminder. Only they or an Admin can decide it.`
+              : canApprove
+                ? 'Sent to any Manager or Admin.'
+                : 'Waiting for a Manager or an Admin to approve.'}
+          </span>
         ) : null}
       </div>
       <p className="muted small">
-        Attach the new invoice and the renewed contract under the record's papers. Nothing is sent to anybody: the
-        renewal shows on the Overview and in the reminders.
+        Attach the new invoice and the renewed contract under the record's papers. Nothing goes out by WhatsApp or
+        email: the person it is sent to sees it on their dashboard and in their hourly reminder.
       </p>
     </div>
   );

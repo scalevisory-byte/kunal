@@ -4331,6 +4331,11 @@ db.exec(`
     ['payment_status', 'TEXT'],          // paid | pending | overdue
     ['auto_renew', 'INTEGER'],           // 1 auto, 0 manual, NULL not said
     ['renewal_stage', 'TEXT'],           // review | pending_approval | pending_payment
+    // v2.55.0: the login a renewal was SENT to for approval. Null = any
+    // Manager or Admin. The name rides beside it so the record still reads
+    // right if that login is later switched off.
+    ['approver_user_id', 'INTEGER'],
+    ['approver_name', 'TEXT'],
     ['proposed_cost', 'REAL'],
     ['proposed_until', 'TEXT'],
     ['proposal_note', 'TEXT'],
@@ -4375,6 +4380,7 @@ const LICENSE_SELECT = `
   l.note, l.cancelled_on, l.cancelled_why, l.created_at,
   l.responsible_id, l.payment_status, l.auto_renew, l.renewal_stage, l.proposed_cost,
   l.proposed_until, l.proposal_note, l.approved_by, l.approved_at, l.starts_on,
+  l.approver_user_id, l.approver_name,
   l.property_address, l.security_deposit, l.lock_in_months, l.notice_days, l.escalation_pct,
   l.policy_type, l.insured_item, l.coverage_amount,
   (SELECT name FROM employees WHERE id = l.responsible_id) AS responsible_name,
@@ -4922,14 +4928,33 @@ export function renewLicense(id, input = {}) {
  * what keeps every previous period in `license_renewals` - nothing about the
  * old term is overwritten without the history row being written first.
  */
-export function moveLicenseStage(id, { step, proposed_cost, proposed_until, note, by, canApprove = false } = {}) {
+export function moveLicenseStage(
+  id,
+  { step, proposed_cost, proposed_until, note, by, canApprove = false, actorId = null, isAdmin = false, approver = undefined } = {}
+) {
   const before = getLicense(id);
   if (!before) throw new Error('that record is not on the register');
   const problem = stageProblem(before, step, { canApprove, proposed_until, note });
   if (problem) throw new Error(problem);
+  /*
+   * A RENEWAL SENT TO A NAMED PERSON IS THEIRS TO DECIDE.
+   *
+   * Dinesh asked for the approval to go to a person and reach them. Once it
+   * has, another Manager deciding it behind their back makes the naming
+   * meaningless - so only that person may approve or send it back. An Admin
+   * still can, because a renewal must not be stuck when somebody is on leave.
+   */
+  if (STAGE_STEPS[step].approve && before.approver_user_id && !isAdmin && Number(actorId) !== Number(before.approver_user_id)) {
+    throw new Error(`only ${before.approver_name || 'the person it was sent to'} can approve this renewal - it was sent to them`);
+  }
   const to = STAGE_STEPS[step].to;
   const sets = ['renewal_stage = ?'];
   const values = [to];
+  if (step === 'submit') {
+    sets.push('approver_user_id = ?', 'approver_name = ?');
+    values.push(approver?.id || null, approver?.name || null);
+  }
+  if (step === 'reject' || step === 'withdraw') sets.push('approver_user_id = NULL', 'approver_name = NULL');
   if (step === 'review' || step === 'submit') {
     if (proposed_cost !== undefined && proposed_cost !== '') {
       sets.push('proposed_cost = ?');
@@ -4961,7 +4986,9 @@ export function moveLicenseStage(id, { step, proposed_cost, proposed_until, note
     field: 'renewal stage',
     from_value: before.renewal_stage || 'none',
     to_value: to || 'none',
-    note: String(note || '').trim() || null,
+    note: [String(note || '').trim(), step === 'submit' && approver?.name ? `sent to ${approver.name}` : '']
+      .filter(Boolean)
+      .join(' - ') || null,
   });
   return getLicense(id);
 }

@@ -1,3 +1,7 @@
+import { cancelTransfer, createTransfer, getTransfer, listTransfers, receiveTransfer, transfersForAsset } from '../assetTransfers.js';
+import { deleteSavedReport, getSavedReport, listSavedReports, saveReport, updateSavedReport } from '../assetSavedReports.js';
+import { runSavedReport } from '../../../shared/savedAssetReport.js';
+import { abilitiesOf, getUser, listUsers } from '../users.js';
 import { eraseAssetRegister, erasePreview } from '../assetErase.js';
 import path from 'node:path';
 import { openWork } from '../../../shared/serviceStatus.js';
@@ -805,6 +809,73 @@ peopleRouter.get('/assets/slip/:employeeId', (req, res) => {
  * which is the default, because a phone camera reads the QR and the office's
  * laser scanner reads the barcode, and a sticker is printed once.
  */
+/* ---------------- saved asset reports (v2.55.0) ----------------
+   Declared before every /assets/:id route so "saved-reports" is never read
+   as an id. Running one builds exactly what the export builds. */
+peopleRouter.get('/assets/saved-reports', (_req, res) => res.json({ reports: listSavedReports() }));
+peopleRouter.post('/assets/saved-reports', (req, res) => {
+  try {
+    res.status(201).json(saveReport(req.body || {}, { by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+/* A look at what a report would hold, before it is saved. */
+peopleRouter.post('/assets/saved-reports/preview', (req, res) => {
+  try {
+    res.json(runSavedReport(listAssets({ written_off: true }), { name: req.body?.name || 'Preview', fields: req.body?.fields, filters: req.body?.filters || {} }, { today: todayIso() }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.get('/assets/saved-reports/:rid/run', (req, res) => {
+  const report = getSavedReport(Number(req.params.rid));
+  if (!report) return res.status(404).json({ error: 'that report is not saved' });
+  res.json({ report, ...runSavedReport(listAssets({ written_off: true }), report, { today: todayIso() }) });
+});
+peopleRouter.patch('/assets/saved-reports/:rid', (req, res) => {
+  try {
+    res.json(updateSavedReport(Number(req.params.rid), req.body || {}, { by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.delete('/assets/saved-reports/:rid', (req, res) => {
+  if (!deleteSavedReport(Number(req.params.rid), { by: who(req) })) return res.status(404).json({ error: 'not found' });
+  res.status(204).end();
+});
+
+/* ---------------- branch transfers (v2.55.0) ---------------- */
+peopleRouter.get('/assets/transfers', (req, res) =>
+  res.json({ transfers: listTransfers({ status: req.query.status || undefined, asset_id: Number(req.query.asset_id) || undefined }) })
+);
+peopleRouter.post('/assets/transfers', (req, res) => {
+  try {
+    res.status(201).json(createTransfer(req.body || {}, { by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.get('/assets/transfers/:tid', (req, res) => {
+  const t = getTransfer(Number(req.params.tid));
+  if (!t) return res.status(404).json({ error: 'not found' });
+  res.json(t);
+});
+peopleRouter.post('/assets/transfers/:tid/receive', (req, res) => {
+  try {
+    res.json(receiveTransfer(Number(req.params.tid), req.body || {}, { by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.post('/assets/transfers/:tid/cancel', (req, res) => {
+  try {
+    res.json(cancelTransfer(Number(req.params.tid), req.body || {}, { by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
 peopleRouter.get('/assets/:id/label.svg', (req, res) => {
   const asset = getAsset(Number(req.params.id));
   if (!asset) return res.status(404).json({ error: 'not found' });
@@ -926,6 +997,17 @@ peopleRouter.delete('/assets/:id/photos/:photoId', (req, res) => {
 peopleRouter.get('/assets/:id/history', (req, res) => {
   const found = assetHistory(Number(req.params.id));
   if (!found) return res.status(404).json({ error: 'not found' });
+  /* Branch moves sit on their own slips (assetTransfers.js); the history
+     reads them in so a move is on the asset's timeline too. */
+  const moves = transfersForAsset(Number(req.params.id)).map((t) => ({
+    on: t.transfer_on,
+    what: t.cancelled_on ? 'Transfer cancelled' : 'Moved branch',
+    detail: `${t.number}: ${[t.from_branch_name, t.from_location].filter(Boolean).join(' / ') || 'not said'} → ${[t.to_branch_name, t.to_location].filter(Boolean).join(' / ')}${t.received_on ? `, received by ${t.received_by} on ${t.received_on}` : ', in transit'}`,
+    by: t.sent_by || t.created_by || null,
+  }));
+  if (moves.length && Array.isArray(found.events)) {
+    found.events = [...found.events, ...moves].sort((a, b) => String(a.on || '').localeCompare(String(b.on || '')));
+  }
   res.json(found);
 });
 
@@ -1950,6 +2032,17 @@ peopleRouter.get('/digest', (req, res) => {
      * a right that a summary quietly walks around is not a right.
      */
     licenses: may(req.actor, 'license') ? listLicenses({}) : [],
+    /* Renewals waiting on THIS login: sent to them by name, or sent to
+       nobody in particular and they may approve. */
+    license_approvals:
+      may(req.actor, 'license') && canApprove(req)
+        ? listLicenses({}).filter(
+            (l) =>
+              l.renewal_stage === 'pending_approval' &&
+              !l.cancelled_on &&
+              (l.approver_user_id ? Number(l.approver_user_id) === Number(req.actor?.id) : true)
+          )
+        : [],
     // Same scoping: a login with no asset register is not told what is out of
     // warranty on it.
     asset_dates: may(req.actor, 'assets') ? assetAlerts(listAssets({})) : null,
@@ -2323,17 +2416,40 @@ peopleRouter.get('/licenses/:id/activity', (req, res) =>
   res.json({ activity: licenseActivity(Number(req.params.id)) })
 );
 
+/*
+ * Who a renewal can be sent to: every active login whose role may approve.
+ * Names and ids only - nothing else about a login travels.
+ */
+peopleRouter.get('/licenses/approvers', (_req, res) => {
+  res.json({
+    approvers: listUsers()
+      .filter((u) => u.active && abilitiesOf(u.role).includes('approve'))
+      .map((u) => ({ id: u.id, name: u.name, role: u.role })),
+  });
+});
+
 peopleRouter.post('/licenses/:id/stage', (req, res) => {
   try {
+    let approver;
+    if (req.body?.step === 'submit' && req.body?.approver_user_id) {
+      const u = getUser(Number(req.body.approver_user_id));
+      if (!u || !u.active || !abilitiesOf(u.role).includes('approve')) {
+        return res.status(400).json({ error: 'that login cannot approve - pick a Manager or an Admin' });
+      }
+      approver = { id: u.id, name: u.name };
+    }
     res.json(
       moveLicenseStage(Number(req.params.id), {
         ...(req.body || {}),
         by: who(req),
         canApprove: Boolean(req.actor?.abilities?.includes('approve')),
+        actorId: req.actor?.id || null,
+        isAdmin: Boolean(req.actor?.abilities?.includes('admin')),
+        approver,
       })
     );
   } catch (err) {
-    const forbidden = /only a Manager/.test(err.message);
+    const forbidden = /only a Manager|only .* can approve this renewal/.test(err.message);
     res.status(forbidden ? 403 : 400).json({ error: err.message });
   }
 });

@@ -13,7 +13,7 @@ import { onStaff } from '../onStaff.js';
  * zero, and the loan simply runs a month longer - the outstanding balance is
  * always the amount less what has actually been repaid, never a projection.
  */
-const BLANK = { employee_id: '', amount: '', instalment: '', given_on: '', reason: '' };
+const BLANK = { employee_id: '', amount: '', instalment: '', given_on: '', reason: '', kind: 'loan' };
 
 export default function Loans({ period, employees, onReload }) {
   const [loans, setLoans] = useState([]);
@@ -139,6 +139,7 @@ export default function Loans({ period, employees, onReload }) {
         instalment: Number(form.instalment) || 0,
         given_on: form.given_on || null,
         reason: form.reason || null,
+        kind: form.kind,
       });
       setForm({ ...BLANK, employee_id: form.employee_id });
       await load();
@@ -231,6 +232,13 @@ export default function Loans({ period, employees, onReload }) {
             />
           </label>
           <label>
+            Kind
+            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+              <option value="loan">Loan</option>
+              <option value="advance">Salary advance</option>
+            </select>
+          </label>
+          <label>
             Reason
             <input
               placeholder="optional"
@@ -298,7 +306,9 @@ export default function Loans({ period, employees, onReload }) {
                 <tr key={loan.id} className={loan.outstanding <= 0 ? 'paid' : undefined}>
                   <td className="sticky-name">{loan.employee_name}</td>
                   <td className="muted">{loan.given_on || '-'}</td>
-                  <td className="muted">{loan.reason || '-'}</td>
+                  <td className="muted">
+                    {loan.kind === 'advance' ? <span className="chip part">Advance</span> : null} {loan.reason || '-'}
+                  </td>
                   <td className="num">{rupees(loan.amount)}</td>
                   <td className="num">
                     <input

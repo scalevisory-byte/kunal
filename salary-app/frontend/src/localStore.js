@@ -81,6 +81,7 @@ import {
   waLink,
 } from '../../shared/hiringMessages.js';
 import { todayIso } from '../../shared/today.js';
+import { loanSettlement } from '../../shared/loanSettlement.js';
 import { CSV_COLUMNS as HIRING_CSV, toCsv as hiringCsv } from '../../shared/hiringCsv.js';
 
 /**
@@ -1531,8 +1532,25 @@ export async function handle(method, path, body) {
       ...loan,
       ...loanOutstanding(loan),
       employee_name: employeeOf(loan.employee_id)?.name,
+      employee_code: employeeOf(loan.employee_id)?.code,
+      department: employeeOf(loan.employee_id)?.department,
+      company_id: employeeOf(loan.employee_id)?.company_id,
       company_name: companyOf(employeeOf(loan.employee_id)?.company_id)?.name,
+      kind: loan.kind === 'advance' ? 'advance' : 'loan',
     });
+
+    // The same derived closure the server reports: read off the repayments.
+    if (parts[1] === 'settlement' && method === 'GET') {
+      const params = new URLSearchParams(path.split('?')[1] || '');
+      const byLoan = (id) =>
+        db.repayments
+          .filter((r) => r.loan_id === id)
+          .map((r) => {
+            const p = periodOf(r.period_id);
+            return { ...r, year: p?.year, month: p?.month, period_label: p?.label };
+          });
+      return loanSettlement(db.loans.map(withTotals), byLoan, { year: Number(params.get('year')) || undefined });
+    }
 
     if (parts.length === 1 && method === 'GET') {
       const params = new URLSearchParams(path.split('?')[1] || '');
@@ -1568,6 +1586,7 @@ export async function handle(method, path, body) {
         given_on: body.given_on || null,
         reason: body.reason || null,
         status: body.status === 'held' ? 'held' : 'active',
+        kind: body.kind === 'advance' ? 'advance' : 'loan',
         created_at: new Date().toISOString(),
       };
       db.loans.push(loan);
@@ -1588,8 +1607,8 @@ export async function handle(method, path, body) {
     if (!loan) throw new HttpError(404, 'not found');
 
     if (parts.length === 2 && method === 'PATCH') {
-      for (const key of ['amount', 'instalment', 'given_on', 'reason', 'status']) {
-        if (key in (body || {})) loan[key] = body[key] === '' ? null : body[key];
+      for (const key of ['amount', 'instalment', 'given_on', 'reason', 'status', 'kind']) {
+        if (key in (body || {})) loan[key] = key === 'kind' ? (body.kind === 'advance' ? 'advance' : 'loan') : body[key] === '' ? null : body[key];
       }
       save();
       return withTotals(loan);
