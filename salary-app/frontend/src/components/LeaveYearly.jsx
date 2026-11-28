@@ -187,18 +187,24 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           {show === 'year' ? 'Print the leave register' : 'Print this view'}
         </button>
         <span className="grow" />
-        <label className="inline-num" title="Casual and sick leave together, per calendar year">
-          Yearly limit
-          <input
-            className="cell-input narrow"
-            inputMode="numeric"
-            value={limit}
-            disabled={!canChange || busy}
-            onChange={(e) => setLimit(e.target.value)}
-            onBlur={saveLimit}
-          />
-          days
-        </label>
+        {/* Where it cannot be changed (a report, a login without the right) the
+            limit is a fact, not a greyed-out box that looks broken. */}
+        {canChange ? (
+          <label className="inline-num" title="Casual and sick leave together, per calendar year">
+            Yearly limit
+            <input
+              className="cell-input narrow"
+              inputMode="numeric"
+              value={limit}
+              disabled={busy}
+              onChange={(e) => setLimit(e.target.value)}
+              onBlur={saveLimit}
+            />
+            days
+          </label>
+        ) : (
+          <span className="muted small">Yearly limit: <strong>{policy.yearly_limit} days</strong></span>
+        )}
         {loading && <span className="pill saving">Loading…</span>}
         {done > 0 && <span className="pill locked">{done} at or past the limit</span>}
       </div>

@@ -32,7 +32,7 @@ import { listHolidays, listPeriods, getPeriod } from '../db.js';
 import { listRequests } from '../attendanceSelf.js';
 import { ATTENDANCE_CODES } from '../../../shared/calc.js';
 import { todayIso } from '../../../shared/today.js';
-import { LEAVE_CODES, TYPES, byCode, quotasOf } from '../leaveBalance.js';
+import { LEAVE_CODES, TYPES, byCode, quotasOf, yearlyLeaveRegister } from '../leaveBalance.js';
 
 export const leaveRouter = Router();
 
@@ -51,31 +51,7 @@ export const leaveRouter = Router();
 /** The leave register for a calendar year. Unchanged: other screens read it. */
 leaveRouter.get('/', (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
-  const policy = leavePolicy();
-  const used = unpaidLeaveUsed(year);
-  const away = daysAwayInYear(year);
-  const byMonth = leaveByMonthInYear(year);
-  const rows = leaveSummary(year).map((row) => {
-    const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
-    const half = (away.get(row.employee_id) || {}).HF || 0;
-    // v2.52.0: absences and unpaid leave count towards the limit, so the
-    // columns beside it come off the SAME months the limit does - a register
-    // whose Absent column and Used figure were counted over different months
-    // would never add up.
-    const off = { A: line.A || 0, AD: line.AD || 0, UL: line.UL || 0, HF: half };
-    const counted = usedOf(line);
-    return {
-      ...row,
-      yearly: {
-        ...line,
-        ...yearlyLeave({ limit: policy.yearly_limit, used: counted }),
-        off,
-        away: counted + half / 2,
-        months: byMonth.get(row.employee_id) || {},
-      },
-    };
-  });
-  res.json({ year, rows, policy });
+  res.json(yearlyLeaveRegister(year));
 });
 
 /*

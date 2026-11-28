@@ -2251,6 +2251,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The leave balance report's file matches its screen (v2.57.3)
+
+Dinesh: *"employee leave balance report me bhi same karo"*. Its SCREEN already rendered the Leave
+tab's `LeaveYearly` (v2.57.0), but the report's **Download / Print still fetched `/leave.csv`, the
+old CL/SL/PL quota file** — the paper and the screen disagreed.
+
+- `yearlyLeaveRegister(year)` in `backend/src/leaveBalance.js` is the Leave tab's register, moved
+  out of `GET /api/leave` so the route AND `/leave.csv` read the same rows. On the rule the CSV is
+  CL / SL / UL / Absent / No approval / Used / Left of N / Half day, narrowed by `company_id` and
+  `department` (passed from the report's filter bar); off the rule it is the old file.
+- **A comma in a CSV header gets quoted** — "No approval (AD, counts 2)" broke the test's split; it
+  reads "AD counts 2".
+- `LeaveYearly` shows the limit as text when `canChange` is false (the report, the offline file).
+
 ### The monthly leave register reads like the Leave tab (v2.57.2)
 
 Dinesh sent the Leave tab and Reports → Monthly leave register side by side: *"IN LEAVE TAB /

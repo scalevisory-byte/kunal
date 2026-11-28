@@ -423,7 +423,12 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
         ],
         'sunday-register': [`/periods/${period.id}/sunday.csv`, `Sunday-${period.label}.csv`],
         'unpaid-salary': [`/periods/${period.id}/bank.csv`, `Bank-${period.label}.csv`],
-        'leave-balance': [`/leave.csv?year=${period.year}`, `Leave-${period.year}.csv`],
+        'leave-balance': [
+          `/leave.csv?year=${period.year}${filters.company_id ? `&company_id=${filters.company_id}` : ''}${
+            filters.department ? `&department=${encodeURIComponent(filters.department)}` : ''
+          }`,
+          `Leave-${period.year}.csv`,
+        ],
         'employee-master': ['/employees.csv', 'Employee-master.csv'],
         /*
          * THE ACTIVE LIST HAS TO BE NARROWED TO THE ACTIVE.

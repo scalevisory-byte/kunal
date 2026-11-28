@@ -386,9 +386,7 @@ export function LeaveBalanceReport({ period, companyId, department }) {
     return (
       <div>
         <p className="muted small">
-          Leave runs on the <strong>{yearly.policy.yearly_limit}-a-year rule</strong>: casual, sick and unpaid leave and
-          absences all count towards one figure (an absence without approval counts twice). This is the same register as
-          <strong> Leave → Balances</strong>.
+          The same register as <strong>Leave → Balances</strong>, and the Download above is the same table as a file.
         </p>
         <LeaveYearly rows={own} year={year} policy={yearly.policy} loading={false} canChange={false} onPolicy={() => {}} />
       </div>

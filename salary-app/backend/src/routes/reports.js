@@ -47,6 +47,7 @@ import { CSV_COLUMNS, statutoryReport, toCsv } from '../../../shared/statutory.j
 import { leaveSummary, listAttendance, listDocuments, listEmployees, listHolidays, listPeriods, setAttendance, updateEmployee } from '../db.js';
 import { buildMonthlyPack, packLabel } from '../../../shared/monthlyPack.js';
 import { getPeriod } from '../db.js';
+import { yearlyLeaveRegister } from '../leaveBalance.js';
 
 export const reportsRouter = Router();
 
@@ -867,6 +868,37 @@ const sendCsv = (res, name, columns, rows) => {
  */
 reportsRouter.get('/leave.csv', (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
+  /*
+   * On the twenty-a-year rule the file is the Leave tab's register, column for
+   * column (v2.57.3) - the screen showed it and the Download did not. Built
+   * from `yearlyLeaveRegister`, the function the Leave tab itself reads, and
+   * narrowed by the same company / department the report's filter bar sets.
+   */
+  const reg = yearlyLeaveRegister(year);
+  if (reg.policy?.on) {
+    const company = Number(req.query.company_id) || null;
+    const dept = req.query.department;
+    const limit = reg.policy.yearly_limit;
+    const rows = reg.rows.filter(
+      (r) =>
+        (!company || Number(r.company_id) === company) &&
+        (dept === undefined || dept === '' || String(r.department || '') === String(dept))
+    );
+    return sendCsv(res, `leave-${year}.csv`, [
+      ['Employee code', (r) => r.code || ''],
+      ['Employee', (r) => r.name],
+      ['Company', (r) => r.company_name || ''],
+      ['Department', (r) => r.department || ''],
+      ['CL', (r) => r.yearly.CL || 0],
+      ['SL', (r) => r.yearly.SL || 0],
+      ['UL', (r) => r.yearly.off.UL || 0],
+      ['Absent', (r) => r.yearly.off.A || 0],
+      ['No approval (AD counts 2)', (r) => r.yearly.off.AD || 0],
+      ['Used', (r) => r.yearly.used],
+      [`Left of ${limit}`, (r) => r.yearly.left],
+      ['Half day (not counted)', (r) => r.yearly.off.HF || 0],
+    ], rows);
+  }
   const rows = leaveSummary(year);
   sendCsv(res, `leave-${year}.csv`, [
     ['Company', (r) => r.company_name || ''],

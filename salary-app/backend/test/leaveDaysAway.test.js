@@ -98,3 +98,44 @@ test('an absence without approval counts as two towards the yearly limit (v2.55.
   assert.equal(usedOf({ AD: 3 }), 6);
   assert.equal(usedOf({ A: 3 }), 3, 'a plain absence is still one');
 });
+
+/*
+ * v2.57.3 - "employee leave balance report me bhi same karo". The report's
+ * screen showed the Leave tab's register; its Download still handed over the
+ * old CL/SL/PL quota file. On the rule the file is the same register.
+ */
+test("the leave balance file is the Leave tab's register, figure for figure", async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF-file' })).body;
+  const other = (await call('POST', '/api/companies', { name: 'Elsewhere' })).body;
+  const emp = (await call('POST', '/api/employees', { company_id: company.id, name: 'File Person', monthly_salary: 26000 })).body;
+  await call('POST', '/api/employees', { company_id: other.id, name: 'Not In This Company', monthly_salary: 20000 });
+  await call('PUT', '/api/leave/policy', { on: true, from: '2026-11', yearly_limit: 20 });
+  const periods = (await call('GET', '/api/periods')).body;
+  const list = periods.periods || periods;
+  const period = (list.find((p) => p.year === 2026 && p.month === 11) || (await call('POST', '/api/periods', { year: 2026, month: 11 })).body).id;
+  await call('GET', `/api/periods/${period}/payroll`);
+  await call('POST', `/api/periods/${period}/attendance`, {
+    entries: [
+      { employee_id: emp.id, day: 9, code: 'A', approved: true },
+      { employee_id: emp.id, day: 10, code: 'CL' },
+      { employee_id: emp.id, day: 11, code: 'HF' },
+    ],
+  });
+  const reg = (await call('GET', '/api/leave?year=2026')).body.rows.find((r) => r.employee_id === emp.id);
+  const res = await fetch(`${base}/api/leave.csv?year=2026&company_id=${company.id}`);
+  assert.equal(res.status, 200);
+  const text = (await res.text()).replace(/^﻿/, '');
+  const [head, ...lines] = text.trim().split('\n');
+  assert.match(head, /CL,SL,UL,Absent,No approval \(AD counts 2\),Used,Left of 20,Half day/);
+  assert.doesNotMatch(head, /allowed|PL/, 'not the old quota file');
+  const mine = lines.find((l) => l.includes('File Person'));
+  assert.ok(mine, 'the person is in the file');
+  assert.ok(!lines.some((l) => l.includes('Not In This Company')), 'the company filter narrows the file');
+  const cells = mine.split(',');
+  const at = (name) => cells[head.split(',').indexOf(name)];
+  assert.equal(Number(at('CL')), reg.yearly.CL);
+  assert.equal(Number(at('Absent')), reg.yearly.off.A);
+  assert.equal(Number(at('Used')), reg.yearly.used);
+  assert.equal(Number(at('Left of 20')), reg.yearly.left);
+  assert.equal(Number(at('Half day (not counted)')), reg.yearly.off.HF);
+});

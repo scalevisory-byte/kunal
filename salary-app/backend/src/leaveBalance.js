@@ -13,7 +13,7 @@
  */
 import { ATTENDANCE_CODES } from '../../shared/calc.js';
 import { ledgersFor } from '../../shared/leaveLedger.js';
-import { getEmployee, leaveByMonthInYear, leavePolicy, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
+import { daysAwayInYear, getEmployee, leaveByMonthInYear, leavePolicy, leaveSummary, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
 import { LIMITED_LEAVE, usedOf, yearlyLeave } from '../../shared/leavePolicy.js';
 import { managerOf } from './attendanceSelf.js';
 import { MANAGER_FIRST_KINDS, daysOf } from '../../shared/attendanceRequests.js';
@@ -149,4 +149,41 @@ export function withLeaveContext(requests = []) {
     }
     return out;
   });
+}
+
+/**
+ * THE LEAVE TAB'S REGISTER, ONE YEAR (v2.57.3).
+ *
+ * Moved here out of the `GET /api/leave` route so the Reports file is built
+ * from the very same rows: "employee leave balance report me bhi same karo"
+ * - the report's screen already showed the Leave tab's register, but its
+ * Download and Print still handed over the old CL/SL/PL quota file, so the
+ * paper and the screen disagreed. One function, two doors.
+ */
+export function yearlyLeaveRegister(year) {
+  const policy = leavePolicy();
+  const used = unpaidLeaveUsed(year);
+  const away = daysAwayInYear(year);
+  const byMonth = leaveByMonthInYear(year);
+  const rows = leaveSummary(year).map((row) => {
+    const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
+    const half = (away.get(row.employee_id) || {}).HF || 0;
+    // v2.52.0: absences and unpaid leave count towards the limit, so the
+    // columns beside it come off the SAME months the limit does - a register
+    // whose Absent column and Used figure were counted over different months
+    // would never add up.
+    const off = { A: line.A || 0, AD: line.AD || 0, UL: line.UL || 0, HF: half };
+    const counted = usedOf(line);
+    return {
+      ...row,
+      yearly: {
+        ...line,
+        ...yearlyLeave({ limit: policy.yearly_limit, used: counted }),
+        off,
+        away: counted + half / 2,
+        months: byMonth.get(row.employee_id) || {},
+      },
+    };
+  });
+  return { year, rows, policy };
 }

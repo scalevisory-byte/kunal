@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.2';
+export const VERSION = '2.57.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.3',
+    date: '29 Nov 2026',
+    title: 'The employee leave balance report prints and downloads what it shows',
+    items: [
+      '**Reports → Employee leave balance: Download and Print now give the Leave tab’s register** — CL, SL, UL, Absent, No approval, Used, Left of 20 and Half day — the same figures the screen shows. Before, the screen was right but the file was the old casual / sick / privilege quota sheet nobody uses any more.',
+      'The file follows the **Company and Department filters** on the report, like the screen.',
+      'Where the yearly limit cannot be changed (in a report) it is written as text instead of a greyed-out box.',
+    ],
+  },
   {
     version: '2.57.2',
     date: '29 Nov 2026',
