@@ -30,6 +30,7 @@ export const CHANGELOG = [
     title: 'Dashboard: the charts come straight after the tiles',
     items: [
       'The attendance trend, company and department charts now sit **second**, directly under the nine tiles, with the Priority Action Center after them.',
+      'The nine tile figures line up in one row \u2014 a short label no longer sits beside its icon and lifts its number above the rest.',
     ],
   },
   {

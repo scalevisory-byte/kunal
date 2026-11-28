@@ -7323,3 +7323,6 @@ button.ac-go { flex: 0 0 auto; font-size: 0.75rem; padding: 0.2rem 0.65rem; }
 /* Nine across: a one-line label ("Overtime") beside two-line ones put its
    figure higher than the rest. Two lines are reserved for every label. */
 @media (min-width: 1380px) { .dash .kpi span.kpi-label { min-height: 2.4em; } }
+/* Nine across: a short label fitted BESIDE the icon while longer ones wrapped
+   under it, so that tile's figure sat higher. Every label goes under its icon. */
+@media (min-width: 1380px) { .dash .kpi-head { flex-direction: column; align-items: flex-start; gap: 0.35rem; } }
