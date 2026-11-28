@@ -2657,6 +2657,32 @@ export function daysAwayInYear(year) {
   return out;
 }
 
+/**
+ * The same days, month by month (v2.55.4). Dinesh: *"monthwise leave dekhni
+ * he to"*. Counted over the SAME months as the limit (leave_unpaid = 1), so
+ * the twelve add up to the year's figures on the register.
+ * Map employee_id -> { month: { CL, SL, UL, A, AD, HF } }.
+ */
+export function leaveByMonthInYear(year) {
+  const rows = db
+    .prepare(
+      `SELECT a.employee_id, p.month, a.code, COUNT(*) AS days
+         FROM attendance a JOIN periods p ON p.id = a.period_id
+        WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD', 'HF')
+        GROUP BY a.employee_id, p.month, a.code`
+    )
+    .all(Number(year));
+  const out = new Map();
+  for (const r of rows) {
+    const person = out.get(r.employee_id) || {};
+    const line = person[r.month] || { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 };
+    line[r.code] = r.days;
+    person[r.month] = line;
+    out.set(r.employee_id, person);
+  }
+  return out;
+}
+
 export function unpaidLeaveUsed(year, employeeId = null) {
   const params = [Number(year)];
   let filter = '';

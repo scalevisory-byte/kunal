@@ -2,6 +2,11 @@ import { useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { col, num, printReport } from '../printReport.js';
 import { days } from '../format.js';
+import { usedOf } from '../../../shared/leavePolicy.js';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const BLANK = { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 };
 
 /**
  * THE YEAR'S LEAVE, ONE BALANCE (v2.38.0).
@@ -22,12 +27,33 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   const [limit, setLimit] = useState(policy.yearly_limit);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /*
+   * MONTH BY MONTH (v2.55.4). Dinesh: *"monthwise leave dekhni he to"*.
+   * 'year' is the register as it was; a number is that one month's days;
+   * 'months' puts the months side by side. Every figure is a slice of the
+   * same counts the year is made of, so the months add up to the year.
+   */
+  const [show, setShow] = useState('year');
+  const monthOf = (r, m) => ({ ...BLANK, ...(r.yearly.months?.[m] || {}) });
+  const monthsWithData = useMemo(() => {
+    const set = new Set();
+    for (const r of rows) for (const m of Object.keys(r.yearly.months || {})) set.add(Number(m));
+    return [...set].sort((a, b) => a - b);
+  }, [rows]);
+  const oneMonth = typeof show === 'number';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows
       .filter((r) => !onlyNear || r.yearly.left <= 3)
-      .filter((r) => !onlyAway || (r.yearly.away || 0) > 0)
+      .filter((r) => {
+        if (!onlyAway) return true;
+        if (oneMonth) {
+          const m = monthOf(r, show);
+          return usedOf(m) + m.HF > 0;
+        }
+        return (r.yearly.away || 0) > 0;
+      })
       .filter(
         (r) =>
           !q ||
@@ -35,7 +61,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           (r.company_name || '').toLowerCase().includes(q) ||
           (r.department || '').toLowerCase().includes(q)
       );
-  }, [rows, query, onlyNear, onlyAway]);
+  }, [rows, query, onlyNear, onlyAway, show]);
 
   const used = filtered.reduce((s, r) => s + r.yearly.used, 0);
   const off = (r, code) => r.yearly.off?.[code] || 0;
@@ -64,7 +90,44 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   };
 
   const print = () =>
-    printReport({
+    show === 'months'
+      ? printReport({
+          title: 'Leave register — month by month',
+          subtitle: `${year} · days counted towards the ${policy.yearly_limit}-day limit, each month`,
+          meta: [`${filtered.length} people`],
+          columns: [
+            col('#', (_r, i) => i + 1, '4%'),
+            col('Employee', (r) => r.name),
+            ...monthsWithData.map((m) => num(MONTHS[m - 1], (r) => dash(usedOf(monthOf(r, m))))),
+            num('Year', (r) => days(r.yearly.used)),
+            num('Left', (r) => days(r.yearly.left)),
+          ],
+          rows: filtered,
+          landscape: true,
+          footer: 'An absence without approval (AD) counts as two. Half days are not counted.',
+        })
+      : oneMonth
+        ? printReport({
+            title: `Leave register — ${MONTH_LONG[show - 1]} ${year}`,
+            subtitle: `casual, sick and unpaid leave and absences in ${MONTH_LONG[show - 1]}`,
+            meta: [`${filtered.length} people`],
+            columns: [
+              col('#', (_r, i) => i + 1, '4%'),
+              col('Employee', (r) => r.name),
+              col('Company / department', (r) => r.department || r.company_name || ''),
+              num('CL', (r) => dash(monthOf(r, show).CL)),
+              num('SL', (r) => dash(monthOf(r, show).SL)),
+              num('Unpaid (UL)', (r) => dash(monthOf(r, show).UL)),
+              num('Absent (A)', (r) => dash(monthOf(r, show).A)),
+              num('No approval (AD)', (r) => dash(monthOf(r, show).AD)),
+              num('Used this month', (r) => days(usedOf(monthOf(r, show)))),
+              num('Left of the year', (r) => days(r.yearly.left)),
+              num('Half day', (r) => dash(monthOf(r, show).HF)),
+            ],
+            rows: filtered,
+            footer: 'An absence without approval (AD) counts as two towards the limit. Half days are not counted.',
+          })
+        : printReport({
       title: 'Leave register',
       subtitle: `${year} · casual, sick and unpaid leave and absences, against ${policy.yearly_limit} days`,
       meta: [`${filtered.length} people`, `${days(used)} days taken`, `${done} at or past the limit`],
@@ -85,7 +148,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
       totals: { label: `Total (${filtered.length})`, Used: days(used) },
       footer:
         'Casual, sick and unpaid leave and absences all count towards the yearly limit; each day came off that month\'s salary. Once it is used, no more leave can be applied for. A half day is not counted.',
-    });
+        });
 
   return (
     <div className="card">
@@ -96,6 +159,22 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <label className="inline-num ly-show">
+          Show
+          <select
+            value={String(show)}
+            onChange={(e) => setShow(e.target.value === 'year' || e.target.value === 'months' ? e.target.value : Number(e.target.value))}
+          >
+            <option value="year">Whole year</option>
+            <option value="months">Month by month</option>
+            {MONTH_LONG.map((label, i) => (
+              <option key={label} value={i + 1}>
+                {label}
+                {monthsWithData.includes(i + 1) ? '' : ' (nothing)'}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="check">
           <input type="checkbox" checked={onlyNear} onChange={(e) => setOnlyNear(e.target.checked)} />
           Only 3 days or fewer left
@@ -105,7 +184,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           Only people with days away
         </label>
         <button className="ghost" onClick={print} disabled={!filtered.length}>
-          Print the leave register
+          {show === 'year' ? 'Print the leave register' : 'Print this view'}
         </button>
         <span className="grow" />
         <label className="inline-num" title="Casual and sick leave together, per calendar year">
@@ -135,6 +214,55 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
         but not counted.
       </p>
 
+      {show === 'months' ? (
+        <div className="table-wrap unboxed">
+          <table className="sheet leave-register leave-yearly ly-months">
+            <thead>
+              <tr>
+                <th className="sticky-name">Employee</th>
+                <th>Company / department</th>
+                {monthsWithData.map((m) => (
+                  <th key={m} className="num" title={`Days counted towards the limit in ${MONTH_LONG[m - 1]}`}>
+                    {MONTHS[m - 1]}
+                  </th>
+                ))}
+                <th className="num">Year</th>
+                <th className="num">Left of {policy.yearly_limit}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((row) => (
+                <tr key={row.employee_id}>
+                  <td className="sticky-name">
+                    <button type="button" className="link name-link" onClick={() => onOpen(row.employee_id)}>
+                      {row.name}
+                    </button>
+                  </td>
+                  <td className="muted">{row.department || row.company_name}</td>
+                  {monthsWithData.map((m) => {
+                    const line = monthOf(row, m);
+                    const n = usedOf(line);
+                    const parts = ['CL', 'SL', 'UL', 'A', 'AD', 'HF'].filter((k) => line[k]).map((k) => `${k} ${line[k]}`);
+                    return (
+                      <td key={m} className="num" title={parts.join(' · ') || 'nothing'}>
+                        {n ? days(n) : '-'}
+                      </td>
+                    );
+                  })}
+                  <td className="num strong">{days(row.yearly.used)}</td>
+                  <td className={`num strong${row.yearly.left <= 0 ? ' deduct' : ''}`}>{days(row.yearly.left)}</td>
+                </tr>
+              ))}
+              {!filtered.length && (
+                <tr>
+                  <td colSpan={monthsWithData.length + 4} className="empty">Nobody on the list.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          {!monthsWithData.length && <p className="muted small">No month of {year} has any leave or absence counted yet.</p>}
+        </div>
+      ) : (
       <div className="table-wrap unboxed">
         <table className="sheet leave-register leave-yearly">
           <thead>
@@ -146,7 +274,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               <th className="num" title="Unpaid leave">UL</th>
               <th className="num" title="Absent">Absent</th>
               <th className="num" title="Absent without approval - each day counts as two towards the limit, as the salary docks two">No approval</th>
-              <th className="num" title="CL + SL + UL + absent + no approval">Used</th>
+              <th className="num" title="CL + SL + UL + absent + no approval">{oneMonth ? `Used in ${MONTHS[show - 1]}` : 'Used'}</th>
               <th className="num">Left of {policy.yearly_limit}</th>
               <th className="leave-bar-col">Of the year</th>
               <th className="num ly-away" title="Half days - shown, not counted towards the limit">Half day</th>
@@ -156,6 +284,10 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             {filtered.map((row) => {
               const y = row.yearly;
               const share = Math.min(100, Math.round((y.used / y.limit) * 100));
+              // One month's slice, or the year as it always was.
+              const src = oneMonth
+                ? monthOf(row, show)
+                : { CL: y.CL, SL: y.SL, UL: off(row, 'UL'), A: off(row, 'A'), AD: off(row, 'AD'), HF: off(row, 'HF') };
               return (
                 <tr key={row.employee_id}>
                   <td className="sticky-name">
@@ -169,19 +301,19 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                     </button>
                   </td>
                   <td className="muted">{row.department || row.company_name}</td>
-                  <td className="num">{dash(y.CL)}</td>
-                  <td className="num">{dash(y.SL)}</td>
-                  <td className="num">{dash(off(row, 'UL'))}</td>
-                  <td className={`num${off(row, 'A') ? ' deduct' : ''}`}>{dash(off(row, 'A'))}</td>
-                  <td className={`num${off(row, 'AD') ? ' deduct' : ''}`}>{dash(off(row, 'AD'))}</td>
-                  <td className="num strong">{days(y.used)}</td>
+                  <td className="num">{dash(src.CL)}</td>
+                  <td className="num">{dash(src.SL)}</td>
+                  <td className="num">{dash(src.UL)}</td>
+                  <td className={`num${src.A ? ' deduct' : ''}`}>{dash(src.A)}</td>
+                  <td className={`num${src.AD ? ' deduct' : ''}`}>{dash(src.AD)}</td>
+                  <td className="num strong">{days(oneMonth ? usedOf(src) : y.used)}</td>
                   <td className={`num strong${y.left <= 0 ? ' deduct' : ''}`}>{days(y.left)}</td>
                   <td className="leave-bar-col">
                     <span className="leave-bar" title={`${y.used} of ${y.limit}`}>
                       <i style={{ width: `${share}%` }} className={y.left <= 0 ? 'full' : share >= 85 ? 'near' : ''} />
                     </span>
                   </td>
-                  <td className="num ly-away">{dash(off(row, 'HF'))}</td>
+                  <td className="num ly-away">{dash(src.HF)}</td>
                 </tr>
               );
             })}
@@ -195,6 +327,12 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           </tbody>
         </table>
       </div>
+      )}
+      {oneMonth && (
+        <p className="muted small">
+          Showing {MONTH_LONG[show - 1]} only. <strong>Left of {policy.yearly_limit}</strong> is still the whole year&apos;s.
+        </p>
+      )}
       {oldPaid ? (
         <p className="muted small">
           {oldPaid} {oldPaid === 1 ? 'person has' : 'people have'} privilege leave marked earlier in {year}.

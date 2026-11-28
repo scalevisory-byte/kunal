@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leave month by month (v2.55.4)
+
+Dinesh: *"monthwise leave dekhni he to"*, then *"optional rakhna"*. `leaveByMonthInYear(year)` in
+db.js counts CL/SL/UL/A/AD/HF per person per month over the SAME `leave_unpaid = 1` months as the
+limit, and `GET /api/leave` carries it as `yearly.months[month]`. `LeaveYearly.jsx` gained a
+**Show** select - *Whole year* (the default, unchanged), *Month by month* (a column per month with
+data, cell = `usedOf(month)`, breakdown on hover), or one month (the same columns sliced; "Used in
+Nov"; **Left of 20 stays the year's**). Print follows the view. A test pins that the months add up
+to the year.
+
 ### Paid holidays have their own columns on the Sunday register (v2.55.3)
 
 Dinesh: *"still public holidays not shows here"*. The register's `dates` were every Sunday plus any

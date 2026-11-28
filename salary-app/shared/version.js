@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.3';
+export const VERSION = '2.55.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.4',
+    date: '29 Nov 2026',
+    title: 'Leave month by month',
+    items: [
+      '**Leave → Balances → Show**: *Whole year* (as before, and still where it opens), *Month by month* — a column per month with the days counted that month, then the year and what is left — or any **single month**, with its CL, SL, UL, absences, no-approval days and half days.',
+      'The months add up to the year: they are slices of the same counts. **Left of 20** is always the whole year’s. **Print this view** prints whichever one is showing.',
+    ],
+  },
   {
     version: '2.55.3',
     date: '29 Nov 2026',

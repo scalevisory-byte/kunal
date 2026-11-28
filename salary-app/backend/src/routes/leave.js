@@ -1,7 +1,7 @@
 import { NOTICE_KEY, noticeRule } from '../attendanceSelf.js';
 import { normaliseNoticeRule } from '../../../shared/leaveNotice.js';
 import { Router } from 'express';
-import { daysAwayInYear, leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
+import { daysAwayInYear, leaveByMonthInYear, leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
 import { usedOf, yearlyLeave } from '../../../shared/leavePolicy.js';
 import { applyAutoDouble, autoDoubleRule, autoDoubledIn, missingOutSetting, setAutoDoubleRule, setMissingOutSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
@@ -54,6 +54,7 @@ leaveRouter.get('/', (req, res) => {
   const policy = leavePolicy();
   const used = unpaidLeaveUsed(year);
   const away = daysAwayInYear(year);
+  const byMonth = leaveByMonthInYear(year);
   const rows = leaveSummary(year).map((row) => {
     const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
     const half = (away.get(row.employee_id) || {}).HF || 0;
@@ -65,7 +66,13 @@ leaveRouter.get('/', (req, res) => {
     const counted = usedOf(line);
     return {
       ...row,
-      yearly: { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: counted }), off, away: counted + half / 2 },
+      yearly: {
+        ...line,
+        ...yearlyLeave({ limit: policy.yearly_limit, used: counted }),
+        off,
+        away: counted + half / 2,
+        months: byMonth.get(row.employee_id) || {},
+      },
     };
   });
   res.json({ year, rows, policy });

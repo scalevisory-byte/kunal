@@ -62,6 +62,12 @@ test('absent, unpaid, no-approval and half days are on the register, beside the 
   assert.equal(row.yearly.used, 4, 'CL, UL and absences all count towards the limit');
   assert.equal(row.yearly.left, 16);
   assert.equal(row.yearly.away, 4 + 0.5);
+  // v2.55.4, "monthwise leave dekhni he to": the month's slice is there, and
+  // it adds up to the year (only November is on the rule here).
+  assert.deepEqual(row.yearly.months[11], { CL: 1, SL: 0, UL: 1, A: 2, AD: 0, HF: 1 });
+  const { usedOf } = await import('../../shared/leavePolicy.js');
+  const sum = Object.values(row.yearly.months).reduce((t, m) => t + usedOf(m), 0);
+  assert.equal(sum, row.yearly.used, 'the months add up to the year');
 });
 
 test('an application is refused once absences have used the twenty up, and UL is limited too', async () => {
