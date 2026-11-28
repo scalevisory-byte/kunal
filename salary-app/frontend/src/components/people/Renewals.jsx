@@ -17,6 +17,7 @@ import {
   stepLabel,
 } from '../../../../shared/renewals.js';
 import { monthWeeks } from '../../../../shared/monthGrid.js';
+import { READ_FIELDS, READ_TYPES, companyFor, fillFromReading } from '../../../../shared/agreementReader.js';
 import { LicencePage } from './Licenses.jsx';
 
 /**
@@ -868,11 +869,59 @@ function AddRecord({ category, from = null, companies, employees, companyId, onC
       : {}),
   });
   const [busy, setBusy] = useState(false);
+  /* The form as it opened: a box still holding its default (today's date,
+     an 11-month term) was never typed, so the copy may fill it. */
+  const [opened] = useState(() => d);
+  /*
+   * READ THE COPY (v2.57.0): "rent agreement ki copy upload karne se sari
+   * detail fill ho jaye". The AI reads it; this form decides. Empty boxes are
+   * filled and marked; a box somebody already typed in is left alone and the
+   * copy's figure shown beside it; nothing exists until Save.
+   */
+  const readable = !STANDALONE && Boolean(READ_FIELDS[category]);
+  const [reader, setReader] = useState(null); // { ready, why }
+  const [reading, setReading] = useState(false);
+  const [read, setRead] = useState(null); // { filled:Set, differs, notes, dropped, file, name }
+  const [readProblem, setReadProblem] = useState('');
+  const [keepCopy, setKeepCopy] = useState(true);
+  useEffect(() => {
+    if (!readable) return;
+    api.get('/people/licenses/read-agreement').then(setReader).catch(() => setReader({ ready: false, why: '' }));
+  }, [readable]);
+  const readCopy = async (file) => {
+    if (!file) return;
+    setReadProblem('');
+    if (!READ_TYPES[file.type]) {
+      setReadProblem('Send a PDF, or a photo (JPG or PNG) of the agreement.');
+      return;
+    }
+    setReading(true);
+    try {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('category', category);
+      const got = await api.upload('/people/licenses/read-agreement', form);
+      const fields = { ...got.fields };
+      const company = !d.company_id ? companyFor(got.tenant, companies) : null;
+      if (company) fields.company_id = String(company.id);
+      const untouched = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === opened[k] && !from ? '' : v]));
+      const plan = fillFromReading(untouched, fields);
+      setD({ ...d, ...Object.fromEntries(plan.filled.map((k) => [k, plan.next[k]])) });
+      setRead({ filled: new Set(plan.filled), differs: plan.differs, notes: got.notes || [], dropped: got.dropped || [], tenant: got.tenant, file, name: file.name });
+    } catch (err) {
+      setReadProblem(err.message);
+    } finally {
+      setReading(false);
+    }
+  };
   const words = fieldWords(d.kind);
   const set = (k) => (e) => setD({ ...d, [k]: e.target.value });
   const box = (k, label, props = {}) => (
-    <label className="vf-field" key={k}>
-      <span className="vf-label">{label}</span>
+    <label className={`vf-field${read?.filled.has(k) ? ' ai-filled' : ''}`} key={k}>
+      <span className="vf-label">
+        {label}
+        {read?.filled.has(k) ? <em className="ai-mark" title="Read from the copy — check it against the paper">read · check</em> : null}
+      </span>
       <input value={d[k]} onChange={set(k)} {...props} />
     </label>
   );
@@ -880,6 +929,18 @@ function AddRecord({ category, from = null, companies, employees, companyId, onC
     setBusy(true);
     try {
       const made = await api.post('/people/licenses', { ...d, purchased_on: d.starts_on || d.purchased_on });
+      /* The copy that was read is kept on the record it filled, if wanted. */
+      if (read?.file && keepCopy && made?.id) {
+        try {
+          const form = new FormData();
+          form.set('file', read.file);
+          form.set('kind', category === 'insurance' ? 'policy' : 'agreement');
+          form.set('note', 'the copy the form was filled from');
+          await api.upload(`/people/licenses/${made.id}/documents`, form);
+        } catch (err) {
+          onError(new Error(`Saved, but the copy could not be attached: ${err.message}. Attach it from the record's Documents.`));
+        }
+      }
       await onSaved(made);
     } catch (err) {
       onError(err);
@@ -894,6 +955,56 @@ function AddRecord({ category, from = null, companies, employees, companyId, onC
           <h3>{from ? `New ${CATEGORIES.find((c) => c.key === category)?.noun}, copied from ${from.name}` : `Add ${CATEGORIES.find((c) => c.key === category)?.noun}`}</h3>
           <button className="ghost" onClick={onClose}>×</button>
         </header>
+        {readable && (
+          <div className="ai-read">
+            <div className="ai-read-head">
+              <label className={`ai-read-pick${reading || reader?.ready === false ? ' off' : ''}`}>
+                <input
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  disabled={reading || reader?.ready === false}
+                  onChange={(e) => { readCopy(e.target.files?.[0]); e.target.value = ''; }}
+                />
+                {reading ? 'Reading the copy…' : read ? 'Read another copy' : `Upload the ${category === 'insurance' ? 'policy' : 'agreement'} copy — fill the form from it`}
+              </label>
+              <span className="muted small">
+                {reading
+                  ? 'Takes 10–40 seconds for a scanned copy.'
+                  : 'PDF or a photo, scanned or typed, English / Hindi / Gujarati. Read by Claude AI; only the empty boxes are filled, and nothing is saved until you press Save.'}
+              </span>
+            </div>
+            {reader?.ready === false && reader.why ? <p className="small warn-text">{reader.why}</p> : null}
+            {readProblem ? <p className="error small">{readProblem}</p> : null}
+            {read && (
+              <div className="ai-read-result small">
+                <p>
+                  <b>{read.filled.size}</b> {read.filled.size === 1 ? 'box' : 'boxes'} filled from <em>{read.name}</em> — marked <span className="ai-mark">read · check</span>. Check each against the paper.
+                  {read.tenant ? <> Tenant on the copy: <b>{read.tenant}</b>{read.filled.has('company_id') ? ' (company picked)' : ''}.</> : null}
+                </p>
+                {read.differs.length > 0 && (
+                  <ul>
+                    {read.differs.map((x) => (
+                      <li key={x.key}>
+                        Already typed <b>{x.now}</b>; the copy says <b>{x.read}</b>{' '}
+                        <button type="button" className="link" onClick={() => { setD((cur) => ({ ...cur, [x.key]: x.read })); setRead((r) => ({ ...r, filled: new Set([...r.filled, x.key]), differs: r.differs.filter((y) => y.key !== x.key) })); }}>
+                          use the copy's
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {[...read.notes, ...read.dropped].length > 0 && (
+                  <ul className="ai-notes">
+                    {[...read.notes, ...read.dropped].map((n, i) => <li key={i}>{n}</li>)}
+                  </ul>
+                )}
+                <label className="check">
+                  <input type="checkbox" checked={keepCopy} onChange={(e) => setKeepCopy(e.target.checked)} /> Attach this copy to the record when it is saved
+                </label>
+              </div>
+            )}
+          </div>
+        )}
         <div className="vf-grid">
           {box('name', `${words.name} *`, { placeholder: words.namePlaceholder })}
           {category === 'software' ? (

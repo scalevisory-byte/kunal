@@ -9,6 +9,7 @@
 #   public-new  -> app\backend\public    the screens
 #   src-new     -> app\backend\src       the server
 #   shared-new  -> app\shared            the calculations
+#   modules-new -> app\backend\node_modules  packages added (MERGED, never replaced)
 #
 # How:
 #   1. Put this file and those folders ANYWHERE, together.
@@ -218,6 +219,24 @@ try {
     throw
   }
   $backup = if ($moved.Count) { $moved[0].Backup } else { '' }
+
+  # ---- packages the new code needs (modules-new) ----------------------
+  #
+  # MERGED into node_modules, never swapped: that folder holds every other
+  # package the app runs on, and this update carries only the few it added.
+  # robocopy /E copies what is new and leaves everything else exactly as it
+  # was. Its exit codes 0-7 all mean success; 8 and above are failures.
+  $mods = Join-Path $here 'modules-new'
+  if (Test-Path $mods) {
+    $nm = Join-Path $backend 'node_modules'
+    Write-Host "  adding packages to $nm"
+    robocopy $mods $nm /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+      Write-Host "  Could not copy the packages (robocopy $LASTEXITCODE). The app still starts;"
+      Write-Host "  only the feature that needs them (reading a rent agreement) will say it is missing."
+    }
+    $global:LASTEXITCODE = 0
+  }
 
   Write-Host 'Starting the HRMS...'
   Start-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue

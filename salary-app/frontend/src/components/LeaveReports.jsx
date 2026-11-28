@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { days, rupees } from '../format.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
+import LeaveYearly from './LeaveYearly.jsx';
 import { DEPARTMENT_COLUMNS, STATUS_COLUMNS } from '../../../shared/leaveReports.js';
 
 /**
@@ -345,6 +346,7 @@ function Fig({ label, value, strong }) {
 export function LeaveBalanceReport({ period, companyId, department }) {
   const year = period?.year || new Date().getFullYear();
   const [data, setData] = useState(null);
+  const [yearly, setYearly] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [onlyOver, setOnlyOver] = useState(false);
@@ -352,14 +354,46 @@ export function LeaveBalanceReport({ period, companyId, department }) {
   useEffect(() => {
     setError('');
     setData(null);
+    setYearly(null);
     api
       .get(`/leave/balances?year=${year}${companyId ? `&company_id=${companyId}` : ''}`)
       .then(setData)
       .catch((err) => setError(err.message));
+    /*
+     * THE 20-A-YEAR RULE (v2.57.0, "yaha pe bhi sari leaves nahi aa rahi").
+     * Since v2.38 leave is one yearly figure - casual, sick and unpaid leave
+     * and absences against the limit - and the Leave tab shows exactly that.
+     * This report went on showing the old per-type quotas nobody was given,
+     * with absences nowhere: a column of noughts beside a grid full of A and
+     * UL. While the rule is on it shows the Leave tab's own register, so the
+     * two cannot give different answers.
+     */
+    api
+      .get(`/leave?year=${year}`)
+      .then(setYearly)
+      .catch(() => setYearly({ policy: { on: false } }));
   }, [year, companyId]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted small">Loading…</p>;
+  if (!data || !yearly) return <p className="muted small">Loading…</p>;
+
+  if (yearly.policy?.on) {
+    const own = (yearly.rows || []).filter(
+      (r) =>
+        (!companyId || String(r.company_id) === String(companyId)) &&
+        (!department || String(r.department || '') === String(department))
+    );
+    return (
+      <div>
+        <p className="muted small">
+          Leave runs on the <strong>{yearly.policy.yearly_limit}-a-year rule</strong>: casual, sick and unpaid leave and
+          absences all count towards one figure (an absence without approval counts twice). This is the same register as
+          <strong> Leave → Balances</strong>.
+        </p>
+        <LeaveYearly rows={own} year={year} policy={yearly.policy} loading={false} canChange={false} onPolicy={() => {}} />
+      </div>
+    );
+  }
 
   const paid = (data.types || []).filter((t) => t.paid);
   const q = query.trim().toLowerCase();

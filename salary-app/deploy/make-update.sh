@@ -60,6 +60,31 @@ if [ "$WITH_SERVER" = true ]; then
   # Never ship the installed app's settings or its database over the top.
   rm -f "$U/src-new/.env"
   say "Including backend/src and shared"
+  # PACKAGES THE NEW CODE NEEDS (v2.57.0). An update has never run npm on
+  # the server, so a package added here would simply be missing there. The
+  # ones listed below - and everything they depend on - ride along in
+  # modules-new, and UPDATE.ps1 MERGES them into node_modules (it never
+  # replaces the folder). The server only imports them lazily, so a missing
+  # one breaks that one feature with a sentence, never the whole app.
+  NEEDS="@anthropic-ai/sdk"
+  MODS=$(cd "$HERE/backend" && node -e '
+    const fs = require("fs"), path = require("path");
+    const seen = new Set();
+    const walk = (n) => {
+      if (seen.has(n)) return;
+      const p = path.join("node_modules", n, "package.json");
+      if (!fs.existsSync(p)) return;
+      seen.add(n);
+      for (const d of Object.keys(JSON.parse(fs.readFileSync(p)).dependencies || {})) walk(d);
+    };
+    process.argv.slice(1).forEach(walk);
+    console.log([...seen].join(" "));
+  ' $NEEDS)
+  for m in $MODS; do
+    mkdir -p "$U/modules-new/$(dirname "$m")"
+    cp -r "$HERE/backend/node_modules/$m" "$U/modules-new/$m"
+  done
+  say "Including packages: $MODS"
 else
   say "Screens only - no server file changes in this update"
 fi

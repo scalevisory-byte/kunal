@@ -2251,6 +2251,58 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Reading a rent agreement with Claude, and six reports put right (v2.57.0)
+
+Dinesh: *"rent agreement ki copy upload karne se sari detail fill ho jaye esa banavo"*, then,
+offered server-only (typed PDFs only) or AI (scans too): **"AI se bana do"**.
+
+- `shared/agreementReader.js` (rules) + `backend/src/agreementReader.js` (the call) +
+  `POST /api/people/licenses/read-agreement` (multer memory, 20 MB, never written to disk) +
+  the strip at the top of **Add rent agreement / Add insurance policy** in `Renewals.jsx`.
+- **The official `@anthropic-ai/sdk`**, model `claude-opus-5-5` (override `AGREEMENT_MODEL`),
+  `client.beta.messages.create` with `fallbacks: 'default'` (beta `server-side-fallback-2026-07-01`),
+  structured output (`output_config.format` json_schema, every field nullable so "not in the copy"
+  is expressible), effort medium, PDF as a `document` block or a photo as an `image` block.
+  Refusal / max_tokens / unparseable each say a sentence. **Needs `ANTHROPIC_API_KEY` in
+  `backend\.env`**; without it `GET` the same path says so and the button is disabled.
+- **The SDK is imported LAZILY** - an update has never run npm, so a missing package must break this
+  one feature with a sentence, never stop the HRMS starting. And `deploy/make-update.sh --server`
+  now ships the package and its dependency closure as `modules-new`, which **UPDATE.ps1 merges into
+  node_modules with robocopy /E (never replaces it)**.
+- **The AI reads; the form decides.** `cleanReading` drops and NAMES anything unusable (an impossible
+  date, "as agreed", an end before a start). `fillFromReading` fills only empty boxes - a box still
+  holding the form's own default (today's date, the 11-month term) counts as empty, found by driving
+  it: otherwise the copy's real start date was held back as a "difference". A typed box is kept and
+  the copy's figure offered beside it. Every filled box wears **read · check**. Nothing is saved by
+  reading; on Save the copy is attached as the record's `agreement` / `policy` document (untickable).
+- `companyFor(tenant)`: an exact name wins, else a single containment match, else none. **Pvt/Ltd are
+  spelt out, not dropped** - "BOOKNFLY" and "BOOKNFLY PRIVATE LIMITED" are different companies here.
+- The audit line says THAT a copy was read and the filename, never what it said (tested).
+- Tested against a local fake Messages API via `ANTHROPIC_BASE_URL`; the SDK sends the key as
+  `Authorization: Bearer` to a custom base URL, so the test accepts either header.
+
+**Reports fixed on the way, each reported off his live screen:**
+- **Monthly salary register had a SUNDAY column back** (*"sab chiz ek jagah se collect kyu nahi ho
+  raha"*). It was a second hand-written column list in `routes/reports.js` beside `CALC_COLUMNS` in
+  `shared/workbook.js`, already drifted. **`CALC_COLUMNS` is exported and is the one list** for the
+  Excel and the CSV; Sunday is off it (it stays on the workbook's Sunday Register sheet).
+  **Trap this exposed:** `shared/sheet.js` falls back to April's fixed column positions, so a
+  re-imported export would have read Absent Days (now at AI) as Sundays worked. `detectLayout` now
+  ignores a default position whose header cell carries ANOTHER label (`POSITIONAL_LABELS`); proved by
+  switching the guard off (Ashutosh Jha's 7.5 absent days came back as Sundays).
+- **Reports → Salary slip** was a pointer to another tab; `SlipReport.jsx` lists the month, opens the
+  same `Payslip.jsx`, and prints all. Catalogue entry is `panel:payslip` and now accepts company and
+  department (the old test saying "one slip is not a department report" was rewritten).
+- **Holiday working register** read blank: it counts HP only, and on his data the people who came in
+  on a festival are still PH (the PH→HP rule only acts on imports after v2.53.0). It now lists PH days
+  with a clock-in under "Came in, still marked PH" and says why it is empty.
+- **Monthly leave register** listed only leave-takers (12½ days absent: not on it) and counted CL/SL
+  as PAID on a 20-a-year month. `leaveLine(row, period)` uses `markFor` per kind; absences (A + AD×2 +
+  HF×½) list a person too, in their own column. Two old tests rewritten to state the rule.
+- **Employee leave balance** showed per-type quotas nobody was given; while the yearly rule is on it
+  renders the Leave tab's own `LeaveYearly` (read-only; a name is plain text where there is nowhere to
+  go). `leaveSummary` rows gained `code` and `company_id` for the narrowing.
+
 ### The Asset Register's complete options, and ledger search (v2.56.0)
 
 Dinesh's "ASSET REGISTER – COMPLETE OPTIONS & FUNCTIONALITY" brief, with *"inspect first,

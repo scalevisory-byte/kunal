@@ -268,18 +268,29 @@ export function overtime(payroll = {}) {
  */
 export function sundayHolidayPay(payroll = {}, { only } = {}) {
   const rows = [];
+  let anyHoliday = false;
+  let unsettled = 0;
   for (const { row, calc } of calculated(payroll)) {
     const sundays = [];
     const holidays = [];
+    /* A paid holiday (PH) that carries a clock-in: somebody came in on it,
+       and nothing has marked it HP yet - so it is paid nowhere (v2.56.0). */
+    const cameIn = [];
     for (const [day, entry] of Object.entries(row.attendance || {})) {
       const code = codeOf(entry);
+      if (code === 'PH') {
+        anyHoliday = true;
+        if (entry && typeof entry === 'object' && entry.in_time) cameIn.push(Number(day));
+      }
+      if (code === 'HP') anyHoliday = true;
       const weight = ATTENDANCE_CODES[code]?.sunday || 0;
       if (!weight) continue;
       (code === 'HP' ? holidays : sundays).push({ day: Number(day), weight });
     }
     const sundayDays = sundays.reduce((t, d) => t + d.weight, 0);
     const holidayDays = holidays.reduce((t, d) => t + d.weight, 0);
-    if (only === 'holiday' && !holidayDays) continue;
+    if (only === 'holiday' && !holidayDays && !cameIn.length) continue;
+    unsettled += cameIn.length;
     if (!only && !sundayDays && !holidayDays && !n(calc.sunday_salary)) continue;
     const typed = row.sunday_salary_override !== null && row.sunday_salary_override !== undefined && row.sunday_salary_override !== '';
     const rate = n(calc.per_day);
@@ -291,6 +302,7 @@ export function sundayHolidayPay(payroll = {}, { only } = {}) {
       holiday_dates: holidays.map((d) => d.day).sort((a, b) => a - b).join(', '),
       holiday_days: holidayDays || null,
       holiday_amount: typed ? null : r0(holidayDays * rate),
+      unsettled_dates: cameIn.sort((a, b) => a - b).join(', '),
       rate,
       total: n(calc.sunday_salary),
       note: typed ? 'Amount typed on the register' : '',
@@ -306,6 +318,7 @@ export function sundayHolidayPay(payroll = {}, { only } = {}) {
           ['Days', 'holiday_days', 'num'],
           ['Day rate', 'rate', 'money'],
           ['Amount', 'holiday_amount', 'money'],
+          ['Came in, still marked PH', 'unsettled_dates'],
           ['Note', 'note'],
         ]
       : [
@@ -323,6 +336,18 @@ export function sundayHolidayPay(payroll = {}, { only } = {}) {
     rows,
     notes: [
       'Paid from the Sunday register, apart from the salary. A holiday worked is marked HP; a holiday taken off costs nothing and is not listed.',
+      /*
+       * WHY IT IS EMPTY, said rather than left blank (v2.56.0, "blank aa raha
+       * he"). Two different reasons look identical as an empty table: no
+       * holiday on the grid at all, or holidays people came in on that are
+       * still marked PH - which pays them nothing until they are settled.
+       */
+      ...(holidayOnly && !anyHoliday
+        ? ['No paid holiday is marked on the grid this month. A festival is applied from Attendance → Festivals; anybody who comes in on it is then marked HP.']
+        : []),
+      ...(holidayOnly && unsettled
+        ? [`${unsettled} holiday${unsettled === 1 ? '' : 's'} with a clock-in still marked PH — those people came in and are NOT paid for it yet. The Sunday tab offers to settle them (six hours or more → HP, paid; less → stays PH). Or mark the day HP on the attendance grid.`]
+        : []),
     ],
   };
 }

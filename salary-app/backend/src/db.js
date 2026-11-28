@@ -3189,6 +3189,9 @@ export function leaveSummary(year) {
     return {
       employee_id: emp.id,
       name: emp.name,
+      // v2.57.0: so the yearly register can be narrowed by company and found by code.
+      code: emp.code || '',
+      company_id: emp.company_id,
       company_name: emp.company_name,
       department: emp.department,
       quotas: { CL: emp.cl_quota || 0, SL: emp.sl_quota || 0, PL: emp.pl_quota || 0 },

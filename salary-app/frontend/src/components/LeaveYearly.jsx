@@ -234,9 +234,11 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               {filtered.map((row) => (
                 <tr key={row.employee_id}>
                   <td className="sticky-name">
-                    <button type="button" className="link name-link" onClick={() => onOpen(row.employee_id)}>
-                      {row.name}
-                    </button>
+                    {onOpen ? (
+                      <button type="button" className="link name-link" onClick={() => onOpen(row.employee_id)}>
+                        {row.name}
+                      </button>
+                    ) : row.name}
                   </td>
                   <td className="muted">{row.department || row.company_name}</td>
                   {monthsWithData.map((m) => {
@@ -291,14 +293,18 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               return (
                 <tr key={row.employee_id}>
                   <td className="sticky-name">
-                    <button
-                      type="button"
-                      className="link name-link"
-                      onClick={() => onOpen(row.employee_id)}
-                      title={`${row.name} — their leave ledger`}
-                    >
-                      {row.name}
-                    </button>
+                    {/* A name is a way in only where there is somewhere to go:
+                        Reports shows this register read-only (v2.57.0). */}
+                    {onOpen ? (
+                      <button
+                        type="button"
+                        className="link name-link"
+                        onClick={() => onOpen(row.employee_id)}
+                        title={`${row.name} — their leave ledger`}
+                      >
+                        {row.name}
+                      </button>
+                    ) : row.name}
                   </td>
                   <td className="muted">{row.department || row.company_name}</td>
                   <td className="num">{dash(src.CL)}</td>

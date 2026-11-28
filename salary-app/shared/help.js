@@ -1545,6 +1545,19 @@ export const HELP = [
     note: '“No warranty date” is not “covered”: nobody has typed one in yet.',
   },
   {
+    id: 'agreement-reader',
+    title: 'Upload a rent agreement or insurance policy and fill the form from it',
+    tab: 'license',
+    keywords: ['rent agreement', 'agreement', 'upload', 'scan', 'fill', 'auto fill', 'ai', 'claude', 'copy', 'insurance', 'policy', 'kirayanama', 'bhada', 'bhada karar', 'bharna'],
+    lines: [
+      '**License → + Add record → Rent agreement** (or Insurance policy). At the top: **Upload the agreement copy — fill the form from it**. Pick the PDF or a photo of the signed copy; scanned stamp paper is fine.',
+      'In 10 to 40 seconds the boxes fill: premises, landlord, address, dates, length, rent, deposit, lock-in, notice, escalation, registration number, broker. Each filled box wears an amber *read · check* tag — check it against the paper.',
+      'A box you had already typed in is left as it is; the copy\'s figure is shown underneath with *use the copy\'s*. Anything unclear on the copy is listed in a note.',
+      'Press **Save** as usual. The copy is attached to the record as its signed agreement (untick the box if you do not want that).',
+    ],
+    note: 'THE AI READS, YOU DECIDE. Nothing is saved by reading, nothing it guessed is used (a date that is not a date, a rent of "as agreed" is dropped and named), and the copy is sent to Anthropic\'s Claude to be read. It needs ANTHROPIC_API_KEY in backend\\.env on the server.',
+  },
+  {
     id: 'asset-register-options',
     title: 'Asset register — the chips, the filters and the bulk actions',
     tab: 'assets',

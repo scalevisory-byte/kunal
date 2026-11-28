@@ -27,18 +27,24 @@ const STAFF = [
   person('NOTHING', 26000, { 1: 'P', 2: 'P' }),
 ];
 
-test('only the people who took something are on it', () => {
+test('only the people who took leave or were absent are on it', () => {
   const { lines } = leaveRegister(STAFF);
-  // Most days taken first; a tie falls back to the name, so the order is the
+  // Most days away first; a tie falls back to the name, so the order is the
   // same every time rather than whatever the rows happened to arrive in.
   assert.deepEqual(lines.map((l) => l.employee_name), [
     'TOOK PAID LEAVE', // 3 days
-    'BOTH', // 2, and B before T
+    'BOTH', // 2, and B before J before T
+    'JUST ABSENT', // 2 days absent
     'TOOK UNPAID', // 2
   ]);
-  // Eighty-five lines of nought would bury the nine that matter, and plain
-  // absence is not leave.
-  assert.ok(!lines.some((l) => l.employee_name === 'JUST ABSENT'));
+  // v2.57.0, rewritten to state the rule: somebody only absent IS listed -
+  // "sari absent leave nahi aa rahi" was exactly that person missing - but
+  // their absence stays in its own column and is never counted as leave.
+  const absent = lines.find((l) => l.employee_name === 'JUST ABSENT');
+  assert.equal(absent.paid_days + absent.unpaid_days, 0);
+  assert.equal(absent.absent_days, 2);
+  // A line of nought still is not.
+  assert.ok(!lines.some((l) => l.employee_name === 'NOTHING'));
 });
 
 test('paid and unpaid are counted apart, never added together', () => {
@@ -101,5 +107,5 @@ test('the CSV carries a total row and opens in Excel', () => {
   const lines = csv.trim().split('\n');
   assert.match(lines[0], /Casual days,Casual ₹/);
   assert.match(lines[lines.length - 1], /^,TOTAL,/);
-  assert.equal(lines.length, 2 + 3, 'header, three people, total');
+  assert.equal(lines.length, 2 + 4, 'header, four people (one only absent), total');
 });

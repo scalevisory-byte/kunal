@@ -1,4 +1,4 @@
-import { ATTENDANCE_CODES, LEAVE_TYPES, countMarks } from './calc.js';
+import { ATTENDANCE_CODES, LEAVE_TYPES, countMarks, markFor } from './calc.js';
 
 /**
  * The leave register: what each kind of leave cost, apart from the salary.
@@ -26,17 +26,32 @@ import { ATTENDANCE_CODES, LEAVE_TYPES, countMarks } from './calc.js';
  */
 
 /** Paid leave + unpaid, for one calculated row. */
-export function leaveLine(row = {}) {
+/*
+ * v2.57.0 - "yaha pe bhi sari absent leave nahi aa rahi". Two faults:
+ *
+ *   - THE MONTH'S OWN RULE. Since v2.38 casual and sick leave are UNPAID on a
+ *     month that runs the twenty-a-year rule (`markFor` says so), but this
+ *     register still counted every CL/SL as paid - "Casual 2, paid ₹1,154" on
+ *     a month where those two days were deducted. A kind is now paid or not
+ *     as the month prices it, and its days and money go to that side.
+ *   - ABSENCES WERE NOT LISTED. Only people who took leave appeared, so
+ *     somebody absent twelve days was not on it at all. Anybody with leave OR
+ *     an absence is listed now; absence is still its own column and never
+ *     added into leave.
+ */
+export function leaveLine(row = {}, period = null) {
   const counts = countMarks(row.attendance || {});
   const perDay = Number(row.per_day) || 0;
 
   const paid = LEAVE_TYPES.map((kind) => {
     const days = Number(counts[kind.code]) || 0;
-    return { ...kind, days, amount: Math.round(days * perDay) };
+    const unpaid = markFor(kind.code, period)?.paid === false;
+    return { ...kind, days, unpaid, amount: Math.round(days * perDay) };
   });
 
-  const paidDays = paid.reduce((n, k) => n + k.days, 0);
-  const unpaidDays = Number(counts.UL) || 0;
+  const paidDays = paid.filter((k) => !k.unpaid).reduce((n, k) => n + k.days, 0);
+  const unpaidKinds = paid.filter((k) => k.unpaid).reduce((n, k) => n + k.days, 0);
+  const unpaidDays = (Number(counts.UL) || 0) + unpaidKinds;
 
   return {
     employee_id: row.employee_id,
@@ -47,26 +62,28 @@ export function leaveLine(row = {}) {
     paid,
     paid_days: paidDays,
     // What the company paid for days nobody worked. Inside the salary already.
-    paid_amount: paid.reduce((n, k) => n + k.amount, 0),
+    paid_amount: paid.filter((k) => !k.unpaid).reduce((n, k) => n + k.amount, 0),
     unpaid_days: unpaidDays,
     // What the employee lost. Already deducted from the salary.
     unpaid_amount: Math.round(unpaidDays * perDay),
     // Plain absence is NOT leave and is deliberately kept out of both figures.
     // Somebody who simply did not come in has not taken leave, and folding the
     // two together is how an absence record turns into a leave balance.
-    absent_days: Number(counts.A || 0) + Number(counts.AD || 0) * 2,
+    // In days of pay, as the sheet docks them: a half day is half, an absence
+    // without approval (AD) is two.
+    absent_days: Number(counts.A || 0) + Number(counts.AD || 0) * 2 + Number(counts.HF || 0) * 0.5,
   };
 }
 
-export function leaveRegister(rows = []) {
+export function leaveRegister(rows = [], period = null) {
   const lines = rows
-    .map(leaveLine)
-    // Only people who took something. A register of eighty-five zeroes buries
-    // the nine lines that matter.
-    .filter((l) => l.paid_days > 0 || l.unpaid_days > 0)
+    .map((row) => leaveLine(row, period))
+    // Only people who took leave or were absent. A register of eighty-five
+    // zeroes buries the lines that matter.
+    .filter((l) => l.paid_days > 0 || l.unpaid_days > 0 || l.absent_days > 0)
     .sort(
       (a, b) =>
-        b.paid_days + b.unpaid_days - (a.paid_days + a.unpaid_days) ||
+        b.paid_days + b.unpaid_days + b.absent_days - (a.paid_days + a.unpaid_days + a.absent_days) ||
         String(a.employee_name || '').localeCompare(String(b.employee_name || ''))
     );
 
@@ -76,6 +93,7 @@ export function leaveRegister(rows = []) {
     paid_amount: 0,
     unpaid_days: 0,
     unpaid_amount: 0,
+    absent_days: 0,
     by_kind: Object.fromEntries(LEAVE_TYPES.map((k) => [k.code, { days: 0, amount: 0 }])),
   };
   for (const line of lines) {
@@ -83,6 +101,7 @@ export function leaveRegister(rows = []) {
     totals.paid_amount += line.paid_amount;
     totals.unpaid_days += line.unpaid_days;
     totals.unpaid_amount += line.unpaid_amount;
+    totals.absent_days += line.absent_days;
     for (const kind of line.paid) {
       totals.by_kind[kind.code].days += kind.days;
       totals.by_kind[kind.code].amount += kind.amount;
@@ -96,8 +115,8 @@ const esc = (v) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-export function leaveRegisterCsv(rows = []) {
-  const { lines, totals } = leaveRegister(rows);
+export function leaveRegisterCsv(rows = [], period = null) {
+  const { lines, totals } = leaveRegister(rows, period);
   const head = [
     'Employee code', 'Employee', 'Company', 'Per day',
     ...LEAVE_TYPES.flatMap((k) => [`${k.label} days`, `${k.label} ₹`]),

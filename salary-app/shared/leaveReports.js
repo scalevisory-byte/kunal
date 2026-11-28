@@ -41,7 +41,7 @@ export const SUMMARY_CODES = ['CL', 'SL', 'PL', 'UL'];
  * different months and a report that leaves the headcount out cannot tell
  * them apart.
  */
-export function leaveByDepartment(rows = []) {
+export function leaveByDepartment(rows = [], period = null) {
   const byName = new Map();
   for (const row of rows) {
     const name = String(row.department || '').trim() || NO_DEPARTMENT;
@@ -63,7 +63,7 @@ export function leaveByDepartment(rows = []) {
        again here would be a second answer to "how many days did Sales
        take", and the amounts are already priced off each person's own
        per-day rate, which came out of `calculateRow`. */
-    const line = leaveLine(row);
+    const line = leaveLine(row, period);
     d.people += 1;
     for (const kind of line.paid) {
       if (d[kind.code] === undefined) d[kind.code] = 0;

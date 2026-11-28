@@ -2,6 +2,8 @@ import { cancelTransfer, createTransfer, getTransfer, listTransfers, receiveTran
 import { deleteSavedReport, getSavedReport, listSavedReports, saveReport, updateSavedReport } from '../assetSavedReports.js';
 import { runSavedReport } from '../../../shared/savedAssetReport.js';
 import { bulkIssue, bulkUpdate, bulkVerify, listImports, logImport } from '../assetBulk.js';
+import { readAgreement, readerStatus } from '../agreementReader.js';
+import { MAX_READ_BYTES, READABLE } from '../../../shared/agreementReader.js';
 import { ASSET_TEMPLATE_HEADINGS, ASSET_TEMPLATE_NOTES } from '../../../shared/assetImport.js';
 import { abilitiesOf, getUser, listUsers } from '../users.js';
 import { eraseAssetRegister, erasePreview } from '../assetErase.js';
@@ -23,7 +25,7 @@ import { profileChangesWaiting } from '../profileChanges.js';
 import { may } from '../../../shared/rights.js';
 import { requireArea, requireAbility as requireAbilityLocal } from '../auth.js';
 import { cleanSteps, renewalOverview } from '../../../shared/renewals.js';
-import { getSetting, setSetting } from '../db.js';
+import { audit, getSetting, setSetting } from '../db.js';
 import { digest } from '../../../shared/digest.js';
 import { dailyReport, normaliseShape } from '../../../shared/dailyReport.js';
 import { buildPayroll } from '../payroll.js';
@@ -2506,6 +2508,39 @@ peopleRouter.get('/licenses/:id/activity', (req, res) =>
  * Who a renewal can be sent to: every active login whose role may approve.
  * Names and ids only - nothing else about a login travels.
  */
+/*
+ * READ AN AGREEMENT COPY INTO THE FORM (v2.57.0). Declared before
+ * /licenses/:id so "read-agreement" is never read as an id.
+ *
+ * The file is held in memory for the length of the call and never written
+ * here - attaching it to the record is a separate upload when it is saved.
+ * The trail records THAT a copy was read, by whom and which file, never what
+ * it said.
+ */
+const agreementCopy = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_READ_BYTES } }).single('file');
+peopleRouter.get('/licenses/read-agreement', (_req, res) => res.json(readerStatus()));
+peopleRouter.post('/licenses/read-agreement', (req, res) => {
+  agreementCopy(req, res, async (upErr) => {
+    if (upErr) return res.status(400).json({ error: upErr.code === 'LIMIT_FILE_SIZE' ? 'that file is over 20 MB' : upErr.message });
+    const category = String(req.body?.category || '');
+    if (!READABLE.includes(category)) return res.status(400).json({ error: `only ${READABLE.join(' or ')} can be read` });
+    if (!req.file) return res.status(400).json({ error: 'no file was sent' });
+    try {
+      const read = await readAgreement({ buffer: req.file.buffer, mimetype: req.file.mimetype, category });
+      audit({
+        who: who(req),
+        action: 'read with AI',
+        entity: 'licenses',
+        label: String(req.file.originalname || '').slice(0, 120),
+        note: `${category}: ${Object.keys(read.fields).length} boxes read`,
+      });
+      res.json(read);
+    } catch (err) {
+      res.status(err.status || 400).json({ error: err.message });
+    }
+  });
+});
+
 peopleRouter.get('/licenses/approvers', (_req, res) => {
   res.json({
     approvers: listUsers()

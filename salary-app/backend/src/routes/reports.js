@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { KYC_KINDS, documentRegister, kindLabel } from '../../../shared/documents.js';
 import multer from 'multer';
 import ExcelJS from 'exceljs';
-import { buildWorkbook } from '../../../shared/workbook.js';
+import { CALC_COLUMNS, buildWorkbook } from '../../../shared/workbook.js';
 import { importSheet, listSheetNames } from '../importer.js';
 import { buildPayroll } from '../payroll.js';
 import { readPunchFile, punchesToMarks } from '../../../shared/punches.js';
@@ -148,31 +148,18 @@ reportsRouter.get('/periods/:id/export.csv', (req, res) => {
   const payroll = buildPayroll(Number(req.params.id));
   if (!payroll) return res.status(404).json({ error: 'period not found' });
 
+  /* The same columns as the Excel register, from the one list (v2.56.1). */
   const columns = [
-    ['Company', 'company_name'], ['Employee', 'employee_name'], ['Working Days', 'working_days'],
-    ['Sunday', 'sundays_worked'], ['Absent Days', 'absent_days'], ['Present Days', 'present_days'],
-    ['Salary', 'salary'], ['Salary/Day', 'per_day'], ['Absent Salary', 'absent_salary'],
-    ['Basic', 'earned_basic'], ['HRA', 'earned_hra'], ['Conveyance', 'earned_conveyance'],
-    ['Medical', 'earned_medical'], ['Special Allowance', 'earned_special'],
-    ['Hours Worked', 'worked_hours'], ['OT/LT Minutes', 'ot_minutes'], ['OT/LT Salary', 'ot_salary'],
-    ['Addition', 'addition'], ['Deduction', 'deduction'],
-    ['Late Mins', 'late_minutes'], ['Early Mins', 'early_minutes'],
-    ['Late/Early Charged', 'late_salary'],
-    ['Gross Salary', 'gross_salary'], ['PT', 'pt'], ['ESI', 'esi'], ['PF', 'pf'],
-    ['Loan', 'loan_deduction'],
-    ['Net Payable', 'net_salary'],
-    ['Mode', 'payment_mode'], ['Status', 'status'],
+    { head: 'Company', get: (r) => r.company_name },
+    { head: 'Employee', get: (r) => r.employee_name },
+    ...CALC_COLUMNS,
   ];
   const escape = (v) => {
     const s = v === null || v === undefined ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const lines = [columns.map(([label]) => label).join(',')];
-  const withHours = payroll.rows.map((row) => ({
-    ...row,
-    worked_hours: Math.round(((row.worked_minutes || 0) / 60) * 100) / 100,
-  }));
-  for (const row of withHours) lines.push(columns.map(([, key]) => escape(row[key])).join(','));
+  const lines = [columns.map((c) => c.head).join(',')];
+  for (const row of payroll.rows) lines.push(columns.map((c) => escape(c.get(row))).join(','));
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="Salary-${slug(payroll.period.label)}.csv"`);

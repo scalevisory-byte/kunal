@@ -278,3 +278,74 @@ test('the month-by-month leave prints, for the employee and for the manager (v2.
   assert.ok(team.includes('printReport({'), 'the manager can print the team');
   assert.ok(read('frontend/src/components/LeaveYearly.jsx').includes("title: 'Leave register — month by month'"), 'the office prints the months view');
 });
+
+test('the holiday working register says why it is empty, and names holidays people came in on that are still PH', async () => {
+  const { sundayHolidayPay } = await import('../../shared/moreReports.js');
+  const period = { year: 2026, month: 11, hours_per_day: 9 };
+  const built = sundayHolidayPay(
+    {
+      period,
+      rows: [
+        { employee_id: 1, employee_name: 'Came In', salary: 26000, attendance: { 8: { code: 'PH', in_time: '10:00', out_time: '18:00' } } },
+        { employee_id: 2, employee_name: 'Stayed Home', salary: 26000, attendance: { 8: { code: 'PH' } } },
+      ],
+    },
+    { only: 'holiday' }
+  );
+  // "blank aa raha he": somebody who came in on a PH day is listed, not hidden.
+  assert.deepEqual(built.rows.map((r) => [r.name, r.unsettled_dates]), [['Came In', '8']]);
+  assert.ok(built.notes.some((n) => /still marked PH/.test(n)));
+  // A holiday taken off is still not listed - it costs nothing.
+  const none = sundayHolidayPay({ period, rows: [{ employee_id: 3, employee_name: 'X', salary: 1, attendance: { 2: { code: 'P' } } }] }, { only: 'holiday' });
+  assert.equal(none.rows.length, 0);
+  assert.ok(none.notes.some((n) => /No paid holiday is marked/.test(n)));
+});
+
+test('Reports → Salary slip shows the slips themselves, from the one Payslip', () => {
+  const read = (rel) => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), rel), 'utf8');
+  // "salary slip yaha nahi dikha raha he": it was a pointer to another tab.
+  const reports = read('../../frontend/src/components/Reports.jsx');
+  assert.match(reports, /payslip: \(\) => \(shown \? <SlipReport payroll=\{shown\} \/> : null\)/);
+  const slip = read('../../frontend/src/components/SlipReport.jsx');
+  assert.match(slip, /import Payslip, \{ slipFor \} from '\.\/Payslip\.jsx'/);
+  assert.match(slip, /printSlips\(/);
+  assert.ok(!/function Payslip/.test(slip), 'no second slip of its own');
+});
+
+test('the salary register is ONE column list for the Excel and the CSV, with no Sunday', () => {
+  const read = (rel) => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), rel), 'utf8');
+  const wb = read('../../shared/workbook.js');
+  assert.ok(!/head: 'Sunday'/.test(wb), 'Sunday is shown only on the Sunday tab');
+  const route = read('../src/routes/reports.js');
+  assert.match(route, /\.\.\.CALC_COLUMNS/);
+  assert.ok(!/\['Sunday', 'sundays_worked'\]/.test(route), 'no second hand-written list');
+});
+
+test('the monthly leave register follows the month\'s rule and lists absences too', async () => {
+  const { leaveRegister } = await import('../../shared/leaveRegister.js');
+  // "yaha pe bhi sari absent leave nahi aa rahi": somebody absent and nothing
+  // else was not listed, and a CL on an unpaid-leave month read as paid.
+  const rows = [
+    { employee_id: 1, employee_name: 'Barsha', per_day: 577, attendance: { 3: 'CL', 4: 'CL' } },
+    { employee_id: 2, employee_name: 'Anish', per_day: 1730, attendance: { 3: 'A', 4: 'A', 5: 'HF', 6: 'AD' } },
+    { employee_id: 3, employee_name: 'Present', per_day: 600, attendance: { 3: 'P' } },
+  ];
+  const unpaidMonth = leaveRegister(rows, { leave_unpaid: 1 });
+  const barsha = unpaidMonth.lines.find((l) => l.employee_name === 'Barsha');
+  assert.equal(barsha.paid_days, 0, 'CL is unpaid on a month that runs the 20-a-year rule');
+  assert.equal(barsha.unpaid_days, 2);
+  assert.equal(barsha.paid_amount, 0);
+  const anish = unpaidMonth.lines.find((l) => l.employee_name === 'Anish');
+  assert.ok(anish, 'somebody only absent is listed');
+  assert.equal(anish.absent_days, 4.5, 'A + A + HF (half) + AD (two)');
+  assert.ok(!unpaidMonth.lines.some((l) => l.employee_name === 'Present'));
+  // On a month without the rule, CL is still paid leave.
+  const paidMonth = leaveRegister(rows, { leave_unpaid: 0 });
+  assert.equal(paidMonth.lines.find((l) => l.employee_name === 'Barsha').paid_days, 2);
+});
+
+test('the leave balance report shows the yearly rule when it is on', () => {
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/src/components/LeaveReports.jsx'), 'utf8');
+  assert.match(src, /if \(yearly\.policy\?\.on\)/);
+  assert.match(src, /<LeaveYearly rows=\{own\}/);
+});

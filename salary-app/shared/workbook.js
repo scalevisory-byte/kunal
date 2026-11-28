@@ -22,9 +22,20 @@ const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
  * There is no Sunday Salary or Final Payable column here on purpose: Sunday
  * duty is settled on its own register, so its amount is only on that sheet.
  */
-const CALC_COLUMNS = [
+/*
+ * v2.56.1: NO SUNDAY COUNT EITHER. Dinesh: *"isme sunday kyu aa raha he vapas
+ * / sab chiz ek jagah se collect kyu nahi ho raha"*. v2.54.0 took Sunday off
+ * the salary sheet - it is shown only on the Sunday tab - but this list and a
+ * second one in routes/reports.js still carried it, so the register put it
+ * back. The count stays on the Sunday Register sheet of this workbook.
+ *
+ * AND THIS IS NOW THE ONE LIST. The flat CSV the Reports screen draws was
+ * written out separately and had already drifted (no Penalty, no Month Hrs,
+ * no Gross before deductions). It is built from this list now, so the Excel
+ * file, the CSV and the screen cannot disagree about what the register holds.
+ */
+export const CALC_COLUMNS = [
   { head: 'Working Days', get: (r) => r.working_days },
-  { head: 'Sunday', get: (r) => r.sundays_worked },
   { head: 'Absent Days', get: (r) => r.absent_days },
   { head: 'Present Days', get: (r) => r.present_days },
   { head: 'Salary', get: (r) => r.salary, money: MONEY0, total: 'salary' },

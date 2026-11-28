@@ -111,7 +111,10 @@ test('the exported workbook has the grid, the calculation columns and a legend',
   // Sunday duty is settled on its own sheet, so no amount for it belongs here.
   assert.ok(!header.includes('Sunday Salary'), 'no Sunday amount on the monthly sheet');
   assert.ok(!header.includes('Final Payable'), 'net payable is the last money column');
-  assert.ok(header.includes('Sunday'), 'the count of Sundays worked still is');
+  // v2.56.1, rewritten to state the rule: Sunday is shown only on the Sunday
+  // tab, so the month's sheet carries no Sunday count either - it is on the
+  // Sunday Register sheet beside it.
+  assert.ok(!header.includes('Sunday'), 'no Sunday column on the monthly sheet');
   assert.ok(header.includes('Hours Worked'), 'clock hours travel with the month');
   assert.equal(ws.getRow(3).getCell(4).value, 1, 'the day strip starts at 1');
   assert.equal(ws.getRow(3).getCell(33).value, 30, 'June has 30 days');
@@ -163,4 +166,19 @@ test('the exported workbook has the grid, the calculation columns and a legend',
   const legend = wb.getWorksheet('Codes');
   assert.equal(legend.getRow(1).getCell(1).value, 'Code');
   assert.ok(legend.rowCount > 8);
+});
+
+test('the app own export, read back, does not take another column for Sundays', async () => {
+  // v2.56.1: the export dropped its Sunday column, so the April position (AI)
+  // now holds "Working Days". Read positionally, every working-day count came
+  // back as Sundays worked; a labelled cell that is another column is skipped.
+  const period = createPeriod({ year: 2026, month: 9 });
+  await importSheet(await sampleSheet(), { sheetName: 'April', periodId: period.id });
+  const wb = await buildWorkbook(ExcelJS, buildPayroll(period.id));
+  const buffer = await wb.xlsx.writeBuffer();
+  const dry = await importSheet(buffer, { sheetName: 'September', dryRun: true });
+  assert.ok(dry.preview.length >= 2, 'the export was read back at all');
+  // No Sunday column in the file means no Sunday figure - never whatever
+  // column now sits where April kept it (Absent Days, in a 30-day month).
+  for (const row of dry.preview) assert.ok(row.sundays === null || row.sundays === undefined, `${row.name}: read ${row.sundays} as Sundays worked`);
 });

@@ -1,3 +1,4 @@
+import SlipReport from './SlipReport.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   STANDALONE,
@@ -286,6 +287,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     shown ? draw(shown) : <p className="muted small">No month is open. Open one at the top of the page and this report fills in.</p>;
 
   const PANELS = {
+    payslip: () => (shown ? <SlipReport payroll={shown} /> : null),
     'leave-bonus-register': () => <LeaveBonusRegisterReport period={period} companyId={filters.company_id || null} />,
     'payroll-by-company': () => <Totals period={period} payroll={shown} grab={grab} />,
     'cost-company': () => <Totals period={period} payroll={shown} grab={grab} />,

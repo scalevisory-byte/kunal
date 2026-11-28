@@ -60,6 +60,18 @@ const APRIL = {
   headerRow: 2,
 };
 
+/* The labels each positional field answers to, for the check above. */
+const POSITIONAL_LABELS = {
+  sundays: ['sunday', 'sundays'],
+  absent: ['absent days', 'absent'],
+  otMinutes: ['ot lt in minutes'],
+  otAmount: ['ot lt salary'],
+  adjustment: ['deduction additions'],
+  esi: ['esi'],
+  pf: ['pf'],
+  mode: ['payment mode', 'mode'],
+};
+
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
@@ -112,6 +124,21 @@ export function detectLayout(ws, { headerRow } = {}) {
     pick('addition', 'addition');
     pick('otMinutes', 'ot lt in minutes');
     pick('otAmount', 'ot lt salary');
+    /*
+     * A DEFAULT POSITION THAT CARRIES ANOTHER COLUMN'S NAME IS NOT THAT
+     * COLUMN (v2.56.1). April's sheet leaves most of these headers blank, so
+     * its fixed positions are trusted. But a sheet whose header row says
+     * something ELSE at that position is laid out differently - the app's own
+     * export dropped its Sunday column, and AI there is "Working Days": read
+     * positionally, every working-day count would come back as Sundays
+     * worked. A labelled cell that is not this field's label means "absent".
+     */
+    for (const [key, labels] of Object.entries(POSITIONAL_LABELS)) {
+      const col = found[key];
+      if (!col || col !== APRIL[key]) continue; // picked by label, or no default
+      const there = norm(text(row.getCell(col)));
+      if (there && !labels.includes(there)) found[key] = null;
+    }
     break;
   }
   return found;
@@ -178,7 +205,7 @@ export async function parseSheet(ExcelJS, buffer, { sheetName, headerRow } = {})
 
     // The pack's one column holds a pay mode on the cash sheet and a status
     // on the others, so each is only taken when it looks like itself.
-    const typed = text(row.getCell(at.mode));
+    const typed = at.mode ? text(row.getCell(at.mode)) : '';
     const mode = /^(bank|cash|gpay|cheque)$/i.test(typed) ? typed : null;
     const status = /^(paid|hold|pending)$/i.test(typed) ? typed.toLowerCase() : null;
 
@@ -188,17 +215,17 @@ export async function parseSheet(ExcelJS, buffer, { sheetName, headerRow } = {})
       name,
       salary,
       // The sheet holds a typed number in these when the formula was overridden.
-      sundays: number(row.getCell(at.sundays)),
-      absent: number(row.getCell(at.absent)),
-      ot_minutes: number(row.getCell(at.otMinutes)) ?? 0,
-      ot_amount: number(row.getCell(at.otAmount)),
-      adjustment: number(row.getCell(at.adjustment)) ?? 0,
+      sundays: (at.sundays ? number(row.getCell(at.sundays)) : null),
+      absent: (at.absent ? number(row.getCell(at.absent)) : null),
+      ot_minutes: (at.otMinutes ? number(row.getCell(at.otMinutes)) : null) ?? 0,
+      ot_amount: (at.otAmount ? number(row.getCell(at.otAmount)) : null),
+      adjustment: (at.adjustment ? number(row.getCell(at.adjustment)) : null) ?? 0,
       // The pack keeps the one-off deduction in a column of its own; April
       // folded it into the signed AU, so only one of the two is ever present.
       deduction: at.deduction ? number(row.getCell(at.deduction)) ?? 0 : 0,
       addition: at.addition ? number(row.getCell(at.addition)) ?? 0 : 0,
-      esi: number(row.getCell(at.esi)) ?? 0,
-      pf: number(row.getCell(at.pf)) ?? 0,
+      esi: (at.esi ? number(row.getCell(at.esi)) : null) ?? 0,
+      pf: (at.pf ? number(row.getCell(at.pf)) : null) ?? 0,
       payment_mode: mode,
       status,
       attendance,

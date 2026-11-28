@@ -23,7 +23,7 @@ export default function LeaveRegister({ payroll }) {
       ...row,
       ...calculateRow(row, payroll.period, row.attendance),
     }));
-    return leaveRegister(rows);
+    return leaveRegister(rows, payroll.period);
   }, [payroll]);
 
   const save = () => {
@@ -31,7 +31,7 @@ export default function LeaveRegister({ payroll }) {
       ...row,
       ...calculateRow(row, payroll.period, row.attendance),
     }));
-    const blob = new Blob([leaveRegisterCsv(rows)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([leaveRegisterCsv(rows, payroll.period)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -49,7 +49,10 @@ export default function LeaveRegister({ payroll }) {
           <h2>Leave this month — paid and unpaid</h2>
           <p className="muted small">
             Paid leave and unpaid leave, each counted on its own and apart from the salary
-            sheet. Only the people who took something are listed. (The{' '}
+            sheet, with absences beside them. Everybody who took leave or was absent is listed.
+            {lines[0]?.paid.some((k) => k.unpaid) ? (
+              <> <strong>This month casual and sick leave are unpaid</strong> (the 20-a-year rule), so they count under unpaid.</>
+            ) : null} (The{' '}
             <strong>Leave register ({payroll.period?.year})</strong> file above is a different
             thing — that is the year&apos;s balances against each person&apos;s quota.)
           </p>
@@ -62,7 +65,7 @@ export default function LeaveRegister({ payroll }) {
       </div>
 
       {!lines.length ? (
-        <p className="muted small">Nobody took leave this month.</p>
+        <p className="muted small">Nobody took leave or was absent this month.</p>
       ) : (
         <>
           <div className="figures">
@@ -92,6 +95,7 @@ export default function LeaveRegister({ payroll }) {
                   {LEAVE_TYPES.map((k) => (
                     <th key={k.code} className="num" title={`${k.label} leave, days`}>
                       {k.label}
+                      {lines[0]?.paid.find((x) => x.code === k.code)?.unpaid ? <span className="muted small"> (unpaid)</span> : null}
                     </th>
                   ))}
                   <th className="num">Paid days</th>
@@ -134,7 +138,7 @@ export default function LeaveRegister({ payroll }) {
                   <td className="num">{rupees(totals.paid_amount)}</td>
                   <td className="num">{totals.unpaid_days}</td>
                   <td className="num deduct">{rupees(totals.unpaid_amount)}</td>
-                  <td />
+                  <td className="num">{totals.absent_days || '—'}</td>
                 </tr>
               </tfoot>
             </table>

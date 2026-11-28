@@ -20,10 +20,24 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.56.0';
+export const VERSION = '2.57.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.0',
+    date: '29 Nov 2026',
+    title: 'Upload the rent agreement and the form fills itself — and six reports fixed',
+    items: [
+      '**License → Add rent agreement** (and **Add insurance policy**) has **Upload the agreement copy — fill the form from it**. A PDF or a photo, scanned or typed, English, Hindi or Gujarati, is read by Claude AI: premises, landlord, address, start and end dates, length, rent, deposit, lock-in, notice, escalation, registration number and broker. Only empty boxes are filled, each marked *read · check*; anything you already typed stays, with the copy\u2019s figure shown beside it. Nothing is saved until you press Save, and the copy is attached to the record when you do.',
+      'It needs an Anthropic API key on the server: `ANTHROPIC_API_KEY=…` in `backend\\.env`, then restart. Without one the button says so.',
+      '**Reports → Salary slip** shows the slips: every person in the month, open any slip, or **Print all**. It was only a pointer to the Salary sheet tab.',
+      '**Reports → Monthly salary register** no longer has a Sunday column — Sunday is only on the Sunday tab. The Excel download and the on-screen register are now built from **one** list of columns, so they cannot differ again (the screen had lost Penalty and Month hours).',
+      '**Reports → Monthly leave register** lists everybody who was **absent** as well as everybody on leave (somebody absent twelve days was missing from it), and follows this year\u2019s rule: casual and sick leave are **unpaid** on a 20-a-year month, so they count under unpaid, not as paid.',
+      '**Reports → Employee leave balance** shows the **20-a-year register** while that rule is on — the same one as Leave → Balances, with casual, sick, unpaid and absences against the limit — instead of per-type quotas nobody was given.',
+      '**Reports → Holiday working register** says why it is empty, and lists anybody who **came in on a paid holiday still marked PH** — they are not paid for it until it is marked HP (the Sunday tab offers to do that).',
+    ],
+  },
   {
     version: '2.56.0',
     date: '29 Nov 2026',

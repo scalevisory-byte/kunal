@@ -152,7 +152,10 @@ test('a category lists what works before what does not', () => {
 test('the bar only offers a filter the report accepts', () => {
   const payslip = REPORTS.find((r) => r.id === 'payslip');
   assert.equal(accepts(payslip, 'employee'), true);
-  assert.equal(accepts(payslip, 'department'), false, 'one slip is not a department report');
+  // v2.56.1, rewritten to state the rule: the report lists the month's slips
+  // (and prints them all), so a department narrows which slips are listed.
+  assert.equal(accepts(payslip, 'department'), true, 'the slips can be narrowed to a department');
+  assert.equal(accepts(payslip, 'from'), false, 'a slip is one month, not a date range');
 
   const byCompany = REPORTS.find((r) => r.id === 'payroll-by-company');
   assert.equal(accepts(byCompany, 'employee'), false, 'a company summary is not per employee');
