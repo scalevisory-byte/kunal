@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.1';
+export const VERSION = '2.55.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.2',
+    date: '29 Nov 2026',
+    title: 'A blank day on the attendance grid says what it means',
+    items: [
+      'Hovering a day with no mark used to say **“No mark - counted as worked”** — on a Sunday that read as Sunday pay. It now says what the blank actually does: on a **working day**, *paid as a normal day until marked*; on the person’s **weekly off**, *nothing extra paid, nothing cut*; on a day **still to come**, *has not come yet*. Nothing anybody is paid changes — only the words.',
+    ],
+  },
   {
     version: '2.55.1',
     date: '29 Nov 2026',

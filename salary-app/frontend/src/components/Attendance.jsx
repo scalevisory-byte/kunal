@@ -732,7 +732,23 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                           disabled={locked}
                           title={
                             [
-                              entry.code ? codes[shownMark(entry.code)]?.label : 'No mark - counted as worked',
+                              /*
+                               * A BLANK DAY, SAID FOR WHAT IT IS (v2.55.2).
+                               * Dinesh, on a blank Sunday: "what is this - no
+                               * mark counted as a work". "Counted as worked"
+                               * read as Sunday pay. Only A/HF/AD/UL (and unpaid
+                               * leave) take money off, so a blank WORKING day is
+                               * paid like a normal day until marked; a blank
+                               * weekly off pays and docks nothing; a day still
+                               * to come is just not here yet.
+                               */
+                              entry.code
+                                ? codes[shownMark(entry.code)]?.label
+                                : todayDay && d > todayDay
+                                  ? 'Not marked - this day has not come yet'
+                                  : offFor(row, d)
+                                    ? 'Not marked - their weekly off: nothing extra paid, nothing cut'
+                                    : 'Not marked yet - paid as a normal day until marked (A, leave, half day...)',
                               /* Worked on the day off: said on hover, paid on the Sunday tab. */
                               shownMark(entry.code) !== entry.code ? 'worked - on the Sunday tab' : '',
                               /* Both figures on hover, whichever is on screen. */

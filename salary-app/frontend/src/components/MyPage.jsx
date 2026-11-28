@@ -459,7 +459,7 @@ function MyPay({ months, onError }) {
                   {rupees2(soFar.per_day)}
                   {soFar.days_lost ? ` · ${days(soFar.days_lost)} not worked` : ''}
                   {soFar.days_unmarked
-                    ? ` · ${soFar.days_unmarked} day${soFar.days_unmarked === 1 ? '' : 's'} not marked yet, counted as worked`
+                    ? ` · ${soFar.days_unmarked} day${soFar.days_unmarked === 1 ? '' : 's'} not marked yet - paid as normal days until marked`
                     : ''}
                 </span>
                 <span className="muted small">

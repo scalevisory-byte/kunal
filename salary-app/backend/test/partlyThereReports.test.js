@@ -239,3 +239,11 @@ test('totals add only the figures, and an unknown reads as a dash', () => {
   assert.equal(cellText(125, 'mins'), '2h 05m');
   assert.equal(cellText(150000, 'money'), '1,50,000');
 });
+
+test('a blank day on the grid says what it does, and never "counted as worked" (v2.55.2)', () => {
+  const grid = read('frontend/src/components/Attendance.jsx');
+  assert.ok(!grid.includes('counted as worked'), 'the old wording read as Sunday pay');
+  assert.ok(grid.includes('their weekly off: nothing extra paid, nothing cut'));
+  assert.ok(grid.includes('paid as a normal day until marked'));
+  assert.ok(grid.includes('this day has not come yet'));
+});

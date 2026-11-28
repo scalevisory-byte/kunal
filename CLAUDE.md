@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A blank day says what it means (v2.55.2)
+
+Dinesh, hovering a blank Sunday: *"what is this / nomark counted as a work"*. The tooltip said
+"No mark - counted as worked" on every blank cell, which on a Sunday read as Sunday pay. The rule
+behind it is right - only A/HF/AD/UL (and CL/SL on an unpaid-leave month) take money off, so a blank
+working day is paid until somebody marks it - but the words were wrong for two of three days. The
+cell now says: working day -> "paid as a normal day until marked"; the person's own weekly off
+(`offFor`) -> "nothing extra paid, nothing cut"; after today -> "has not come yet". MyPage's
+"counted as worked" line reworded the same way. Words only; no figure moved.
+
 ### Every report on the screen; the partly-there reports finished; four asset/licence items (v2.55.0)
 
 Dinesh, on the Reports screen: *"bahut sare register me esa aa raha he / data view hi nahi ho
