@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.0';
+export const VERSION = '2.55.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.1',
+    date: '29 Nov 2026',
+    title: 'An absence without approval counts as two days towards the 20',
+    items: [
+      '**AD (absent without approval) now counts as two days** towards the yearly limit of 20, as the contract says and as the salary already docks it. A plain absence (A) is still one; a half day is still not counted.',
+      'It changes the **Used** and **Left** figures on Leave → Balances, the employee’s own page and the manager’s team page, and when an application is refused for being over the limit. **Nobody’s pay changes** — this is only the leave count.',
+    ],
+  },
   {
     version: '2.55.0',
     date: '29 Nov 2026',

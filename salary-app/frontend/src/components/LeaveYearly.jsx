@@ -131,7 +131,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
         they may come to {policy.yearly_limit} days in a calendar year; after that an application is
         refused. Privilege leave is no longer given; days already marked PL keep their mark.
         <strong> Unpaid leave (UL) and absences count towards the {policy.yearly_limit} too</strong> — an
-        absence without approval is one day here, though the salary docks two. Half days are shown
+        absence without approval (AD) counts as <strong>two</strong>, as the salary docks two. Half days are shown
         but not counted.
       </p>
 
@@ -145,7 +145,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               <th className="num" title="Sick leave">SL</th>
               <th className="num" title="Unpaid leave">UL</th>
               <th className="num" title="Absent">Absent</th>
-              <th className="num" title="Absent without approval - one day here, though the salary docks two">No approval</th>
+              <th className="num" title="Absent without approval - each day counts as two towards the limit, as the salary docks two">No approval</th>
               <th className="num" title="CL + SL + UL + absent + no approval">Used</th>
               <th className="num">Left of {policy.yearly_limit}</th>
               <th className="leave-bar-col">Of the year</th>

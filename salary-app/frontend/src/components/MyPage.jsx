@@ -1026,7 +1026,7 @@ useEffect(() => {
             </div>
             <p className="muted small">
               Casual, sick and unpaid leave and absences all count towards the {leave.balance.yearly.limit}{' '}
-              days you can take in the year, and each day comes off that month's salary. Once they are
+              days you can take in the year — an absence without approval counts as two — and each day comes off that month's salary. Once they are
               used, no more leave can be applied for.
             </p>
           </>

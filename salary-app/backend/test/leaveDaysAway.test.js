@@ -80,3 +80,10 @@ test('an application is refused once absences have used the twenty up, and UL is
   assert.equal(ul.status, 400, 'three absences used a limit of three, so unpaid leave is refused');
   assert.match(ul.body.error, /used up/);
 });
+
+test('an absence without approval counts as two towards the yearly limit (v2.55.1)', async () => {
+  const { usedOf } = await import('../../shared/leavePolicy.js');
+  assert.equal(usedOf({ CL: 1, SL: 1, UL: 1, A: 1, AD: 1 }), 6);
+  assert.equal(usedOf({ AD: 3 }), 6);
+  assert.equal(usedOf({ A: 3 }), 3, 'a plain absence is still one');
+});

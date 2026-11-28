@@ -27,15 +27,21 @@ export const LIMITED_LEAVE = ['CL', 'SL', 'UL'];
 /*
  * WHAT COUNTS TOWARDS THE TWENTY (v2.52.0). Dinesh: *"haan absent aur UL bhi
  * 20 me gino"*. So casual, sick, unpaid leave and absences all eat into one
- * yearly figure. An absence without approval (AD) is ONE day away here, the
- * same as a plain absence: the double is a salary rule, and the automatic
- * double-deduction turns most undecided absences into AD - counting those
- * twice here would halve everybody's year. A half day is not counted.
- * Only months on the unpaid-leave rule count, as before.
+ * yearly figure. A half day is not counted. Only months on the unpaid-leave
+ * rule count, as before.
+ *
+ * AN ABSENCE WITHOUT APPROVAL (AD) COUNTS AS TWO (v2.55.1). Dinesh: *"AD 2
+ * din gino"* - the contract's "2 days for every 1". It was one day here
+ * until he decided, because the automatic double-deduction turns every
+ * undecided absence into AD, so this halves the year of anybody who is
+ * absent without telling the office. That is his rule, and it is stated on
+ * the register. The day itself is still ONE day away: `LIMIT_WEIGHT` is
+ * applied only to what is counted towards the limit, never to "days away".
  */
 export const COUNTS_TOWARDS_LIMIT = ['CL', 'SL', 'UL', 'A', 'AD'];
+export const LIMIT_WEIGHT = { AD: 2 };
 export const usedOf = (line = {}) =>
-  COUNTS_TOWARDS_LIMIT.reduce((sum, code) => sum + (Number(line[code]) || 0), 0);
+  COUNTS_TOWARDS_LIMIT.reduce((sum, code) => sum + (Number(line[code]) || 0) * (LIMIT_WEIGHT[code] || 1), 0);
 
 const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
 
