@@ -147,6 +147,19 @@ export const HELP = [
     note: 'Short hours and overtime are counted against the full day set for the month, which is stated under the table. A half day, leave or a holiday is never judged short.',
   },
   {
+    id: 'dashboard-layout',
+    title: 'Reading the dashboard \u2014 today, what needs action, then the month',
+    tab: 'dashboard',
+    keywords: ['dashboard', 'kpi', 'action center', 'pending', 'urgent', 'department filter', 'monthly summary', 'upcoming', 'asset alerts', 'kya pending hai'],
+    lines: [
+      'Top to bottom: the **filters** (month and company in the strip, **Department** on the dashboard), **nine tiles for the day**, the **Priority Action Center**, **today\u2019s attendance**, the trends, the **monthly summary**, who stands out, **upcoming** dates and filing, **asset alerts**, then the front desk and the WhatsApp message.',
+      '**Every figure follows the filters.** Choosing a department narrows the tiles, the roll call, the trend and the month together. Approvals and renewals are for the whole office, and the Action Center says so when a filter is on.',
+      '**The Action Center is every pending thing, once**, in six piles: Urgent, Attendance, Payroll & payments, Employee, Assets & warranty, Compliance & documents. Each line shows how many records, its priority, a due date where the line names one, and who acts \u2014 then **Open** goes to the screen that can do it.',
+      'The **monthly summary** is one card; **show the detail** opens the month card, the hours, Sunday duty, statutory and the by-company table underneath it.',
+    ],
+    note: 'NOTHING ON THIS PAGE IS A NEW CALCULATION. The tiles are the roll call\u2019s own lists, the Action Center sorts lines the page already had, and the month is the same figures the salary sheet and Reports use. A day nothing is marked on reads as a dash, never nought.',
+  },
+  {
     id: 'roll-call',
     title: 'The morning roll call \u2014 who is absent, late, or out of uniform',
     tab: 'dashboard',
@@ -160,7 +173,7 @@ export const HELP = [
       '**Each row carries every reason that applies to that person**, so one line can say somebody was late AND short of hours. Two separate strips of names never could.',
       '**Why** and **Allowed?** are typed straight into the row and saved **on the day itself**, so they show on the grid, on the absent/present report and on that person\u2019s own record. An allowed absence still costs its one day; with the double-deduction rule on, one that is not allowed costs two.',
       '**At work** is a chip too, with everybody\u2019s times and hours \u2014 not a separate list of bare names.',
-      '**Quick stats, above the roll call, opens each list too.** Press *Early leaving* or *Overtime* there and the table below narrows to exactly those people, with their times — it no longer sends you to another tab.',
+      '**The nine tiles at the top open each list too.** Press *Late arrivals*, *Overtime* or *Not marked* and the table below narrows to exactly those people, with their times — the tile whose list is open wears an outline.',
       '**Somebody who has left is not on the roll after their last day**, and somebody who has not joined yet is not on it before their first. They stay on the month’s salary sheet — a part month is owed — but they are not listed as absent, they are not in the absent count or the attendance percentage, and they do not go out in the daily WhatsApp message. The line under the table names who was left out and why.',
       '**Marked as left with no leaving date?** They are kept on the roll up to the last day the month shows them at work or on leave, and off it after — and the line under the table says it is a guess. Put the date on their record under Employees and it stops being one.',
       '**Late and early follow each person’s own shift.** Somebody on a 2pm–11pm shift is not late at 2:05, and the line under the table says how many people are judged on their own hours rather than the office’s.',
@@ -271,7 +284,7 @@ export const HELP = [
       'nahi aa raha', 'live', 'alert', 'warning', 'punch id', 'reader', 'machine',
     ],
     lines: [
-      'The salary is counted off marks, the marks come off punches, and the punches come off a machine in a corridor. **Every link of that is silent when it breaks**, so the dashboard watches it: the warnings sit at the top of **Pending actions**.',
+      'The salary is counted off marks, the marks come off punches, and the punches come off a machine in a corridor. **Every link of that is silent when it breaks**, so the dashboard watches it: the warnings sit in the **Priority Action Center**, under Urgent or Attendance issues.',
       'It says when a feed has brought nothing for more than two days, when a feed is set up but has never brought anything, and when a reader last reported a failure.',
       '**A weekend of quiet is not a broken feed**, and an office that marks the grid by hand is not broken either \u2014 that one is said once, quietly, and never as a fault.',
       '**The link that breaks most quietly is a missing Punch ID.** The readers hold a number and no names at all. Somebody without one never appears in any punch, the feed looks perfectly healthy, and their attendance simply never arrives. Fill them in from Employees \u2192 Punch IDs from the machine\u2019s report, or on the person\u2019s own form under System access.',

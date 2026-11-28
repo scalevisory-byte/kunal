@@ -7245,3 +7245,81 @@ table.sheet.lby-table tr.lby-held td { color: var(--muted); }
    and padding; hand it back to the browser here as everywhere else. */
 .lnt-check { display: flex; align-items: center; gap: 0.4rem; }
 .lnt-check input[type='checkbox'] { width: auto; min-width: 0; margin: 0; padding: 0; flex: 0 0 auto; }
+
+/* ==== Dashboard, management layout (v2.51.0) ==== */
+.dash-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem;
+  padding: 0.55rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.dash-day { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+.dash-day .pill { margin-left: 0.2rem; }
+.dash-filter { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--muted); }
+.dash-filter select { width: auto; min-width: 11rem; }
+
+/* Nine tiles: one row where there is room, five and four below it. Later
+   rules than the six-tile ones, so these win at every width they name. */
+@media (min-width: 1380px) { .dash .kpi-band { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+@media (min-width: 1200px) and (max-width: 1379px) { .dash .kpi-band { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 861px) and (max-width: 1199px) { .dash .kpi-band { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1380px) {
+  .dash .kpi { padding: 0.7rem 0.75rem; gap: 0.4rem; }
+  .dash .kpi-icon { width: 1.85rem; height: 1.85rem; border-radius: 8px; }
+  .dash .kpi-value { font-size: 1.6rem; }
+  .dash .kpi-label { font-size: 0.7rem; line-height: 1.2; }
+}
+/* The tile whose list is open below wears the outline, so the link is visible. */
+.dash .kpi.on { box-shadow: inset 0 0 0 2px var(--brand); }
+
+/* ---- Priority Action Center ---- */
+.ac-card { padding: 0.9rem 1rem 1rem; }
+.ac-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin-bottom: 0.7rem; }
+.ac-head h2 { margin: 0; font-size: 1.02rem; }
+.ac-head-ico { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 8px; background: var(--tile-3); color: var(--tile-3-ink); }
+.ac-total { background: var(--tile-3-ink); color: #fff; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.75rem; font-weight: 600; }
+.ac-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
+.ac-cat { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.7rem 0.5rem; background: var(--surface); min-width: 0; }
+.ac-cat header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.ac-ico { display: inline-grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 7px; background: var(--tile-1); color: var(--tile-1-ink); }
+.ac-label { font-weight: 600; font-size: 0.88rem; flex: 1 1 auto; }
+.ac-n { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.ac-cat.ac-urgent { border-color: color-mix(in srgb, var(--tile-3-ink) 45%, var(--line)); background: color-mix(in srgb, var(--tile-3) 55%, var(--surface)); }
+.ac-cat.ac-urgent .ac-ico { background: var(--tile-3-ink); color: #fff; }
+.ac-cat.ac-attendance .ac-ico { background: var(--tile-4); color: var(--tile-4-ink); }
+.ac-cat.ac-payroll .ac-ico { background: var(--tile-2); color: var(--tile-2-ink); }
+.ac-cat.ac-employee .ac-ico { background: var(--tile-5); color: var(--tile-5-ink); }
+.ac-cat.ac-assets .ac-ico { background: var(--tile-6); color: var(--tile-6-ink); }
+.ac-cat ul { list-style: none; margin: 0; padding: 0; }
+.ac-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.42rem 0; border-top: 1px solid var(--line-soft); }
+.ac-count { flex: 0 0 auto; min-width: 1.9rem; text-align: center; font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; border-radius: 6px; padding: 0.15rem 0.3rem; background: var(--line-soft); }
+.ac-item.p-urgent .ac-count { background: var(--tile-3); color: var(--tile-3-ink); }
+.ac-item.p-high .ac-count { background: var(--tile-4); color: var(--tile-4-ink); }
+.ac-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ac-title { font-size: 0.85rem; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ac-meta { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; font-size: 0.72rem; color: var(--muted); }
+.ac-pri { font-weight: 600; }
+.ac-pri.p-urgent { color: var(--tile-3-ink); }
+.ac-pri.p-high { color: var(--tile-4-ink); }
+.ac-pri.p-normal { color: var(--tile-1-ink); }
+button.ac-go { flex: 0 0 auto; font-size: 0.75rem; padding: 0.2rem 0.65rem; }
+.ac-more { font-size: 0.78rem; margin-top: 0.3rem; }
+.ac-clear h2 { margin: 0 0 0.2rem; font-size: 1rem; }
+
+/* ---- the roll call's title, the month on one card, upcoming ---- */
+.roll-title { font-weight: 700; margin-right: 0.3rem; }
+.ms-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); margin-top: 0.4rem; }
+.ms-grid .stat { border: 1px solid var(--line-soft); border-radius: 10px; padding: 0.55rem 0.7rem; align-items: flex-start; text-align: left; }
+.ms-grid .stat-value { font-size: 1.15rem; }
+.dash-grid.upcoming { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1100px) { .dash-grid.upcoming { grid-template-columns: minmax(0, 1fr); } }
+/* A <header> is stacked into a column by a global rule; this one is a row. */
+.ac-cat header { flex-direction: row; justify-content: flex-start; text-align: left; padding: 0; background: none; border: 0; }
+.dash-3.two { grid-template-columns: 1.6fr 1fr; }
+@media (max-width: 1100px) { .dash-3.two { grid-template-columns: 1fr; } }
+/* Sentence case on the tiles: nine upper-case captions in a row are hard to read. */
+/* `.kpi span:last-child` (the asset dashboard's tiles) reaches these too and
+   outranks a plain `.dash .kpi-caption`, so the element is named. */
+.dash .kpi span.kpi-label { text-transform: none; letter-spacing: 0; font-size: 0.76rem; opacity: 1; }
+.dash .kpi span.kpi-caption { text-transform: none; letter-spacing: 0; font-size: 0.72rem; opacity: 1; }
+/* Nine across: a one-line label ("Overtime") beside two-line ones put its
+   figure higher than the rest. Two lines are reserved for every label. */
+@media (min-width: 1380px) { .dash .kpi span.kpi-label { min-height: 2.4em; } }

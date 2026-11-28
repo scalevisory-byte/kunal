@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.50.0';
+export const VERSION = '2.51.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.51.0',
+    date: '28 Nov 2026',
+    title: 'The dashboard, laid out for management',
+    items: [
+      '**In the order the day is read:** filters, nine tiles for the day, the **Priority Action Center**, today\u2019s attendance, the trends, the monthly summary, who stands out, upcoming dates, asset alerts. The page is a third shorter (5,114 px \u2192 about 3,300 px).',
+      '**Nine tiles** \u2014 total, present, absent, on leave, late, early leaving, overtime, short hours, not marked \u2014 and each one opens its own list on the attendance table below. Quick stats is folded into them.',
+      '**The Priority Action Center** replaces \u201cWaiting on somebody\u201d and \u201cPending actions\u201d, which listed ten of the same lines twice. Six piles, each line with its count, priority, due date and who acts, and an Open button.',
+      '**A Department filter** narrows every figure on the page together. The roll call\u2019s own department box went, so there are not two that can disagree.',
+      '**The month on one card**: staff, attendance, present and absence days, days lost, hours, short, overtime, salary paid and pending, Sunday duty, statutory. The old cards are behind *show the detail*. The second daily chart (bars) went \u2014 the Daily trend line shows the same days.',
+      'No figure is calculated differently: the tiles are the roll call\u2019s lists, the Action Center sorts lines the page already had, and the month reads the same totals as before.',
+    ],
+  },
   {
     version: '2.50.0',
     date: '28 Nov 2026',

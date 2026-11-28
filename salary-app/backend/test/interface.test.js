@@ -610,8 +610,17 @@ test('every person on the roll call lands in a figure somebody can see', () => {
    *   and every ordinary day of that month reconciles to the headcount too.
    */
   const d = src('components/Dashboard.jsx');
-  for (const label of ['Holiday', 'Weekly off', 'Not marked', 'Half day', 'On leave']) {
+  /*
+   * REWRITTEN FOR v2.51 (the management dashboard). Present, absent, on
+   * leave and not marked are the band of tiles at the top now, each opening
+   * its own list; the roll call keeps only what the tiles do not carry, so
+   * nothing is printed three times. Every bucket still lands somewhere.
+   */
+  for (const label of ['Holiday', 'Weekly off', 'Half day']) {
     assert.ok(d.includes(`label="${label}"`), `the roll call has no ${label} figure`);
+  }
+  for (const bucket of ['present', 'absent', 'leave', 'unmarked']) {
+    assert.match(d, new RegExp(`roll: '${bucket}' \\}`), `no tile opens the ${bucket} list`);
   }
   // Shown only on a day that has any, so an ordinary Tuesday is not given two
   // permanent zeroes.
@@ -652,32 +661,21 @@ test('every person on the roll call lands in a figure somebody can see', () => {
 
 test('the month has a day-by-day trend, and it agrees with the day below it', () => {
   /*
-   * Spec §2 asked for a daily attendance trend. One bar a day, height is that
-   * day's attendance by the same `attendancePercent` everything else uses,
-   * and clicking one moves the roll call to that day - which is the point of
-   * a trend on a page that also shows a single day.
-   *
-   * Driven in the single file: 31 bars for October, tooltips carrying the
-   * real counts ("3 — 15 in, 2 absent, 1 on leave, 0 half, 0 off · 89%"),
-   * clicking bar 10 put the roll call on Sat 10 October and marked that bar.
+   * REWRITTEN FOR v2.51. There used to be TWO daily trends - a bar per day
+   * ("Day by day") and the Daily reading of the attendance trend line - drawn
+   * from the same `daily` figures. The brief asked for no redundant charts,
+   * so the bars went and the line is the daily trend. What the old test
+   * protected still holds:
+   *   - clicking a day moves the roll call to it;
+   *   - it classifies EXACTLY as the roll call does, final else included;
+   *   - a day nobody marked is a GAP, never a zero.
    */
   const d = src('components/Dashboard.jsx');
-  assert.match(d, /function DayTrend/);
-  assert.match(d, /onClick=\{\(\) => onDay\(d\.day\)\}/);
-
-  /*
-   * It classifies EXACTLY as the roll call does, final else included -
-   * anything not recognised counts as present. Listing the known codes
-   * instead made the two disagree on a day carrying a mark from an imported
-   * sheet: the trend read "2 in" where the roll call under it read 18.
-   */
+  assert.ok(!/function DayTrend/.test(d), 'the second daily chart is back');
+  assert.match(d, /if \(trendBy === 'daily' && p\.day\) setDay\(p\.day\);/);
   assert.match(d, /present: marked - absent - leave - halfDay - off,/);
-
-  // A day nobody has marked draws a GAP, not a zero bar: zero reads as
-  // "nobody came in", which is a different and much more alarming thing.
-  assert.match(d, /d\.marked === 0 \?/);
-  assert.match(d, /className="trend-gap"/);
-  assert.match(css, /\.trend-gap \{/);
+  assert.match(d, /value: d\.rate,/);
+  assert.match(d, /if \(p\.value === null\) \{/);
 });
 
 test('attendance is broken down by department as well as by company', () => {
@@ -920,7 +918,10 @@ test('the dashboard wears the corporate look and nothing else does', () => {
      of the screen and sent somebody through four pages for thirty-three
      people. Rewritten from `PER_PAGE = 10` rather than loosened. */
   assert.match(d, /const PER_PAGE = 15;/);
-  assert.match(d, /\}, \[bucket, find, sort, regCompany, regDept, shownDay\]\);/);
+  // v2.51: the roll call's own department box went - the page's department
+  // filter narrows `rows`, so the table follows it with everything else.
+  assert.match(d, /\}, \[bucket, find, sort, regCompany, shownDay\]\);/);
+  assert.ok(!/regDept/.test(d), 'two department filters on one page');
   assert.match(d, /All companies<\/option>/);
   assert.match(d, /All departments<\/option>/);
 });
@@ -1441,8 +1442,12 @@ test('the line saying staff are waiting opens the queue that can decide', () => 
 
   // The dashboard follows what the line says instead of always saying People.
   const dash = src('components/Dashboard.jsx');
-  assert.equal([...dash.matchAll(/onGo\(item\.go \|\| 'people', item\.focus\)/g)].length, 2);
-  assert.ok(!/queues\.map\(\(item\) => \(\s*<li/.test(dash), 'the waiting lines are not clickable');
+  // v2.51: both lists go through the Action Center, which keeps each line's
+  // own go and focus, and every line is a button that uses them.
+  const ac = fs.readFileSync(path.join(here, '../../shared/actionCenter.js'), 'utf8');
+  assert.match(ac, /go: item\.go \|\| 'people',\s*\n\s*focus: item\.focus \|\| null,/);
+  assert.match(dash, /onClick=\{\(\) => onGo\(item\.go, item\.focus \|\| undefined\)\}/);
+  assert.match(dash, /const actionGroups = actionCenter\(alerts, queues\);/);
 
   // ...and Reports knows what to do when it is handed that focus.
   const reports = src('components/Reports.jsx');
@@ -2207,7 +2212,7 @@ test('a joiner with no date, and a leaver with no date, are counted and named', 
   assert.match(dash, /no joining date at all/);
   assert.match(dash, /no last working day/);
   // The sentence wraps in the source, so the gap may be a newline.
-  assert.match(dash, /unticking .active. does[\s\S]{0,20}not set one/i);
+  assert.match(dash, /unticking .active. does\s+not set one/i);
 
   // The counts are worded one at a time, not "1 have".
   assert.match(dash, /people\.noDob === 1 \? 'has' : 'have'/);
@@ -4277,8 +4282,10 @@ test('THE DASHBOARD OPENS ON THE ROLL CALL, NOT BELOW IT', () => {
    *    per-child measurement found it.
    */
   const css = src('styles.css');
-  /* Six across only where they fit, and the measured phone rules still win. */
-  assert.match(css, /@media \(min-width: 1200px\) \{ \.dash \.kpi-band \{ grid-template-columns: repeat\(6/);
+  /* v2.51: nine tiles - one row where they fit, five and four below that,
+     and the measured phone rules still win. */
+  assert.match(css, /@media \(min-width: 1380px\) \{ \.dash \.kpi-band \{ grid-template-columns: repeat\(9/);
+  assert.match(css, /@media \(min-width: 1200px\) and \(max-width: 1379px\) \{ \.dash \.kpi-band \{ grid-template-columns: repeat\(5/);
   assert.match(css, /@media \(min-width: 861px\) and \(max-width: 1199px\)/);
   /* The tile is a column; a row layout is what broke it. */
   assert.ok(
@@ -4481,30 +4488,20 @@ test('a person with no Punch ID can still be picked in the punch log', () => {
   assert.ok(!/device_code/.test(pickable), 'the picker still excludes people with no Punch ID');
 });
 
-test('EVERY QUICK STATS ROW OPENS ITS OWN LIST, not another tab', () => {
+test('EVERY KPI TILE OPENS ITS OWN LIST, not another tab', () => {
   /*
-   * Dinesh: *"ye open karne se hali inki list mile esa karo"*. The rows used
-   * to call onGo('time') / onGo('attendance') — which leaves the dashboard
-   * for a tab with no filter on it, where the people behind the figure are
-   * not shown at all. A figure with a chevron on it has to lead to its names.
-   *
-   * The roll call below already has a chip per list, so the rows set that
-   * chip rather than growing a second idea of what "the late list" is.
+   * Dinesh: *"ye open karne se hali inki list mile esa karo"* - about Quick
+   * stats, whose rows used to leave for an unfiltered tab. v2.51 folded Quick
+   * stats into the nine tiles the management brief asked for, and the rule
+   * moved with them: a tile sets the roll call's chip and scrolls to it.
+   * Only the headcount goes to another tab, because its list IS Employees.
    */
   const dash = src('components/Dashboard.jsx');
-  /* `.roll-call` also appears far ABOVE this card, inside openRoll's own
-     querySelector, so the end of the slice is searched from the start of the
-     card rather than from the start of the file. */
-  const from = dash.indexOf('Quick stats');
-  const card = dash.slice(from, dash.indexOf('card roll-call', from));
-  assert.match(card, /onClick=\{\(\) => openRoll\(key\)\}/, 'the rows do not open the roll call');
-  assert.ok(!/onGo\(to\)/.test(card), 'a Quick stats row still jumps to another tab');
-
-  /* Every key it names must be a real bucket, or the chip silently matches
-     nobody and the table goes empty — worse than the old jump. */
+  assert.ok(!/Quick stats<\/|>\s*Quick stats\s*</.test(dash), 'Quick stats is back beside the tiles');
+  assert.match(dash, /onClick=\{\(\) => \(k\.roll \? openRoll\(k\.roll\) : onGo\(k\.to\)\)\}/);
   const buckets = dash.slice(dash.indexOf('const buckets'), dash.indexOf('const atWorkRows'));
-  for (const key of ['late', 'early', 'halfDay', 'overtime', 'short', 'uniform']) {
-    assert.match(card, new RegExp(`'${key}'\\]`), `Quick stats does not offer ${key}`);
+  for (const key of ['present', 'absent', 'leave', 'late', 'early', 'overtime', 'short', 'unmarked']) {
+    assert.match(dash, new RegExp(`roll: '${key}' \\}`), `no tile opens ${key}`);
     assert.match(buckets, new RegExp(`\\['${key}',`), `${key} is not a roll call chip`);
   }
 });

@@ -16,6 +16,7 @@ import {
 } from '../../../shared/timesheet.js';
 import { MONTHS, days, daysInMonth, isSunday, rupees, weekday } from '../format.js';
 import Glyph from '../icons.jsx';
+import { actionCenter } from '../../../shared/actionCenter.js';
 import { shiftOfMonth } from '../standardTimes.js';
 import DailyReport from './DailyReport.jsx';
 import { dayStats } from '../../../shared/frontOffice.js';
@@ -101,7 +102,7 @@ export default function Dashboard({
   /*
    * Open one of the roll call's lists from somewhere above it.
    *
-   * Quick stats sits above the roll call, so setting the chip alone would
+   * The tiles sit above the roll call, so setting the chip alone would
    * change a table the person cannot see. The scroll happens after the
    * render that applies the chip, or it measures the page as it was.
    */
@@ -118,7 +119,15 @@ export default function Dashboard({
   const [trendBy, setTrendBy] = useState('daily');
   /* The register's own company and department narrowing, and its page. */
   const [regCompany, setRegCompany] = useState('');
-  const [regDept, setRegDept] = useState('');
+  /*
+   * The page's own department filter (v2.51.0). It narrows `rows` itself, so
+   * every figure on the page - the tiles, the roll call, the trend, the month
+   * - follows it, the same way they all follow the company filter. The roll
+   * call's own department box went: two department filters on one page that
+   * could disagree is worse than one.
+   */
+  const [dept, setDept] = useState('');
+  const [monthDetail, setMonthDetail] = useState(false);
   const [page, setPage] = useState(1);
   const [saving, setSaving] = useState(0);
 
@@ -216,12 +225,27 @@ export default function Dashboard({
     () =>
       (payroll?.rows || [])
         .filter((row) => !companyId || row.company_id === companyId)
+        .filter((row) => !dept || ((row.department || '').trim() || 'Not set') === dept)
         .map((row) => ({
           ...row,
           ...calculateRow(row, payroll.period, row.attendance),
         })),
+    [payroll, companyId, dept]
+  );
+
+  /* Every department on the company's payroll, so choosing one never hides the others from the list. */
+  const deptOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          (payroll?.rows || [])
+            .filter((row) => !companyId || row.company_id === companyId)
+            .map((row) => (row.department || '').trim() || 'Not set')
+        ),
+      ].sort(),
     [payroll, companyId]
   );
+  useEffect(() => setDept(''), [companyId]);
 
   const totals = useMemo(() => totalRows(rows), [rows]);
 
@@ -716,7 +740,6 @@ export default function Dashboard({
             : needsLooking.filter((p) => p.in?.has(bucket));
 
       if (regCompany) only = only.filter((p) => p.company_name === regCompany);
-      if (regDept) only = only.filter((p) => (p.department || '') === regDept);
 
       // Name, code, department or company - whatever somebody has in mind.
       const q = find.trim().toLowerCase();
@@ -754,7 +777,7 @@ export default function Dashboard({
         only = [...only].sort((a, b) => (b.lateBy || 0) - (a.lateBy || 0));
       }
       return only;
-    }, [needsLooking, atWorkRows, bucket, find, sort, regCompany, regDept]);
+    }, [needsLooking, atWorkRows, bucket, find, sort, regCompany]);
 
     /*
      * A page at a time. Eighteen people fit; eighty-five do not, and a table
@@ -778,7 +801,7 @@ export default function Dashboard({
     const shownRows = listed.slice((onPage - 1) * PER_PAGE, onPage * PER_PAGE);
     useEffect(() => {
       setPage(1);
-    }, [bucket, find, sort, regCompany, regDept, shownDay]);
+    }, [bucket, find, sort, regCompany, shownDay]);
 
     /* Attendance, counted off the marks rather than the payroll columns, so an
        unmarked day shows as unmarked instead of quietly counting as present. */
@@ -1420,7 +1443,17 @@ export default function Dashboard({
   // days present out of days that carry any mark. A month with nothing marked
   // reads as a dash, never 100%.
   const attendedRate = presentRate(rows);
-  const pct = (n) => (rows.length ? `${Math.round((n / rows.length) * 1000) / 10}% of the staff` : '');
+  const pct = (n) => (rows.length ? `${Math.round((n / rows.length) * 1000) / 10}% of staff` : '');
+  /*
+   * NINE TILES, THE BRIEF'S NINE, and every one but the headcount OPENS ITS
+   * OWN LIST: it sets the roll call's chip and scrolls to it, rather than
+   * leaving for another tab where the people behind the figure are not shown.
+   * They are the roll call's own buckets for the day on screen, so a tile and
+   * the table under it cannot disagree. A day nothing is marked on reads as a
+   * dash, never nought - "0 absent" would be a claim about a day nobody saw.
+   */
+  const dayWord = isToday ? ' today' : '';
+  const unknown = nothingMarked ? '—' : null;
   const kpis = [
     {
       key: 'staff',
@@ -1428,67 +1461,21 @@ export default function Dashboard({
       tile: 't1',
       label: 'Total employees',
       value: rows.length,
-      caption: `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}`,
-      delta: was ? rows.length - was.staff : null,
+      caption: dept || `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}`,
+      delta: was && !dept ? rows.length - was.staff : null,
       to: 'employees',
     },
-    {
-      key: 'present',
-      icon: 'check',
-      tile: 't2',
-      label: 'Present today',
-      value: nothingMarked ? '—' : roll.present.length,
-      caption: nothingMarked ? 'nothing marked for this day' : pct(roll.present.length),
-      to: 'attendance',
-    },
-    {
-      key: 'absent',
-      icon: 'alert',
-      tile: 't3',
-      label: 'Absent today',
-      value: nothingMarked ? '—' : roll.absent.length,
-      caption: nothingMarked ? '' : pct(roll.absent.length),
-      to: 'attendance',
-    },
-    {
-      key: 'leave',
-      icon: 'calendar',
-      tile: 't4',
-      label: 'On leave today',
-      value: nothingMarked ? '—' : roll.leave.length,
-      caption: nothingMarked ? '' : pct(roll.leave.length),
-      to: 'leave',
-    },
-    {
-      key: 'unmarked',
-      icon: 'clock',
-      tile: 't5',
-      label: 'Attendance not marked',
-      value: roll.unmarked.length,
-      caption: pct(roll.unmarked.length),
-      to: 'attendance',
-    },
-    {
-      key: 'rate',
-      icon: 'chart',
-      tile: 't6',
-      label: 'Attendance',
-      value: attendedRate === '-' ? '—' : attendedRate,
-      caption:
-        attendedRate === '-'
-          ? 'nothing marked yet'
-          : `${attendance.absent} employee-days absent this month`,
-      /*
-       * Against the month before, in percentage POINTS - "2% better" would
-       * be ambiguous between 94 to 96 and 94 to 95.9.
-       */
-      delta: was && was.rate !== null && attendedRate !== '-'
-        ? Math.round((parseFloat(attendedRate) - was.rate) * 10) / 10
-        : null,
-      deltaUnit: 'pts',
-      to: 'reports',
-    },
+    { key: 'present', icon: 'attendance', tile: 't2', label: `Present${dayWord}`, value: unknown ?? roll.present.length, caption: nothingMarked ? 'nothing marked for this day' : pct(roll.present.length), roll: 'present' },
+    { key: 'absent', icon: 'alert', tile: 't3', label: `Absent${dayWord}`, value: unknown ?? roll.absent.length, caption: nothingMarked ? '' : pct(roll.absent.length), roll: 'absent' },
+    { key: 'leave', icon: 'calendar', tile: 't6', label: `On leave${dayWord}`, value: unknown ?? roll.leave.length, caption: nothingMarked ? '' : pct(roll.leave.length), roll: 'leave' },
+    { key: 'late', icon: 'clock', tile: 't4', label: 'Late arrivals', value: unknown ?? roll.late.length, caption: nothingMarked ? '' : pct(roll.late.length), roll: 'late' },
+    { key: 'early', icon: 'clock', tile: 't4', label: 'Early leaving', value: unknown ?? roll.early.length, caption: nothingMarked ? '' : pct(roll.early.length), roll: 'early' },
+    { key: 'overtime', icon: 'clock', tile: 't5', label: 'Overtime', value: unknown ?? roll.overtime.length, caption: nothingMarked ? '' : pct(roll.overtime.length), roll: 'overtime' },
+    { key: 'short', icon: 'clock', tile: 't4', label: 'Short hours', value: unknown ?? roll.short.length, caption: nothingMarked ? '' : pct(roll.short.length), roll: 'short' },
+    { key: 'unmarked', icon: 'calendar', tile: 't3', label: 'Not marked', value: roll.unmarked.length, caption: pct(roll.unmarked.length), roll: 'unmarked' },
   ];
+
+  const actionGroups = actionCenter(alerts, queues);
 
   /*
    * Every card opens the tab it is about, clicked anywhere on it.
@@ -1512,9 +1499,38 @@ export default function Dashboard({
 
   return (
     <section className="stack dashboard" onClick={openCard}>
+      <div className="dash-filters">
+        <span className="dash-day">
+          <Glyph name="calendar" size={14} /> {weekday(period.year, period.month, shownDay)} {shownDay}{' '}
+          {MONTHS[period.month - 1]} {period.year}
+          {isToday ? <span className="pill">today</span> : null}
+        </span>
+        <label className="dash-filter">
+          Department
+          <select value={dept} onChange={(e) => setDept(e.target.value)}>
+            <option value="">All departments</option>
+            {deptOptions.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </label>
+        {dept ? (
+          <button className="ghost tiny" onClick={() => setDept('')}>clear</button>
+        ) : null}
+        <span className="muted small">
+          {rows.length} staff{dept ? ` in ${dept}` : ''}
+          {companyName ? ` · ${companyName}` : ''} — every figure below follows these filters
+        </span>
+      </div>
+
       <div className="kpi-band">
         {kpis.map((k) => (
-          <button key={k.key} className={`kpi ${k.tile}`} onClick={() => onGo(k.to)} title={`Open ${k.to}`}>
+          <button
+            key={k.key}
+            className={`kpi ${k.tile}${k.roll && bucket === k.roll ? ' on' : ''}`}
+            onClick={() => (k.roll ? openRoll(k.roll) : onGo(k.to))}
+            title={k.roll ? 'Show these people on the attendance list below' : `Open ${k.to}`}
+          >
             <span className="kpi-head">
               <span className="kpi-icon">
                 <Glyph name={k.icon} />
@@ -1542,106 +1558,12 @@ export default function Dashboard({
         ))}
       </div>
 
-      <div className="dash-3">
-        <div className="pcard">
-          <div className="pcard-head">
-            <Glyph name="chart" size={16} />
-            Attendance trend
-            <span className="spacer" />
-            {[['daily', 'Daily'], ['monthly', 'Monthly'], ['company', 'Company']].map(([key, label]) => (
-              <button
-                key={key}
-                className={trendBy === key ? 'on' : undefined}
-                onClick={() => setTrendBy(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="pcard-body">
-            {/*
-              * Three readings of one figure, never three figures. Daily is
-              * this month day by day, monthly is the last few months, and
-              * company is each company's own rate - all from
-              * `attendancePercent`, so no two of them can disagree.
-              */}
-            <LineChart
-              points={trendPoints}
-              onPoint={(p) => {
-                if (trendBy === 'daily' && p.day) setDay(p.day);
-                if (trendBy === 'monthly' && p.periodId && onPeriod) onPeriod(p.periodId);
-              }}
-            />
-          </div>
-        </div>
+      <ActionCenter groups={actionGroups} onGo={onGo} narrowed={Boolean(dept || companyId)} />
 
-        <div className="pcard">
-          <div className="pcard-head">
-            <Glyph name="people" size={16} />
-            Company wise attendance
-          </div>
-          <div className="pcard-body">
-            <Donut
-              slices={companies.map((c, i) => ({
-                label: c.name,
-                /* Sized by HEADCOUNT, labelled with its own rate - a company
-                   of four and a company of forty are not the same slice. */
-                weight: c.totals.count,
-                text: presentRate(c.rows),
-                colour: `var(--viz-s${(i % 4) + 1})`,
-              }))}
-              middle={attendedRate === '-' ? '—' : attendedRate}
-              caption="overall"
-            />
-          </div>
-        </div>
-
-        <div className="pcard">
-          <div className="pcard-head">
-            <Glyph name="clock" size={16} />
-            Quick stats
-          </div>
-          <div className="pcard-body">
-            {/*
-              * EVERY ONE OF THESE OPENS ITS OWN LIST.
-              *
-              * They used to call `onGo('time')` / `onGo('attendance')` - which
-              * leaves the dashboard for another tab, unfiltered, where the six
-              * people behind the figure are not shown at all. Dinesh asked for
-              * the obvious: *"ye open karne se hali inki list mile esa karo"*.
-              *
-              * The roll call below already has a chip per list, so this sets
-              * that chip and brings it into view rather than growing a second
-              * idea of what "the late list" is.
-              */}
-            {[
-              ['Late coming', roll.late.length, 'var(--tile-4-ink)', 'late'],
-              ['Early leaving', roll.early.length, 'var(--tile-3-ink)', 'early'],
-              ['Half day', roll.halfDay.length, 'var(--tile-5-ink)', 'halfDay'],
-              ['Overtime', roll.overtime.length, 'var(--tile-2-ink)', 'overtime'],
-              ['Short hours', roll.short.length, 'var(--tile-6-ink)', 'short'],
-              ['Out of uniform', roll.outOfUniform.length, 'var(--tile-1-ink)', 'uniform'],
-            ].map(([label, n, colour, key]) => (
-              <button
-                key={label}
-                className="qs-row"
-                onClick={() => openRoll(key)}
-                title={n ? `Show the ${n} of them` : 'Nobody on this list today'}
-              >
-                <span className="qs-ico" style={{ background: colour }}>
-                  <Glyph name="clock" size={14} />
-                </span>
-                <span className="qs-name">{label}</span>
-                <span className="qs-num">{n}</span>
-                <span className="qs-go">›</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
 
       <div className="card roll-call" data-go="attendance">
         <h2 className="roll-head">
+          <span className="roll-title">{isToday ? 'Today\u2019s attendance' : 'Attendance'}</span>
           <button
             className="ghost"
             disabled={shownDay <= 1}
@@ -1739,10 +1661,13 @@ export default function Dashboard({
           * to be counted and drawn NOWHERE, so a weekly off showed every
           * figure here as 0 as though the day had not happened.
           */}
-        <div className="stat-row">
-          <Stat label="Present" value={roll.present.length} plain strong go={onGo} to="attendance" />
-          <Stat label="Absent" value={roll.absent.length} plain go={onGo} to="attendance" />
-          <Stat label="On leave" value={roll.leave.length} plain go={onGo} to="leave" />
+        {/*
+          * Only what the tiles above do NOT carry. Present, absent, leave,
+          * late, early, overtime, short and not marked are the band at the
+          * top of the page and the chips below; printing them a third time
+          * here is how a dashboard stops being read.
+          */}
+        <div className="stat-row roll-extra">
           <Stat label="Half day" value={roll.halfDay.length} plain go={onGo} to="attendance" />
           {roll.holiday.length > 0 && (
             <Stat label="Holiday" value={roll.holiday.length} plain go={onGo} to="attendance" />
@@ -1750,21 +1675,12 @@ export default function Dashboard({
           {roll.sunday.length > 0 && (
             <Stat label="Weekly off" value={roll.sunday.length} plain go={onGo} to="attendance" />
           )}
-          <Stat label="Not marked" value={roll.unmarked.length} plain go={onGo} to="attendance" />
           {/*
             * Out of the people who were EXPECTED, not out of the staff list -
-            * a weekly off and a paid holiday are in neither half, and a half
-            * day is half a day lost. The report's own function, so this
-            * figure and Reports cannot disagree.
+            * a weekly off and a paid holiday are in neither half. The report's
+            * own function, so this figure and Reports cannot disagree.
             */}
           <Stat label="Attendance" value={roll.rate} plain go={onGo} to="reports" />
-        </div>
-
-        <div className="stat-row">
-          <Stat label="Late in" value={roll.late.length} plain go={onGo} to="time" />
-          <Stat label="Early out" value={roll.early.length} plain go={onGo} to="time" />
-          <Stat label="On overtime" value={roll.overtime.length} plain go={onGo} to="time" />
-          <Stat label="Short hours" value={roll.short.length} plain go={onGo} to="time" />
           <Stat label="Out of uniform" value={roll.outOfUniform.length} plain />
           <Stat
             label="Hours today"
@@ -1857,12 +1773,6 @@ export default function Dashboard({
                 <option value="">All companies</option>
                 {[...new Set(needsLooking.map((p) => p.company_name).filter(Boolean))].sort().map((c) => (
                   <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <select value={regDept} onChange={(e) => setRegDept(e.target.value)}>
-                <option value="">All departments</option>
-                {[...new Set(needsLooking.map((p) => p.department).filter(Boolean))].sort().map((d) => (
-                  <option key={d} value={d}>{d}</option>
                 ))}
               </select>
               {find ? (
@@ -2084,7 +1994,7 @@ export default function Dashboard({
                 {!listed.length ? (
                   <tr>
                     <td colSpan={bucket === 'late' ? 12 : 11} className="empty">
-                      {find || regCompany || regDept
+                      {find || regCompany
                         ? 'Nobody on this list matches what you are looking for.'
                         : EMPTY_LINE[bucket] || 'Nobody on this list today.'}
                     </td>
@@ -2299,473 +2209,354 @@ export default function Dashboard({
         )}
       </div>
 
-      {/*
-       * THE FRONT DESK, SAME DAY. "front office ka data dashboard me bhi
-       * dikhao". It reads the same book the Front office tab does, through
-       * the same module, so the two can never disagree - and it follows the
-       * ‹ › arrows above, because this is the other half of that morning.
-       */}
-      {desk && (
-        <div className="card" data-go="frontoffice">
-          <h2 className="roll-head">
-            <span>Front desk — {shownDay} {MONTHS[period.month - 1]}</span>
-            <span className="grow" />
-            <button className="ghost tiny" onClick={() => onGo('frontoffice')}>
-              open the front office
-            </button>
-          </h2>
-
-          {deskUsed ? (
-            <>
-              <div className="fo-figures">
-                <div><b>{desk.clean}</b><span>clean</span></div>
-                <div className={desk.flags ? 'bad' : undefined}><b>{desk.flags}</b><span>flagged</span></div>
-                <div><b>{desk.not_checked}</b><span>not checked</span></div>
-                <div><b>{desk.visitors}</b><span>visitors</span></div>
-                <div><b>{desk.still_in}</b><span>still in</span></div>
-                <div><b>{desk.courier_in}</b><span>courier in</span></div>
-                <div><b>{desk.courier_out}</b><span>courier out</span></div>
-                {frontOffice?.pending_courier > 0 && (
-                  <div className="bad">
-                    <b>{frontOffice.pending_courier}</b><span>parcels waiting</span>
-                  </div>
-                )}
-              </div>
-
-              {desk.flagged.length > 0 && (
-                <p className="muted small">
-                  {/*
-                    * Separated by a character, not by a margin: a gap drawn in
-                    * CSS disappears the moment the line is read as text, and
-                    * "…(bin not emptied)Washroom — needs attention" is one
-                    * unreadable sentence.
-                    */}
-                  {desk.flagged.slice(0, 4).map((f, i) => (
-                    <span key={f.area.id}>
-                      {i > 0 ? ' · ' : ''}
-                      <strong>{f.area.name}</strong> — {f.status.toLowerCase()}
-                      {f.remark ? ` (${f.remark})` : ''}
-                    </span>
-                  ))}
-                  {desk.flagged.length > 4 ? ` · and ${desk.flagged.length - 4} more` : ''}
-                </p>
-              )}
-
-              {/*
-               * Who has not been signed out, by name. The number alone sends
-               * somebody to another screen to find out who, and this is the
-               * one line on a visitor book anybody reads twice.
-               */}
-              {desk.still_in > 0 && (
-                <p className="muted small">
-                  Still in:{' '}
-                  {frontOffice.visitors
-                    .filter((v) => !v.out_time)
-                    .slice(0, 5)
-                    .map((v) => [v.name, v.company].filter(Boolean).join(' · '))
-                    .join(', ')}
-                  {desk.still_in > 5 ? ` and ${desk.still_in - 5} more` : ''}
-                </p>
-              )}
-            </>
-          ) : (
-            /* Zeroes here would read as a clean, quiet day. Nothing was written down. */
-            <p className="muted small">
-              Nothing recorded at the desk for this day — no housekeeping check, no visitors,
-              no courier. <button className="link" onClick={() => onGo('frontoffice')}>Open the front office</button>{' '}
-              to write the day up.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/*
-       * The message HR types into the group every morning, written from the
-       * day above. It sits directly under the roll call because it is that
-       * same day said in words - and because the person who has just walked
-       * the floor is the person who sends it.
-       */}
-      <DailyReport period={period} rows={rows} day={shownDay} companyName={companyName} />
-
-      {/*
-       * Each of these only appears when it has something to say. A card reading
-       * "0 waiting" is noise, and a dashboard full of zeroes is one nobody
-       * reads.
-       */}
-      {queues.length > 0 && (
-        <div className="card" data-go="people">
-          <div className="late-head">
-            <div>
-              <h2>Waiting on somebody</h2>
-              <p className="muted small">
-                Approvals, payments and answers that somebody has to decide. The month's own
-                figures are under <em>Needs attention</em> below rather than repeated here.
-              </p>
-            </div>
-          </div>
-          <div className="pa-list">
-            {queues.map((item) => (
-              <button
-                key={item.text}
-                className="pa-row"
-                onClick={() => onGo(item.go || 'people', item.focus)}
-              >
-                <span className="pa-ico" style={{ background: 'var(--tile-5-ink)' }}>
-                  <Glyph name="people" size={13} />
-                </span>
-                <span className="pa-name">{item.text}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {assets?.totals?.assets > 0 && (
-        <div className="card" data-go="people">
-          <div className="late-head">
-            <div>
-              <h2>Assets</h2>
-              <p className="muted small">
-                What is on the register, and what it has cost to buy and to keep.
-              </p>
-            </div>
-            <button className="ghost tiny" onClick={() => onGo('people')}>
-              open Assets
-            </button>
-          </div>
-          <div className="figures">
-            <div className="figure">
-              <span className="k">On the register</span>
-              <span className="n">{assets.totals.assets}</span>
-            </div>
-            <div className="figure">
-              <span className="k">Serviced at least once</span>
-              <span className="n">{assets.totals.serviced}</span>
-            </div>
-            <div className="figure">
-              <span className="k">Cost to buy</span>
-              <span className="n">{rupees(assets.totals.purchase)}</span>
-            </div>
-            <div className="figure">
-              <span className="k">Cost to keep</span>
-              <span className="n">{rupees(assets.totals.service)}</span>
-            </div>
-          </div>
-
-          {(assets.alerts.overdue.length > 0 ||
-            assets.alerts.soon.length > 0 ||
-            assets.alerts.amc_gone.length > 0 ||
-            assets.totals.costing_more_than_bought.length > 0) && (
-            <ul className="alerts">
-              {assets.alerts.overdue.length > 0 && (
-                <li>
-                  <strong>{assets.alerts.overdue.length} overdue a service</strong> —{' '}
-                  {assets.alerts.overdue.slice(0, 4).map((a) => a.code).join(', ')}
-                </li>
-              )}
-              {assets.alerts.soon.length > 0 && (
-                <li>
-                  {assets.alerts.soon.length} due within a month —{' '}
-                  {assets.alerts.soon.slice(0, 4).map((a) => a.code).join(', ')}
-                </li>
-              )}
-              {assets.alerts.amc_gone.length > 0 && (
-                <li>
-                  {assets.alerts.amc_gone.length} with a lapsed AMC —{' '}
-                  {assets.alerts.amc_gone.slice(0, 4).map((a) => a.code).join(', ')}
-                </li>
-              )}
-              {assets.totals.costing_more_than_bought.length > 0 && (
-                <li>
-                  {assets.totals.costing_more_than_bought.length} ha
-                  {assets.totals.costing_more_than_bought.length === 1 ? 's' : 've'} cost more to
-                  keep than to buy —{' '}
-                  {assets.totals.costing_more_than_bought.slice(0, 4).map((a) => a.code).join(', ')}
-                </li>
-              )}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {alerts.length > 0 && (
+      <div className={`dash-3${departments.length > 1 ? '' : ' two'}`}>
         <div className="pcard">
           <div className="pcard-head">
-            <Glyph name="alert" size={16} />
-            Pending actions
-            <span className="pa-num">{alerts.length + queues.length}</span>
+            <Glyph name="chart" size={16} />
+            Attendance trend
             <span className="spacer" />
-            <button onClick={() => onGo('reports')}>View all →</button>
+            {[['daily', 'Daily'], ['monthly', 'Monthly'], ['company', 'Company']].map(([key, label]) => (
+              <button
+                key={key}
+                className={trendBy === key ? 'on' : undefined}
+                onClick={() => setTrendBy(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           <div className="pcard-body">
-            {/* Each row goes somewhere different, so the whole row is the
-                target rather than only a word at the end of it. */}
-            {alerts.map((alert, i) => (
-              <button key={alert.key} className="pa-row" onClick={() => onGo(alert.go)}>
-                <span
-                  className="pa-ico"
-                  style={{ background: `var(--tile-${(i % 6) + 1}-ink)` }}
-                >
-                  <Glyph name="alert" size={13} />
-                </span>
-                <span className="pa-name">{alert.text}</span>
-              </button>
-            ))}
             {/*
-              * The queues come from the digest and are server-only, so this
-              * half of the list is simply absent in the single file rather
-              * than showing an empty box that looks broken.
+              * Three readings of one figure, never three figures. Daily is
+              * this month day by day, monthly is the last few months, and
+              * company is each company's own rate - all from
+              * `attendancePercent`, so no two of them can disagree.
               */}
-            {queues.map((item) => (
-              <button
-                key={item.text}
-                className="pa-row"
-                onClick={() => onGo(item.go || 'people', item.focus)}
-              >
-                <span className="pa-ico" style={{ background: 'var(--tile-5-ink)' }}>
-                  <Glyph name="people" size={13} />
-                </span>
-                <span className="pa-name">{item.text}</span>
-              </button>
-            ))}
+            <LineChart
+              points={trendPoints}
+              onPoint={(p) => {
+                if (trendBy === 'daily' && p.day) setDay(p.day);
+                if (trendBy === 'monthly' && p.periodId && onPeriod) onPeriod(p.periodId);
+              }}
+            />
           </div>
         </div>
-      )}
 
-      <div className="card dates-card" data-go="employees">
-        <h2>
-          New joinees, birthdays &amp; anniversaries — {MONTHS[period.month - 1]} {period.year}
-          <button className="ghost tiny" onClick={() => onGo('employees')}>open Employees</button>
-        </h2>
-        <div className="dates-grid">
-          <DateGroup
-            icon="👋"
-            title="Joined this month"
-            list={people.joined}
-            month={period.month}
-            empty={
-              people.noJoined ? (
-                <>
-                  Nobody with a joining date in {MONTHS[period.month - 1]}.{' '}
-                  <strong>{people.noJoined}</strong>{' '}
-                  {people.noJoined === 1 ? 'person has' : 'people have'} no joining date at all, so
-                  anybody added without one cannot appear here —{' '}
-                  <button className="link" onClick={() => onGo('employees')}>
-                    fill in Joined
-                  </button>
-                  .
-                </>
-              ) : (
-                'Nobody new this month.'
-              )
-            }
-          />
-          <DateGroup
-            icon="🎂"
-            title="Birthdays"
-            list={people.birthdays}
-            month={period.month}
-            note={(e) => (e.turning > 0 ? `turns ${e.turning}` : '')}
-            empty="No birthdays on record for this month."
-          />
-          <DateGroup
-            icon="🎉"
-            title="Work anniversaries"
-            list={people.anniversaries}
-            month={period.month}
-            note={(e) => `${e.years} year${e.years === 1 ? '' : 's'}`}
-            empty="No anniversaries this month."
-          />
-          <DateGroup
-            icon="👋"
-            title="Left this month"
-            list={people.left}
-            month={period.month}
-            empty={
-              people.goneNoDate ? (
-                <>
-                  Nobody with a leaving date in {MONTHS[period.month - 1]}.{' '}
-                  <strong>{people.goneNoDate}</strong>{' '}
-                  {people.goneNoDate === 1 ? 'person is' : 'people are'} marked as no longer working
-                  here with <strong>no last working day</strong> recorded — unticking “active” does
-                  not set one.{' '}
-                  <button className="link" onClick={() => onGo('employees')}>
-                    fill in Left
-                  </button>
-                  .
-                </>
-              ) : (
-                'Nobody left.'
-              )
-            }
-          />
+        <div className="pcard">
+          <div className="pcard-head">
+            <Glyph name="people" size={16} />
+            Company wise attendance
+          </div>
+          <div className="pcard-body">
+            <Donut
+              slices={companies.map((c, i) => ({
+                label: c.name,
+                /* Sized by HEADCOUNT, labelled with its own rate - a company
+                   of four and a company of forty are not the same slice. */
+                weight: c.totals.count,
+                text: presentRate(c.rows),
+                colour: `var(--viz-s${(i % 4) + 1})`,
+              }))}
+              middle={attendedRate === '-' ? '—' : attendedRate}
+              caption="overall"
+            />
+          </div>
         </div>
-        {(people.noDob > 0 || people.noJoined > 0) && (
-          <p className="muted small">
-            {[
-              people.noDob &&
-                `${people.noDob} of ${people.active} ${people.noDob === 1 ? 'has' : 'have'} no date of birth`,
-              people.noJoined &&
-                `${people.noJoined} ${people.noJoined === 1 ? 'has' : 'have'} no joining date`,
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            , so they can never appear here. <strong>Born</strong>, <strong>Joined</strong> and{' '}
-            <strong>Left</strong> are columns on the{' '}
-            <button className="link" onClick={() => onGo('employees')}>Employees</button> table —
-            fill them in once and this looks after itself.
-          </p>
+
+        {departments.length > 1 && (
+          <div className="pcard">
+            <div className="pcard-head">
+              <Glyph name="building" size={16} />
+              By department
+            </div>
+            <div className="pcard-body">
+              <BarRows
+                rows={departments.map((d) => ({
+                  label: d.name,
+                  value: d.count,
+                  text: `${d.count}`,
+                  rate: d.rate,
+                }))}
+                note={(r) => `${r.rate} attendance`}
+              />
+            </div>
+          </div>
         )}
       </div>
 
-      <div className="card" data-go="sheet">
+      <div className="card month-summary" data-go="sheet">
         <h2>
-          {period.label} — the month
+          Monthly summary — {period.label}
           {companyName && <span className="muted"> · {companyName}</span>}
+          {dept && <span className="muted"> · {dept}</span>}
           {period.locked ? <span className="pill locked"> Locked</span> : null}
-          <button className="ghost tiny" onClick={() => onGo('sheet')}>
-            open the salary sheet
+          <button className="ghost tiny" onClick={() => setMonthDetail(!monthDetail)}>
+            {monthDetail ? 'hide the detail' : 'show the detail'}
           </button>
         </h2>
-
-        <div className="stat-row">
+        {/*
+          * THE MONTH, ON ONE CARD. These are the same figures the five cards
+          * below them carry (the month, attendance, hours, Sunday duty,
+          * statutory) - not a second sum of anything. Day counts are
+          * EMPLOYEE-DAYS: one person absent for three days and three people
+          * absent once read the same here.
+          */}
+        <div className="ms-grid">
           <Stat label="Staff" value={rows.length} plain go={onGo} to="employees" />
-          <Stat label="Salaries paid" value={`${money.paidCount} of ${rows.length}`} plain go={onGo} to="sheet" />
-          <Stat label="Still to pay" value={money.pendingCount} plain go={onGo} to="sheet" />
-          <Stat label="On hold" value={money.holdCount} plain go={onGo} to="sheet" />
-          <Stat label="Days lost" value={days(thisMonth.absent)} plain go={onGo} to="attendance" />
-        </div>
-
-        {/* How many are settled, not what they came to. */}
-        <SegBar
-          parts={[
-            { label: 'Paid', value: money.paidCount, tone: 'paid', text: money.paidCount },
-            {
-              label: 'Still to pay',
-              value: money.pendingCount,
-              tone: 'none',
-              text: money.pendingCount,
-            },
-          ]}
-          unit=" people"
-          empty="Nobody on this month yet."
-        />
-
-        {previous ? (
-          <p className="compare small">
-            <span className="muted">Against {previous.label}:</span>
-            <Delta label="staff" now={thisMonth.staff} was={previous.staff} />
-            <Delta label="days lost" now={thisMonth.absent} was={previous.absent} invert />
-          </p>
-        ) : (
-          <p className="muted small">
-            Nothing to compare against yet — this is the first month, or the one before it was
-            never opened.
-          </p>
-        )}
-        <p className="muted small">
-          What the month comes to is on the <strong>Salary sheet</strong> and in{' '}
-          <strong>Reports</strong>, not here.
-        </p>
-      </div>
-
-      {daily.some((d) => d.marked > 0) && (
-        <div className="card" data-go="attendance">
-          <h2>
-            Day by day — {MONTHS[period.month - 1]} {period.year}
-            <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
-          </h2>
-          <DayTrend
-            daily={daily}
-            shown={shownDay}
-            onDay={setDay}
-            people={rows.length}
+          <Stat
+            label="Attendance"
+            value={attendedRate === '-' ? '—' : attendedRate}
+            sub={attendedRate === '-' ? 'nothing marked yet' : `${attendance.absent} employee-days absent this month`}
+            plain
+            go={onGo}
+            to="reports"
+          />
+          <Stat label="Present days" value={days(attendance.present)} plain go={onGo} to="attendance" />
+          <Stat label="Absence days" value={days(attendance.absent)} plain go={onGo} to="attendance" />
+          <Stat label="Days lost" value={days(thisMonth.absent)} sub="in days of pay" plain go={onGo} to="attendance" />
+          <Stat
+            label="Hours worked"
+            value={attendance.hours.days ? formatDuration(attendance.hours.worked) : '—'}
+            sub={attendance.hours.days ? `of ${formatDuration(attendance.hours.expected)} expected` : 'no clock times yet'}
+            plain
+            go={onGo}
+            to="time"
+          />
+          <Stat label="Short hours" value={attendance.hours.days ? formatDuration(attendance.hours.short) || '0' : '—'} plain go={onGo} to="time" />
+          <Stat label="Overtime" value={attendance.hours.days ? formatDuration(attendance.hours.overtime) || '0' : '—'} plain go={onGo} to="time" />
+          <Stat label="Salary paid" value={rupees(money.paid)} sub={`${money.paidCount} of ${rows.length}`} plain go={onGo} to="sheet" />
+          <Stat
+            label="Salary pending"
+            value={rupees(money.pending)}
+            sub={`${money.pendingCount} to pay${money.holdCount ? ` · ${money.holdCount} on hold` : ''}`}
+            plain
+            go={onGo}
+            to="sheet"
+          />
+          <Stat
+            label="Sunday duty"
+            value={`${sunday.people} people`}
+            sub={`${days(sunday.days)} days · ${sunday.unpaidCount} still to pay`}
+            plain
+            go={onGo}
+            to="sunday"
+          />
+          <Stat
+            label="Statutory"
+            value={`PF ${statutory?.pf.rows.length || 0} · ESI ${statutory?.esi.rows.length || 0}`}
+            sub={
+              (statutory?.pf.missing || 0) + (statutory?.esi.missing || 0)
+                ? `${(statutory?.pf.missing || 0) + (statutory?.esi.missing || 0)} numbers missing`
+                : 'all numbers on file'
+            }
+            plain
+            go={onGo}
+            to="reports"
           />
         </div>
-      )}
+      </div>
 
-      {trend.length > 1 && (
-        <div className="card" data-go="attendance">
+      {monthDetail ? (
+        <>
+        <div className="card" data-go="sheet">
           <h2>
-            Days lost, last {trend.length} months
-            <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
+            {period.label} — the month
+            {companyName && <span className="muted"> · {companyName}</span>}
+            {period.locked ? <span className="pill locked"> Locked</span> : null}
+            <button className="ghost tiny" onClick={() => onGo('sheet')}>
+              open the salary sheet
+            </button>
           </h2>
-          <Trend trend={trend} current={period.id} onPeriod={onPeriod} />
-        </div>
-      )}
 
-      <div className="dash-grid">
-        <div className="card" data-go="attendance">
-          <h2>
-            Attendance <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
-          </h2>
           <div className="stat-row">
-            <Stat label="Present" value={attendance.present} plain />
-            <Stat label="Absent" value={attendance.absent} plain />
-            <Stat label="Leave" value={attendance.leave} plain />
-            <Stat label="Not marked" value={attendance.blank} plain />
+            <Stat label="Staff" value={rows.length} plain go={onGo} to="employees" />
+            <Stat label="Salaries paid" value={`${money.paidCount} of ${rows.length}`} plain go={onGo} to="sheet" />
+            <Stat label="Still to pay" value={money.pendingCount} plain go={onGo} to="sheet" />
+            <Stat label="On hold" value={money.holdCount} plain go={onGo} to="sheet" />
+            <Stat label="Days lost" value={days(thisMonth.absent)} plain go={onGo} to="attendance" />
           </div>
-          <p className="muted small">
-            Day counts across all {rows.length} people for the whole month. Paid holidays{' '}
-            {attendance.holiday}, Sundays off {attendance.sunday}.
-          </p>
-        </div>
 
-        <div className="card" data-go="time">
-          <h2>
-            Hours <button className="ghost tiny" onClick={() => onGo('time')}>open</button>
-          </h2>
-          {attendance.hours.days ? (
-            <>
-              <div className="stat-row">
-                <Stat label="Worked" value={formatDuration(attendance.hours.worked)} plain />
-                <Stat label="Expected" value={formatDuration(attendance.hours.expected)} plain />
-                <Stat label="Short" value={formatDuration(attendance.hours.short) || '-'} plain />
-                <Stat label="Overtime" value={formatDuration(attendance.hours.overtime) || '-'} plain />
-              </div>
-              <p className="muted small">
-                From {attendance.hours.days} day{attendance.hours.days === 1 ? '' : 's'} with in
-                and out times, at {days(period.hours_per_day)} hours a day.
-              </p>
-            </>
+          {/* How many are settled, not what they came to. */}
+          <SegBar
+            parts={[
+              { label: 'Paid', value: money.paidCount, tone: 'paid', text: money.paidCount },
+              {
+                label: 'Still to pay',
+                value: money.pendingCount,
+                tone: 'none',
+                text: money.pendingCount,
+              },
+            ]}
+            unit=" people"
+            empty="Nobody on this month yet."
+          />
+
+          {previous ? (
+            <p className="compare small">
+              <span className="muted">Against {previous.label}:</span>
+              <Delta label="staff" now={thisMonth.staff} was={previous.staff} />
+              <Delta label="days lost" now={thisMonth.absent} was={previous.absent} invert />
+            </p>
           ) : (
             <p className="muted small">
-              No in/out times yet this month. Type them on the <strong>Time</strong> tab, or import
-              the punch machine's file from <strong>Reports</strong>.
+              Nothing to compare against yet — this is the first month, or the one before it was
+              never opened.
             </p>
           )}
-        </div>
-
-        <div className="card" data-go="sunday">
-          <h2>
-            Sunday duty <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
-          </h2>
-          <div className="stat-row">
-            <Stat label="People" value={sunday.people} plain />
-            <Stat label="Days worked" value={days(sunday.days)} plain />
-            <Stat label="Still to pay" value={sunday.unpaidCount} plain />
-          </div>
           <p className="muted small">
-            Paid on its own register, apart from the month's salary — the amounts are there.
+            What the month comes to is on the <strong>Salary sheet</strong> and in{' '}
+            <strong>Reports</strong>, not here.
           </p>
         </div>
 
-        <div className="card" data-go="reports">
+        {trend.length > 1 && (
+          <div className="card" data-go="attendance">
+            <h2>
+              Days lost, last {trend.length} months
+              <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
+            </h2>
+            <Trend trend={trend} current={period.id} onPeriod={onPeriod} />
+          </div>
+        )}
+
+        <div className="dash-grid">
+          <div className="card" data-go="attendance">
+            <h2>
+              Attendance <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
+            </h2>
+            <div className="stat-row">
+              <Stat label="Present" value={attendance.present} plain />
+              <Stat label="Absent" value={attendance.absent} plain />
+              <Stat label="Leave" value={attendance.leave} plain />
+              <Stat label="Not marked" value={attendance.blank} plain />
+            </div>
+            <p className="muted small">
+              Day counts across all {rows.length} people for the whole month. Paid holidays{' '}
+              {attendance.holiday}, Sundays off {attendance.sunday}.
+            </p>
+          </div>
+
+          <div className="card" data-go="time">
+            <h2>
+              Hours <button className="ghost tiny" onClick={() => onGo('time')}>open</button>
+            </h2>
+            {attendance.hours.days ? (
+              <>
+                <div className="stat-row">
+                  <Stat label="Worked" value={formatDuration(attendance.hours.worked)} plain />
+                  <Stat label="Expected" value={formatDuration(attendance.hours.expected)} plain />
+                  <Stat label="Short" value={formatDuration(attendance.hours.short) || '-'} plain />
+                  <Stat label="Overtime" value={formatDuration(attendance.hours.overtime) || '-'} plain />
+                </div>
+                <p className="muted small">
+                  From {attendance.hours.days} day{attendance.hours.days === 1 ? '' : 's'} with in
+                  and out times, at {days(period.hours_per_day)} hours a day.
+                </p>
+              </>
+            ) : (
+              <p className="muted small">
+                No in/out times yet this month. Type them on the <strong>Time</strong> tab, or import
+                the punch machine's file from <strong>Reports</strong>.
+              </p>
+            )}
+          </div>
+
+          <div className="card" data-go="sunday">
+            <h2>
+              Sunday duty <button className="ghost tiny" onClick={() => onGo('attendance')}>open</button>
+            </h2>
+            <div className="stat-row">
+              <Stat label="People" value={sunday.people} plain />
+              <Stat label="Days worked" value={days(sunday.days)} plain />
+              <Stat label="Still to pay" value={sunday.unpaidCount} plain />
+            </div>
+            <p className="muted small">
+              Paid on its own register, apart from the month's salary — the amounts are there.
+            </p>
+          </div>
+
+          <div className="card" data-go="reports">
+            <h2>
+              Statutory <button className="ghost tiny" onClick={() => onGo('reports')}>open</button>
+            </h2>
+            <div className="stat-row">
+              <Stat label="On PF" value={statutory?.pf.rows.length || 0} plain />
+              <Stat label="On ESI" value={statutory?.esi.rows.length || 0} plain />
+              <Stat label="Under the PT slab" value={statutory?.pt.exempt || 0} plain />
+              <Stat label="Repaying a loan" value={loans.people} plain />
+            </div>
+            <p className="muted small">
+              How many people, not how much — the registers and the figures are under{' '}
+              <strong>Reports</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="card" data-go="employees">
           <h2>
-            Statutory <button className="ghost tiny" onClick={() => onGo('reports')}>open</button>
+            By company
+            <button className="ghost tiny" onClick={() => onGo('employees')}>open</button>
           </h2>
-          <div className="stat-row">
-            <Stat label="On PF" value={statutory?.pf.rows.length || 0} plain />
-            <Stat label="On ESI" value={statutory?.esi.rows.length || 0} plain />
-            <Stat label="Under the PT slab" value={statutory?.pt.exempt || 0} plain />
-            <Stat label="Repaying a loan" value={loans.people} plain />
+          <BarRows
+            rows={companies
+              .map((c) => ({
+                label: c.name,
+                value: c.totals.count,
+                text: `${c.totals.count}`,
+                rate: presentRate(c.rows),
+              }))
+              .sort((a, b) => b.value - a.value)}
+            note={(r) => `${r.rate} present`}
+          />
+          <div className="table-wrap">
+            <table className="sheet">
+              <thead>
+                <tr>
+                  <th className="sticky-name">Company</th>
+                  <th>Staff</th>
+                  <th title="Days marked present, out of the days that carry any mark">Present</th>
+                  <th>Days lost</th>
+                  <th>Salaries paid</th>
+                  <th>Still to pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                {companies.map((company) => {
+                  const paid = company.rows.filter((r) => r.status === 'paid');
+                  const outstanding = company.rows.filter((r) => r.status !== 'paid');
+                  const t = company.totals;
+                  return (
+                    <tr key={company.id}>
+                      <td className="sticky-name">{company.name}</td>
+                      <td className="num">{t.count}</td>
+                      <td className="num">{presentRate(company.rows)}</td>
+                      <td className="num">
+                        {days(company.rows.reduce((sum, r) => sum + r.absent_days, 0))}
+                      </td>
+                      <td className="num muted">{paid.length}</td>
+                      <td className="num">{outstanding.length}</td>
+                    </tr>
+                  );
+                })}
+                {!companies.length && (
+                  <tr>
+                    <td colSpan={6} className="empty">
+                      No companies yet — add one under <strong>Employees</strong>.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
           <p className="muted small">
-            How many people, not how much — the registers and the figures are under{' '}
-            <strong>Reports</strong>.
+            {employees.filter((e) => e.active).length} active on the master
+            {employees.length !== employees.filter((e) => e.active).length &&
+              `, ${employees.length - employees.filter((e) => e.active).length} left`}
+            . Working days are fixed at 26.
           </p>
         </div>
-      </div>
+        </>
+      ) : null}
 
       <div className="dash-grid">
         <div className="card wide" data-go="attendance">
@@ -2867,6 +2658,95 @@ export default function Dashboard({
           )}
         </div>
 
+      </div>
+
+      <div className="dash-grid upcoming">
+        <div className="card dates-card" data-go="employees">
+          <h2>
+            New joinees, birthdays &amp; anniversaries — {MONTHS[period.month - 1]} {period.year}
+            <button className="ghost tiny" onClick={() => onGo('employees')}>open Employees</button>
+          </h2>
+          <div className="dates-grid">
+            <DateGroup
+              icon="👋"
+              title="Joined this month"
+              list={people.joined}
+              month={period.month}
+              empty={
+                people.noJoined ? (
+                  <>
+                    Nobody with a joining date in {MONTHS[period.month - 1]}.{' '}
+                    <strong>{people.noJoined}</strong>{' '}
+                    {people.noJoined === 1 ? 'person has' : 'people have'} no joining date at all, so
+                    anybody added without one cannot appear here —{' '}
+                    <button className="link" onClick={() => onGo('employees')}>
+                      fill in Joined
+                    </button>
+                    .
+                  </>
+                ) : (
+                  'Nobody new this month.'
+                )
+              }
+            />
+            <DateGroup
+              icon="🎂"
+              title="Birthdays"
+              list={people.birthdays}
+              month={period.month}
+              note={(e) => (e.turning > 0 ? `turns ${e.turning}` : '')}
+              empty="No birthdays on record for this month."
+            />
+            <DateGroup
+              icon="🎉"
+              title="Work anniversaries"
+              list={people.anniversaries}
+              month={period.month}
+              note={(e) => `${e.years} year${e.years === 1 ? '' : 's'}`}
+              empty="No anniversaries this month."
+            />
+            <DateGroup
+              icon="👋"
+              title="Left this month"
+              list={people.left}
+              month={period.month}
+              empty={
+                people.goneNoDate ? (
+                  <>
+                    Nobody with a leaving date in {MONTHS[period.month - 1]}.{' '}
+                    <strong>{people.goneNoDate}</strong>{' '}
+                    {people.goneNoDate === 1 ? 'person is' : 'people are'} marked as no longer working
+                    here with <strong>no last working day</strong> recorded — unticking “active” does
+                    not set one.{' '}
+                    <button className="link" onClick={() => onGo('employees')}>
+                      fill in Left
+                    </button>
+                    .
+                  </>
+                ) : (
+                  'Nobody left.'
+                )
+              }
+            />
+          </div>
+          {(people.noDob > 0 || people.noJoined > 0) && (
+            <p className="muted small">
+              {[
+                people.noDob &&
+                  `${people.noDob} of ${people.active} ${people.noDob === 1 ? 'has' : 'have'} no date of birth`,
+                people.noJoined &&
+                  `${people.noJoined} ${people.noJoined === 1 ? 'has' : 'have'} no joining date`,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              , so they can never appear here. <strong>Born</strong>, <strong>Joined</strong> and{' '}
+              <strong>Left</strong> are columns on the{' '}
+              <button className="link" onClick={() => onGo('employees')}>Employees</button> table —
+              fill them in once and this looks after itself.
+            </p>
+          )}
+        </div>
+
         <div className="card" data-go="reports">
           <h2>
             Filing <button className="ghost tiny" onClick={() => onGo('reports')}>open</button>
@@ -2888,89 +2768,166 @@ export default function Dashboard({
         </div>
       </div>
 
-      {departments.length > 1 && (
-        <div className="card" data-go="employees">
-          <h2>
-            By department
-            <button className="ghost tiny" onClick={() => onGo('employees')}>open</button>
-          </h2>
-          <BarRows
-            rows={departments.map((d) => ({
-              label: d.name,
-              value: d.count,
-              text: `${d.count}`,
-              rate: d.rate,
-            }))}
-            note={(r) => `${r.rate} attendance`}
-          />
-          {/* Only worth a card when there is more than one of them: a single
-              "Not set" bar says nothing anybody can act on. */}
+      {assets?.totals?.assets > 0 && (
+        <div className="card" data-go="people">
+          <div className="late-head">
+            <div>
+              <h2>Asset alerts</h2>
+              <p className="muted small">
+                Services due, lapsed AMCs and anything costing more to keep than it cost to buy.
+              </p>
+            </div>
+            <button className="ghost tiny" onClick={() => onGo('assets')}>
+              open the asset module
+            </button>
+          </div>
+          <div className="figures">
+            <div className="figure">
+              <span className="k">On the register</span>
+              <span className="n">{assets.totals.assets}</span>
+            </div>
+            <div className="figure">
+              <span className="k">Serviced at least once</span>
+              <span className="n">{assets.totals.serviced}</span>
+            </div>
+            <div className="figure">
+              <span className="k">Cost to buy</span>
+              <span className="n">{rupees(assets.totals.purchase)}</span>
+            </div>
+            <div className="figure">
+              <span className="k">Cost to keep</span>
+              <span className="n">{rupees(assets.totals.service)}</span>
+            </div>
+          </div>
+
+          {(assets.alerts.overdue.length > 0 ||
+            assets.alerts.soon.length > 0 ||
+            assets.alerts.amc_gone.length > 0 ||
+            assets.totals.costing_more_than_bought.length > 0) && (
+            <ul className="alerts">
+              {assets.alerts.overdue.length > 0 && (
+                <li>
+                  <strong>{assets.alerts.overdue.length} overdue a service</strong> —{' '}
+                  {assets.alerts.overdue.slice(0, 4).map((a) => a.code).join(', ')}
+                </li>
+              )}
+              {assets.alerts.soon.length > 0 && (
+                <li>
+                  {assets.alerts.soon.length} due within a month —{' '}
+                  {assets.alerts.soon.slice(0, 4).map((a) => a.code).join(', ')}
+                </li>
+              )}
+              {assets.alerts.amc_gone.length > 0 && (
+                <li>
+                  {assets.alerts.amc_gone.length} with a lapsed AMC —{' '}
+                  {assets.alerts.amc_gone.slice(0, 4).map((a) => a.code).join(', ')}
+                </li>
+              )}
+              {assets.totals.costing_more_than_bought.length > 0 && (
+                <li>
+                  {assets.totals.costing_more_than_bought.length} ha
+                  {assets.totals.costing_more_than_bought.length === 1 ? 's' : 've'} cost more to
+                  keep than to buy —{' '}
+                  {assets.totals.costing_more_than_bought.slice(0, 4).map((a) => a.code).join(', ')}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       )}
 
-      <div className="card" data-go="employees">
-        <h2>
-          By company
-          <button className="ghost tiny" onClick={() => onGo('employees')}>open</button>
-        </h2>
-        <BarRows
-          rows={companies
-            .map((c) => ({
-              label: c.name,
-              value: c.totals.count,
-              text: `${c.totals.count}`,
-              rate: presentRate(c.rows),
-            }))
-            .sort((a, b) => b.value - a.value)}
-          note={(r) => `${r.rate} present`}
-        />
-        <div className="table-wrap">
-          <table className="sheet">
-            <thead>
-              <tr>
-                <th className="sticky-name">Company</th>
-                <th>Staff</th>
-                <th title="Days marked present, out of the days that carry any mark">Present</th>
-                <th>Days lost</th>
-                <th>Salaries paid</th>
-                <th>Still to pay</th>
-              </tr>
-            </thead>
-            <tbody>
-              {companies.map((company) => {
-                const paid = company.rows.filter((r) => r.status === 'paid');
-                const outstanding = company.rows.filter((r) => r.status !== 'paid');
-                const t = company.totals;
-                return (
-                  <tr key={company.id}>
-                    <td className="sticky-name">{company.name}</td>
-                    <td className="num">{t.count}</td>
-                    <td className="num">{presentRate(company.rows)}</td>
-                    <td className="num">
-                      {days(company.rows.reduce((sum, r) => sum + r.absent_days, 0))}
-                    </td>
-                    <td className="num muted">{paid.length}</td>
-                    <td className="num">{outstanding.length}</td>
-                  </tr>
-                );
-              })}
-              {!companies.length && (
-                <tr>
-                  <td colSpan={6} className="empty">
-                    No companies yet — add one under <strong>Employees</strong>.
-                  </td>
-                </tr>
+      {/*
+        * The desk's day and the daily WhatsApp message: things somebody DOES
+        * with the day, at the end of the page rather than between the
+        * attendance and the month, where they broke up the reading.
+        */}
+      {/*
+       * THE FRONT DESK, SAME DAY. "front office ka data dashboard me bhi
+       * dikhao". It reads the same book the Front office tab does, through
+       * the same module, so the two can never disagree - and it follows the
+       * ‹ › arrows above, because this is the other half of that morning.
+       */}
+      {desk && (
+        <div className="card" data-go="frontoffice">
+          <h2 className="roll-head">
+            <span>Front desk — {shownDay} {MONTHS[period.month - 1]}</span>
+            <span className="grow" />
+            <button className="ghost tiny" onClick={() => onGo('frontoffice')}>
+              open the front office
+            </button>
+          </h2>
+
+          {deskUsed ? (
+            <>
+              <div className="fo-figures">
+                <div><b>{desk.clean}</b><span>clean</span></div>
+                <div className={desk.flags ? 'bad' : undefined}><b>{desk.flags}</b><span>flagged</span></div>
+                <div><b>{desk.not_checked}</b><span>not checked</span></div>
+                <div><b>{desk.visitors}</b><span>visitors</span></div>
+                <div><b>{desk.still_in}</b><span>still in</span></div>
+                <div><b>{desk.courier_in}</b><span>courier in</span></div>
+                <div><b>{desk.courier_out}</b><span>courier out</span></div>
+                {frontOffice?.pending_courier > 0 && (
+                  <div className="bad">
+                    <b>{frontOffice.pending_courier}</b><span>parcels waiting</span>
+                  </div>
+                )}
+              </div>
+
+              {desk.flagged.length > 0 && (
+                <p className="muted small">
+                  {/*
+                    * Separated by a character, not by a margin: a gap drawn in
+                    * CSS disappears the moment the line is read as text, and
+                    * "…(bin not emptied)Washroom — needs attention" is one
+                    * unreadable sentence.
+                    */}
+                  {desk.flagged.slice(0, 4).map((f, i) => (
+                    <span key={f.area.id}>
+                      {i > 0 ? ' · ' : ''}
+                      <strong>{f.area.name}</strong> — {f.status.toLowerCase()}
+                      {f.remark ? ` (${f.remark})` : ''}
+                    </span>
+                  ))}
+                  {desk.flagged.length > 4 ? ` · and ${desk.flagged.length - 4} more` : ''}
+                </p>
               )}
-            </tbody>
-          </table>
+
+              {/*
+               * Who has not been signed out, by name. The number alone sends
+               * somebody to another screen to find out who, and this is the
+               * one line on a visitor book anybody reads twice.
+               */}
+              {desk.still_in > 0 && (
+                <p className="muted small">
+                  Still in:{' '}
+                  {frontOffice.visitors
+                    .filter((v) => !v.out_time)
+                    .slice(0, 5)
+                    .map((v) => [v.name, v.company].filter(Boolean).join(' · '))
+                    .join(', ')}
+                  {desk.still_in > 5 ? ` and ${desk.still_in - 5} more` : ''}
+                </p>
+              )}
+            </>
+          ) : (
+            /* Zeroes here would read as a clean, quiet day. Nothing was written down. */
+            <p className="muted small">
+              Nothing recorded at the desk for this day — no housekeeping check, no visitors,
+              no courier. <button className="link" onClick={() => onGo('frontoffice')}>Open the front office</button>{' '}
+              to write the day up.
+            </p>
+          )}
         </div>
-        <p className="muted small">
-          {employees.filter((e) => e.active).length} active on the master
-          {employees.length !== employees.filter((e) => e.active).length &&
-            `, ${employees.length - employees.filter((e) => e.active).length} left`}
-          . Working days are fixed at 26.
-        </p>
-      </div>
+      )}
+
+      {/*
+       * The message HR types into the group every morning, written from the
+       * day above. It sits directly under the roll call because it is that
+       * same day said in words - and because the person who has just walked
+       * the floor is the person who sends it.
+       */}
+      <DailyReport period={period} rows={rows} day={shownDay} companyName={companyName} />
     </section>
   );
 }
@@ -3289,60 +3246,6 @@ function BarRows({ rows, note }) {
   );
 }
 
-/**
- * The month, one bar a day.
- *
- * Height is attendance for that day, by the same rule as everything else on
- * this page. Three things it refuses to do:
- *
- * - a day nobody has marked is a GAP, not a zero bar. Zero would read as
- *   "nobody came in", which is a different and much more alarming thing;
- * - a weekly off is drawn faint rather than left out, so the shape of the
- *   month is still the shape of the month;
- * - and the day the roll call is on is marked, so the two are visibly the
- *   same day. Clicking a bar moves it.
- */
-function DayTrend({ daily, shown, onDay, people }) {
-  return (
-    <div className="trend day-trend">
-      {daily.map((d) => {
-        const height = d.rate === null ? 0 : Math.max(2, Math.round(d.rate));
-        const title =
-          d.marked === 0
-            ? `${d.day} — nothing marked`
-            : `${d.day} — ${d.present} in, ${d.absent} absent, ${d.leave} on leave, ${d.halfDay} half, ${d.off} off` +
-              (d.rate === null ? '' : ` · ${Math.round(d.rate)}%`);
-        return (
-          <button
-            key={d.day}
-            className={`trend-bar${d.day === shown ? ' now' : ''}${d.sunday ? ' off-day' : ''}`}
-            title={title}
-            onClick={() => onDay(d.day)}
-          >
-            <span className="trend-track">
-              {d.marked === 0 ? (
-                <span className="trend-gap" title="nothing marked" />
-              ) : (
-                <span className="trend-fill" style={{ height: `${height}%` }} />
-              )}
-            </span>
-            <span className="trend-label">{d.day}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * A column header that sorts.
- *
- * Clicking cycles up, down, and back to the page's own order. The third state
- * matters: the default order is "how much has to be done about this person",
- * which is the order a morning list is read in. Sorting by name buries the
- * one absence among seventy-eight names, and without a way back somebody is
- * stuck there.
- */
 function Th({ by, sort, setSort, className, children }) {
   const on = sort.by === by;
   const next = () => {
@@ -3558,6 +3461,84 @@ function Donut({ slices, middle, caption, size = 150 }) {
             <span className="v">{s.text}</span>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * THE PRIORITY ACTION CENTER (v2.51.0). Everything waiting, in the brief's
+ * six piles, from `shared/actionCenter.js` - which only sorts what the page
+ * already had. Each line opens the screen that can act on it.
+ */
+const PRIORITY_WORD = { urgent: 'Urgent', high: 'High', normal: 'Normal' };
+function ActionCenter({ groups, onGo, narrowed }) {
+  const [open, setOpen] = useState({});
+  const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+  if (!total) {
+    return (
+      <div className="card ac-card ac-clear">
+        <h2>Priority actions</h2>
+        <p className="muted small">Nothing is waiting — no approvals, payments or problems need anybody right now.</p>
+      </div>
+    );
+  }
+  const title = (text) => {
+    const bare = String(text).replace(/^\s*\d[\d,]*\s+/, '');
+    return bare.charAt(0).toUpperCase() + bare.slice(1);
+  };
+  return (
+    <div className="card ac-card">
+      <div className="ac-head">
+        <span className="ac-head-ico">
+          <Glyph name="alert" size={15} />
+        </span>
+        <h2>Priority Action Center</h2>
+        <span className="ac-total">{total} pending</span>
+        {narrowed ? (
+          <span className="muted small">Approvals and renewals are for the whole office; the month&rsquo;s lines follow the filters.</span>
+        ) : null}
+      </div>
+      <div className="ac-grid">
+        {groups
+          .filter((g) => g.items.length)
+          .map((g) => {
+            const shown = open[g.key] ? g.items : g.items.slice(0, 3);
+            return (
+              <section key={g.key} className={`ac-cat ac-${g.key}`}>
+                <header>
+                  <span className="ac-ico">
+                    <Glyph name={g.icon} size={14} />
+                  </span>
+                  <span className="ac-label">{g.label}</span>
+                  <span className="ac-n">{g.items.length}</span>
+                </header>
+                <ul>
+                  {shown.map((item) => (
+                    <li key={item.key} className={`ac-item p-${item.priority}`}>
+                      <span className="ac-count" title="Records affected">{item.count ?? '•'}</span>
+                      <span className="ac-text">
+                        <span className="ac-title" title={item.text}>{title(item.text)}</span>
+                        <span className="ac-meta">
+                          <span className={`ac-pri p-${item.priority}`}>{PRIORITY_WORD[item.priority]}</span>
+                          {item.due ? <span>due {item.due}</span> : null}
+                          <span>{item.who}</span>
+                        </span>
+                      </span>
+                      <button className="ac-go" onClick={() => onGo(item.go, item.focus || undefined)}>
+                        Open
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {g.items.length > 3 ? (
+                  <button className="link ac-more" onClick={() => setOpen({ ...open, [g.key]: !open[g.key] })}>
+                    {open[g.key] ? 'show fewer' : `show all ${g.items.length}`}
+                  </button>
+                ) : null}
+              </section>
+            );
+          })}
       </div>
     </div>
   );

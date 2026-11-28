@@ -2251,6 +2251,41 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The dashboard, laid out for management (v2.51.0) — `shared/actionCenter.js`
+
+Dinesh sent an "HRMS Dashboard UI/UX Improvement" brief with a mock-up. **Measured first:**
+5,114 px long, pending actions at 2,301 px, "Waiting on somebody" and "Pending actions"
+listing ten of the same lines twice, today's figures printed three times (tiles, Quick stats,
+the roll call's own 12), two daily charts of the same days, the month across six cards, no
+department filter. After: ~3,300 px, Action Center at 352 px.
+
+- **Order:** filter strip (day + **Department**) → nine tiles → Priority Action Center →
+  roll call ("Today's attendance") → trend + company donut + by department → **Monthly
+  summary** (one card, the old month/attendance/hours/Sunday/statutory/by-company cards
+  behind *show the detail*) → who stands out → upcoming (dates + Filing) → asset alerts →
+  front desk + WhatsApp message.
+- **The department filter narrows `rows` itself**, so every figure follows it, exactly as
+  the company filter does. The roll call's own department box was removed — two department
+  filters that can disagree is worse than one. Resets when the company changes.
+- **Nine tiles, each opening its own list** (`k.roll ? openRoll(k.roll) : onGo(k.to)`),
+  so Quick stats was folded in; the tile whose list is open wears an outline. A day with
+  nothing marked reads `—`. The roll call keeps only what the tiles do not carry (half day,
+  holiday, weekly off, attendance %, uniform, hours today).
+- **`actionCenter(alerts, queues)` SORTS, it does not count.** Six piles (urgent /
+  attendance / payroll / employee / assets / compliance). Count = the number the line starts
+  with (none is null, not 1); due = the earliest date the line names; **who acts is a ROLE
+  from the app's own rules**, never a name; a line the app called `bad`, or that says
+  overdue/expired/past its date, is listed once, under Urgent. Payroll is checked before
+  attendance because "Sunday payments still to make" opens the attendance tab.
+- **The "Day by day" bars were deleted** — the Daily trend line draws the same `daily`
+  figures, gaps included. Six interface tests pinned the old layout and were rewritten to
+  state the rule they protected (each still holds).
+- Traps: `.kpi span:last-child` from the asset dashboard upper-cased the tile captions and
+  outranks `.dash .kpi-caption` — the rule names `span.kpi-caption`. A `<header>` inside a
+  card stacks into a column through the global `header` rule again (`.ac-cat header` is set
+  to a row). A test regex allowing `{0,20}` characters of whitespace broke when JSX moved
+  one level deeper — it is `\s+` now.
+
 ### Leave notice, from the employment contract (v2.50.0) — `shared/leaveNotice.js`
 
 Dinesh: *"Leave request notice wala bhi bana do"* — the contract's timeline: 1 day off asked
