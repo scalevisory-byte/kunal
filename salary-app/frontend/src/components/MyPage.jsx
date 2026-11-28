@@ -1456,6 +1456,7 @@ function MyTeam({ onError }) {
             ))}
           </ul>
         )}
+        <TeamLeaveMonths team={team} />
         <p className="muted small">
           You can see who reports to you, their leave balance and what they have asked for. Pay,
           payslips and records stay with the office.
@@ -1671,6 +1672,73 @@ function MyLeaveMonths({ yearly }) {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * THE TEAM'S LEAVE, MONTH BY MONTH (v2.55.6). Dinesh: *"manager login me bhi
+ * team ki monthwise leave dikhao"*. Behind a button, like the employee's own.
+ * The months come with each person's balance from /me/team, which already
+ * carries only the manager's direct reports and only their leave - never pay.
+ * A cell is what that month took off the limit; hover for what made it up.
+ */
+function TeamLeaveMonths({ team = [] }) {
+  const [open, setOpen] = useState(false);
+  const withYear = team.filter((p) => p.leave?.yearly);
+  const months = [
+    ...new Set(withYear.flatMap((p) => Object.keys(p.leave.yearly.months || {}).map(Number))),
+  ].sort((a, b) => a - b);
+  if (!withYear.length) return null;
+  const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const NAMES = [['CL', 'casual'], ['SL', 'sick'], ['UL', 'unpaid'], ['A', 'absent'], ['AD', 'no approval (x2)'], ['HF', 'half day']];
+  return (
+    <div className="my-leave-months">
+      <button type="button" className="ghost" onClick={() => setOpen(!open)}>
+        {open ? 'Hide month by month' : 'Month by month'}
+      </button>
+      {open &&
+        (months.length ? (
+          <div className="table-wrap">
+            <table className="sheet">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  {months.map((m) => (
+                    <th key={m} className="num">{SHORT[m - 1]}</th>
+                  ))}
+                  <th className="num">Year</th>
+                  <th className="num">Left</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withYear.map((p) => {
+                  const y = p.leave.yearly;
+                  return (
+                    <tr key={p.id}>
+                      <td>{p.name}</td>
+                      {months.map((m) => {
+                        const line = { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0, ...(y.months?.[m] || {}) };
+                        const n = usedOf(line);
+                        const made = NAMES.filter(([k]) => line[k]).map(([k, w]) => `${line[k]} ${w}`).join(' · ');
+                        return (
+                          <td key={m} className="num" title={made || 'nothing'}>
+                            {n || '-'}
+                          </td>
+                        );
+                      })}
+                      <td className="num strong">{y.used}</td>
+                      <td className={`num strong${y.left <= 0 ? ' deduct' : ''}`}>{y.left}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="muted small">Days counted towards the {withYear[0].leave.yearly.limit}-day limit each month. Tap or hover a number for what made it up.</p>
+          </div>
+        ) : (
+          <p className="muted small">Nobody in your team has any leave or absence counted this year.</p>
+        ))}
     </div>
   );
 }

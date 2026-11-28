@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The team's leave, month by month (v2.55.6)
+
+Dinesh: *"manager login me bhi team ki monthwise leave dikhao"*. No server change: `/me/team`
+already returned `leave: leaveBalanceFor(r)` per direct report, which carries `yearly.months` since
+v2.55.5. `TeamLeaveMonths` in MyPage.jsx, under "Your team", behind a **Month by month** button:
+people down, months across (only months with data), Year and Left; the breakdown on hover/tap. A
+test asserts the component mentions no salary, net or gross.
+
 ### Their own leave, month by month (v2.55.5)
 
 Dinesh: *"employee login me bhi monthwise leave dikhao"*. `leaveByMonthInYear(year, employeeId)`

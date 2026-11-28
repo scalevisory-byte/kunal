@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.5';
+export const VERSION = '2.55.6';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.6',
+    date: '29 Nov 2026',
+    title: 'Managers see their team’s leave month by month',
+    items: [
+      'On a manager’s login, **My team → Your team** has a **Month by month** button: the people who report to them down the side, the months across, then the year and what is left. Tap or hover a number to see what made it up.',
+      'Only their own direct reports, and only leave — no pay. The figures are the same ones the office sees on Leave → Balances.',
+    ],
+  },
   {
     version: '2.55.5',
     date: '29 Nov 2026',

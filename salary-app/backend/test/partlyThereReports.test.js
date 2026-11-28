@@ -261,3 +261,11 @@ test('the employee login shows their own leave month by month, behind a button (
   assert.ok(my.includes("'Month by month'"), 'closed until pressed');
   assert.ok(my.includes('usedOf(line)'), 'counted by the same rule as the limit');
 });
+
+test('a manager sees their team’s leave month by month, behind a button (v2.55.6)', () => {
+  const my = read('frontend/src/components/MyPage.jsx');
+  assert.ok(my.includes('<TeamLeaveMonths team={team} />'));
+  const team = my.slice(my.indexOf('function TeamLeaveMonths'));
+  assert.ok(team.includes('usedOf(line)'), 'the same rule as the limit');
+  assert.ok(!/salary|net_|gross/.test(team), 'leave only, never pay');
+});
