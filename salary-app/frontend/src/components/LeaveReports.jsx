@@ -334,7 +334,10 @@ export function LeaveApplications({ period, companyId, onGo }) {
         col('Status', (r) => r.status, '9%'),
         col('Waiting on', (r) => r.with_whom, '9%'),
         num('Days waiting', (r) => (r.waiting_days == null ? '' : r.waiting_days), '8%'),
+        num('Left now', (r) => (r.left_now == null ? '' : r.left_now), '7%'),
+        num('Left after', (r) => (r.left_after == null ? '' : r.left_after), '7%'),
       ],
+      landscape: true,
       rows: shown,
       empty: openOnly ? 'Nothing is waiting to be decided.' : 'No applications.',
       footer:
@@ -370,6 +373,7 @@ export function LeaveApplications({ period, companyId, onGo }) {
         <Fig label="Longest wait" value={t.open ? `${t.oldest}d` : '—'} />
         <Fig label="Approved" value={t.approved} />
         <Fig label="Rejected" value={t.rejected} />
+        {t.over_limit > 0 && <Fig label="Would go past the limit" value={t.over_limit} strong />}
       </div>
 
       {t.open > 0 && (
@@ -411,6 +415,8 @@ export function LeaveApplications({ period, companyId, onGo }) {
             <th>Status</th>
             <th>Waiting on</th>
             <th className="num">Waiting</th>
+            <th className="num" title="Of the yearly limit, as on the Leave tab - CL + SL + UL + absences, no approval counting two">Left now</th>
+            <th className="num" title="What would be left once these days are taken">Left after</th>
           </tr>
         </thead>
         <tbody>
@@ -440,11 +446,18 @@ export function LeaveApplications({ period, companyId, onGo }) {
               </td>
               <td className="small">{r.with_whom}</td>
               <td className="num">{r.waiting_days == null ? '' : `${r.waiting_days}d`}</td>
+              <td className="num" title={r.limit ? `of ${r.limit} this year` : 'not counted towards the yearly limit'}>
+                {r.left_now == null ? <span className="muted">—</span> : r.left_now}
+              </td>
+              <td className={`num${r.left_after != null && r.left_after < 0 ? ' deduct strong' : ''}`}>
+                {r.left_after == null ? <span className="muted">—</span> : r.left_after}
+                {r.left_after != null && r.left_after < 0 ? <span className="muted small"> over</span> : null}
+              </td>
             </tr>
           ))}
           {!shown.length && (
             <tr>
-              <td colSpan={9} className="empty">
+              <td colSpan={11} className="empty">
                 {openOnly ? 'Nothing is waiting to be decided.' : 'No applications.'}
               </td>
             </tr>
@@ -453,7 +466,10 @@ export function LeaveApplications({ period, companyId, onGo }) {
       </table>
       <p className="muted small">
         A waiting application has changed <strong>nobody&rsquo;s attendance and nobody&rsquo;s
-        pay</strong>. Only the final approval writes a mark onto the grid.
+        pay</strong>. Only the final approval writes a mark onto the grid. <strong>Left now</strong> and{' '}
+        <strong>Left after</strong> are the yearly limit as the Leave tab counts it — the same figure shown beside the
+        Approve button; a dash means the application does not count towards it (work from home, out of office, a
+        few hours off, or a month before the rule).
       </p>
     </div>
   );

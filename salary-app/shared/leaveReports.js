@@ -266,6 +266,18 @@ export function applicationStatus(requests = [], { today, managedIds } = {}) {
       decided_on: String(r.decided_at || '').slice(0, 10),
       waiting_days: open ? waited : null,
       bucket: open ? bucketOf(waited) : null,
+      /*
+       * THE LEAVE TAB'S YEARLY FIGURE (v2.57.4) - "leave application status
+       * report me bhi same karo". Only where the queue itself works one out:
+       * a CL/SL/UL application on a month under the twenty-a-year rule. It
+       * is handed in by `withLeaveContext`, never worked out here, so the
+       * report and the Approve button read the same "left". Anything else
+       * (WH, OD, short leave, an older month) is null - not 0, which would
+       * read as "none left".
+       */
+      limit: r.leave_balance?.yearly ? r.leave_balance.limit : null,
+      left_now: r.leave_balance?.yearly ? r.leave_balance.left : null,
+      left_after: r.leave_balance?.yearly ? r.leave_balance.after : null,
     };
   });
 
@@ -284,6 +296,8 @@ export function applicationStatus(requests = [], { today, managedIds } = {}) {
     with_manager: open.filter((l) => l.with_whom === 'Manager').length,
     with_office: open.filter((l) => l.with_whom === 'Office').length,
     approved: lines.filter((l) => l.status === 'approved').length,
+    // Waiting applications that would take somebody past the yearly limit.
+    over_limit: open.filter((l) => l.left_after != null && l.left_after < 0).length,
     rejected: lines.filter((l) => l.status === 'rejected').length,
     withdrawn: lines.filter((l) => l.status === 'withdrawn').length,
     /* The figure the report exists for. */
@@ -313,6 +327,8 @@ export const STATUS_COLUMNS = [
   ['Status', 'status'],
   ['Waiting on', 'with_whom'],
   ['Days waiting', 'waiting_days'],
+  ['Left of the yearly limit now', 'left_now'],
+  ['Left after this', 'left_after'],
   ['Recommended by', 'recommended_by'],
   ['Decided by', 'decided_by'],
   ['Decided on', 'decided_on'],

@@ -27,8 +27,9 @@ export const CHANGELOG = [
   {
     version: '2.57.4',
     date: '29 Nov 2026',
-    title: 'Leave by department reads like the Leave tab',
+    title: 'Leave by department and leave applications read like the Leave tab',
     items: [
+      '**Reports → Leave application status** shows each person’s yearly balance beside their application — **Left now** and **Left after** this one — the same figure the Approve button shows. An application that would take somebody past the 20 is marked **over**, and the top line counts them. Working from home, out of office and short leave show a dash, because they do not count towards the limit.',
       '**Reports → Department-wise leave summary** now has the Leave tab’s columns on a month under the 20-a-year rule: People, Away, CL, SL, UL, Absent, No approval, Counted, Half day, Per head and Pay lost. Each department is exactly the sum of its people on the monthly leave register.',
       'The department with the most days counted comes first. Print and CSV give the same table.',
     ],

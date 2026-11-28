@@ -32,7 +32,7 @@ import { listHolidays, listPeriods, getPeriod } from '../db.js';
 import { listRequests } from '../attendanceSelf.js';
 import { ATTENDANCE_CODES } from '../../../shared/calc.js';
 import { todayIso } from '../../../shared/today.js';
-import { LEAVE_CODES, TYPES, byCode, quotasOf, yearlyLeaveRegister } from '../leaveBalance.js';
+import { LEAVE_CODES, TYPES, byCode, quotasOf, withLeaveContext, yearlyLeaveRegister } from '../leaveBalance.js';
 
 export const leaveRouter = Router();
 
@@ -706,7 +706,10 @@ leaveRouter.get('/applications', (req, res) => {
   const managedIds = new Set(
     requests.filter((r) => r.reports_to_id).map((r) => Number(r.employee_id))
   );
-  res.json(applicationStatus(requests, { managedIds }));
+  /* v2.57.4: the Leave tab's yearly balance beside each application - the
+     same `withLeaveContext` the approval queue shows beside its Approve
+     button, so the report and the queue cannot give two different "left". */
+  res.json(applicationStatus(withLeaveContext(requests), { managedIds }));
 });
 
 /** Who is on leave on a given day, right now. */

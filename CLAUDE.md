@@ -2251,7 +2251,7 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
-### Leave by department reads like the Leave tab (v2.57.4)
+### Leave by department and leave applications read like the Leave tab (v2.57.4)
 
 Dinesh: *"department wise leave report me bhi same karo"*. `leaveByDepartment` now carries, per
 department, the Leave tab's counts off the same `leaveLine` (`marked_CL/SL/UL/A/AD/HF` flat so
@@ -2260,6 +2260,13 @@ department, the Leave tab's counts off the same `leaveLine` (`marked_CL/SL/UL/A/
 `LeaveByDepartment` renders `RuleDepartments` (`RULE_DEPARTMENT_COLUMNS` for the CSV); an older
 month keeps its paid/unpaid layout. A test pins that a department equals the sum of its people on
 the monthly register.
+
+Then *"leave application status report me bhi same karo"*: `GET /leave/applications` now passes the
+requests through **`withLeaveContext`** — the function the approval queue uses beside its Approve
+button — and `applicationStatus` carries `limit` / `left_now` / `left_after` off it (null, a dash,
+for anything that does not count: WH, OD, short leave, a pre-rule month). `totals.over_limit` counts
+waiting applications that would go past the limit. A test pins that the report and the queue give
+the same "left".
 
 ### The leave balance report's file matches its screen (v2.57.3)
 

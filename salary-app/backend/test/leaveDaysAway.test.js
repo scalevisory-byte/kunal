@@ -139,3 +139,43 @@ test("the leave balance file is the Leave tab's register, figure for figure", as
   assert.equal(Number(at('Left of 20')), reg.yearly.left);
   assert.equal(Number(at('Half day (not counted)')), reg.yearly.off.HF);
 });
+
+/*
+ * v2.57.4 - "leave application status report me bhi same karo". Each
+ * application carries the Leave tab's yearly figure - left now and left after
+ * - the very one the approval queue shows beside its Approve button.
+ */
+test('the application status report shows the same yearly balance the approval queue does', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF-apps' })).body;
+  const emp = (await call('POST', '/api/employees', { company_id: company.id, name: 'Applies Often', monthly_salary: 26000 })).body;
+  await call('PUT', '/api/leave/policy', { on: true, from: '2026-11', yearly_limit: 20 });
+  const list = (await call('GET', '/api/periods')).body;
+  const period = ((list.periods || list).find((p) => p.year === 2026 && p.month === 11)).id;
+  await call('GET', `/api/periods/${period}/payroll`);
+  await call('POST', `/api/periods/${period}/attendance`, {
+    entries: [{ employee_id: emp.id, day: 2, code: 'A', approved: true }],
+  });
+  const asked = await call('POST', '/api/attendance/requests', {
+    employee_id: emp.id, period_id: period, day: 24, to_day: 26, kind: 'leave', code: 'CL', reason: 'wedding',
+  });
+  assert.ok(asked.status < 300, JSON.stringify(asked.body));
+  const wfh = await call('POST', '/api/attendance/requests', {
+    employee_id: emp.id, period_id: period, day: 27, kind: 'remote', reason: 'plumber',
+  });
+  assert.ok(wfh.status < 300, JSON.stringify(wfh.body));
+
+  const report = (await call('GET', `/api/leave/applications?period_id=${period}&company_id=${company.id}`)).body;
+  const cl = report.lines.find((l) => l.employee_id === emp.id && l.mark === 'CL');
+  // One absence used; three days asked for.
+  assert.equal(cl.limit, 20);
+  assert.equal(cl.left_now, 19);
+  assert.equal(cl.left_after, 16);
+  const queue = (await call('GET', `/api/attendance/requests?period_id=${period}`)).body;
+  const same = (queue.requests || queue).find((r) => r.id === cl.id);
+  assert.equal(same.leave_balance.left, cl.left_now, 'the report and the Approve button read one figure');
+  assert.equal(same.leave_balance.after, cl.left_after);
+  // Working from home does not count towards the limit: a dash, never 0.
+  const home = report.lines.find((l) => l.employee_id === emp.id && l.mark !== 'CL');
+  assert.equal(home.left_now, null);
+  assert.equal(home.left_after, null);
+});
