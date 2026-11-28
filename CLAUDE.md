@@ -2251,6 +2251,32 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Sunday working shown only on the Sunday tab; erasing the asset register (v2.54.0)
+
+Dinesh: *"salary sheet me sunday nahi dikhna chahiye / attendance me bhi SP nahi dikhna chahiye /
+public holiday ko present hai to bhi attendance me and salary register me aana chahiye / sunday
+and public holiday only sunday ki tab me aayega"*.
+
+- **A DISPLAY rule, never a stored one.** `GRID_SHOWS = { SP: 'S', HP: 'PH' }` / `shownMark()`
+  in `shared/calc.js`. The grid cell, its colour class and the printed muster's day cells draw
+  the shown mark; the tooltip adds "worked - on the Sunday tab". WO counts S+SP and HOL counts
+  PH+HP; the grid's and the muster's **Sun column is gone**. The day menu still shows and sets
+  the real mark. `gridColumns.test.js`'s map now sends SP→WO, HP→HOL.
+- **The salary sheet's Sun column (`sundays_override`) is gone** — Attendance band colSpan 5,
+  company row 25, empty row 24, footer 5. The override column and `calculateRow` are untouched,
+  so no figure moves; Sunday pay was never in the sheet's net.
+
+**"asset register ek bar pura zero karna he / sari entry fir se karenge"** —
+`backend/src/assetErase.js`, `GET/POST /api/people/asset-register/erase` (its own path so no
+`/assets/:id` route catches it), `AssetErase.jsx` at the foot of Assets → Settings. **Admin
+only, ERASE typed, `takeBackup` first** (`salary-before-asset-erase-<stamp>.db`; nothing is
+erased if it fails), one transaction, then the `asset-docs`/`asset-photos` files. Erases assets,
+handovers, services, verifications, disposals, documents, photos and staff declarations; keeps
+asset masters and prefixes, purchase requests, penalties and licence seats (their `asset_id`
+goes null). **The code series keeps counting unless `restart_numbering`** — an old sticker on a
+laptop must not come to mean a different laptop. His live data is on the BNF server; the button
+is how he does it there.
+
 ### A paid holiday worked goes on the Sunday register (v2.53.0)
 
 Dinesh, on the Sunday tab: *"sunday ke sath paid holiday ka bhi add hoga isme"*. The register

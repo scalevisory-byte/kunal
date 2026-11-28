@@ -1,3 +1,4 @@
+import AssetErase from './AssetErase.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { STANDALONE, api, download, openPage } from '../../api.js';
 import AssetDashboard from './AssetDashboard.jsx';
@@ -929,6 +930,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
             setMasters(list || []);
           }}
         />
+        <AssetErase onDone={load} />
       </section>
     );
   }

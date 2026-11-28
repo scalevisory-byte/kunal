@@ -1,3 +1,4 @@
+import { eraseAssetRegister, erasePreview } from '../assetErase.js';
 import path from 'node:path';
 import { openWork } from '../../../shared/serviceStatus.js';
 import { Router } from 'express';
@@ -1983,6 +1984,24 @@ peopleRouter.get('/digest', (req, res) => {
  * `?write=true` does it for real. Everything else about the two calls is
  * identical, deliberately: the plan you approve is the plan that runs.
  */
+/* Starting the register again, empty (v2.54.0). Admin only, ERASE typed,
+   a full backup taken first - see ../assetErase.js. Its own path, so no
+   /assets/:id route can catch it. */
+peopleRouter.get('/asset-register/erase', requireAbilityLocal('admin'), (_req, res) => res.json(erasePreview()));
+peopleRouter.post('/asset-register/erase', requireAbilityLocal('admin'), (req, res) => {
+  try {
+    res.json(
+      eraseAssetRegister({
+        by: req.actor?.name || 'office',
+        confirm: req.body?.confirm,
+        restartNumbering: Boolean(req.body?.restart_numbering),
+      })
+    );
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 peopleRouter.post('/assets/import', assetSheet.single('file'), async (req, res, next) => {
   if (!req.file) return res.status(400).json({ error: 'no file uploaded' });
   try {

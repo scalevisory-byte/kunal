@@ -7,8 +7,8 @@ import {
   countMarks,
   minutesFromAttendance,
   daysPresent,
+  shownMark,
   paidLeaveDays,
-  sundaysFromAttendance,
 } from '../../../shared/calc.js';
 import { days, daysInMonth, isSunday, weekday } from '../format.js';
 import { leftLabel } from '../../../shared/onStaff.js';
@@ -172,7 +172,7 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
            * checking a muster looks for.
            */
           tint: isSunday(period.year, period.month, d),
-          get: (l) => (l.merged[d]?.code || l.merged[d] || '').toString(),
+          get: (l) => shownMark((l.merged[d]?.code || l.merged[d] || '').toString()),
           align: 'mid',
         })),
         /*
@@ -187,11 +187,10 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
         num('P', (l) => daysPresent(l.counts) || ''),
         num('A', (l) => tally(l, 'A', 'AD') || ''),
         num('HF', (l) => tally(l, 'HF') || ''),
-        num('WO', (l) => tally(l, 'S') || ''),
-        num('HOL', (l) => tally(l, 'PH') || ''),
+        num('WO', (l) => tally(l, 'S', 'SP') || ''),
+        num('HOL', (l) => tally(l, 'PH', 'HP') || ''),
         num('PL', (l) => paidLeaveDays(l.counts) || ''),
         num('LWP', (l) => tally(l, 'UL') || ''),
-        num('Sun', (l) => tally(l, 'SP', 'HP') || ''),
         num('Days lost', (l) => l.absent || ''),
         num('OT/LT min', (l) => l.minutes || ''),
       ],
@@ -649,7 +648,7 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                 */}
               <th title="Days present, including work from home and official duty">P</th>
               <th title="Days of salary these marks cost">Absent</th>
-              <th title="Weekly off days (S)">WO</th>
+              <th title="Weekly off days (S). A Sunday somebody worked counts here too - its pay is on the Sunday tab.">WO</th>
               {/*
                 * PAID HOLIDAYS, which were counted in no column at all.
                 * His festival system writes PH onto a day for the staff a
@@ -658,11 +657,10 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                 * present report has had a holidays column all along; this is
                 * the same count, where the marking is done.
                 */}
-              <th title="Paid holidays (PH) - a day off that costs nothing">HOL</th>
+              <th title="Paid holidays (PH) - a day off that costs nothing. A holiday somebody worked counts here too - its pay is on the Sunday tab.">HOL</th>
               <th title="Paid leave taken: CL, SL and PL. It costs nothing - it is here because the register is read for it, and because the grid has no column of its own for casual or sick leave.">PL</th>
               <th title="Leave without pay (unpaid leave)">LWP</th>
               <th title="Half days">HD</th>
-              <th title="Sundays and holidays worked">Sun</th>
               <th title="Hours actually clocked this month, from the in and out times">Hours</th>
               <th title="Short hours (negative) and overtime (positive) for the month">Minutes</th>
               <th>Whole row</th>
@@ -730,11 +728,13 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                       >
                         <button
                           type="button"
-                          className={`mark-cell code-${entry.code || 'none'}${open ? ' open' : ''}`}
+                          className={`mark-cell code-${shownMark(entry.code) || 'none'}${open ? ' open' : ''}`}
                           disabled={locked}
                           title={
                             [
-                              entry.code ? codes[entry.code]?.label : 'No mark - counted as worked',
+                              entry.code ? codes[shownMark(entry.code)]?.label : 'No mark - counted as worked',
+                              /* Worked on the day off: said on hover, paid on the Sunday tab. */
+                              shownMark(entry.code) !== entry.code ? 'worked - on the Sunday tab' : '',
                               /* Both figures on hover, whichever is on screen. */
                               worked === null ? '' : `${formatDuration(worked)} worked`,
                               entry.minutes ? `${entry.minutes > 0 ? '+' : ''}${entry.minutes} minutes` : '',
@@ -756,7 +756,9 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                             }
                           }}
                         >
-                          <span className="mark-code">{entry.code || '·'}</span>
+                          {/* A Sunday or holiday worked reads as the day off it was
+                              (v2.54.0); the work is on the Sunday tab. */}
+                          <span className="mark-code">{shownMark(entry.code) || '·'}</span>
                           {/*
                             * Hours where the clock knows them; otherwise the
                             * ± figure, because a day with minutes typed on it
@@ -775,12 +777,11 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                   })}
                   <td className="num">{daysPresent(counts) || '-'}</td>
                   <td className="num strong">{days(absentDaysFromAttendance(merged, period))}</td>
-                  <td className="num">{counts.S || '-'}</td>
-                  <td className="num">{counts.PH || '-'}</td>
+                  <td className="num">{(counts.S || 0) + (counts.SP || 0) || '-'}</td>
+                  <td className="num">{(counts.PH || 0) + (counts.HP || 0) || '-'}</td>
                   <td className="num">{paidLeaveDays(counts) || '-'}</td>
                   <td className="num">{counts.UL || '-'}</td>
                   <td className="num">{counts.HF || '-'}</td>
-                  <td className="num">{days(sundaysFromAttendance(merged))}</td>
                   <td className="num">{worked ? formatDuration(worked) : '-'}</td>
                   <td className={`num strong${minutes < 0 ? ' deduct' : ''}`}>
                     {minutes ? `${minutes > 0 ? '+' : ''}${minutes}` : '-'}

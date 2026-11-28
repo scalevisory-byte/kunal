@@ -76,7 +76,7 @@ test('the grid says what its PL column counts, as the salary sheet does', () => 
 
 test('a paid holiday has a column', () => {
   assert.match(grid, /<th title="[^"]*">HOL<\/th>/, 'the HOL header is gone');
-  assert.match(grid, /\{counts\.PH \|\| '-'\}/, 'nothing counts a paid holiday');
+  assert.match(grid, /\(counts\.PH \|\| 0\) \+ \(counts\.HP \|\| 0\)/, 'nothing counts a paid holiday');
 });
 
 /* ================================================================= *
@@ -96,7 +96,10 @@ const COLUMN_FOR = {
   S: 'WO',
   PH: 'HOL',
   CL: 'PL', SL: 'PL', PL: 'PL',
-  SP: 'Sun', HP: 'Sun',
+  /* v2.54.0, Dinesh: "attendance me bhi SP nahi dikhna chahiye". A day off
+     worked is drawn as the day off it was and counted with it; its pay is on
+     the Sunday tab. */
+  SP: 'WO', HP: 'HOL',
 };
 
 test('EVERY MARK IS COUNTED SOMEWHERE - a new one fails here until it has a column', () => {
@@ -134,13 +137,24 @@ test('the month a row shows adds up to the days it has marked', () => {
   const onTheRow =
     (counts.P + counts.WH + counts.OD) +   // P
     (counts.A + counts.AD) +               // Absent, as days
-    counts.S +                             // WO
-    counts.PH +                            // HOL
+    (counts.S + counts.SP) +               // WO, worked or not
+    (counts.PH + counts.HP) +              // HOL, worked or not
     paidLeaveDays(counts) +                // PL
     counts.UL +                            // LWP
-    counts.HF +                            // HD
-    (counts.SP + counts.HP);               // Sun
+    counts.HF;                             // HD
 
   assert.equal(onTheRow, marked, 'the row does not account for every marked day');
   assert.equal(marked, 25);
+});
+
+test('a day off worked is DRAWN as the day off, and its pay is on the Sunday tab alone', async () => {
+  const { shownMark } = await import('../../shared/calc.js');
+  assert.equal(shownMark('SP'), 'S');
+  assert.equal(shownMark('HP'), 'PH');
+  assert.equal(shownMark('P'), 'P');
+  const live = noComments(grid);
+  assert.match(live, /<span className="mark-code">\{shownMark\(entry\.code\) \|\| '·'\}<\/span>/);
+  assert.ok(!/>Sun<\/th>/.test(live), 'the grid still has a Sun column');
+  const sheet = fs.readFileSync(new URL('../../frontend/src/components/SalarySheet.jsx', import.meta.url), 'utf8');
+  assert.ok(!/field="sundays_override"/.test(sheet), 'the salary sheet still has a Sunday column');
 });

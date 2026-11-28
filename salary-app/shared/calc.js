@@ -72,6 +72,19 @@ export const CODE_ALIASES = {
   HF: 'HD',    // Half Day
 };
 
+/*
+ * WHAT THE ATTENDANCE GRID SHOWS FOR A DAY WORKED OFF (v2.54.0). Dinesh:
+ * *"salary sheet me sunday nahi dikhna chahiye / attendance me bhi SP nahi
+ * dikhna chahiye / public holiday ko present hai to bhi attendance me and
+ * salary register me aana chahiye / sunday and public holiday only sunday ki
+ * tab me aayega"*. So on the grid a Sunday worked (SP) reads as the weekly off
+ * and a holiday worked (HP) as the paid holiday it was; the work and its pay
+ * live on the Sunday tab alone. The STORED mark is unchanged - this is what
+ * is drawn, never what is paid - so no figure anywhere moves.
+ */
+export const GRID_SHOWS = { SP: 'S', HP: 'PH' };
+export const shownMark = (code) => GRID_SHOWS[code] || code || '';
+
 export const ATTENDANCE_CODES = {
   P: { label: 'Present', absent: 0, sunday: 0, paid: true },
   A: { label: 'Absent', absent: 1, sunday: 0, paid: false },

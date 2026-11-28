@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.53.0';
+export const VERSION = '2.54.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.54.0',
+    date: '28 Nov 2026',
+    title: 'Sunday and holiday working only on the Sunday tab; erase the asset register',
+    items: [
+      '**The attendance grid no longer shows SP or HP.** A Sunday somebody worked reads as the weekly off (S) and a holiday worked as the paid holiday (PH), counted in WO and HOL; the grid\u2019s Sun column is gone, from the screen and the printed muster. Hover a day to see it was worked.',
+      '**The salary sheet has no Sunday column.** Sunday and holiday working, and its pay, are on the **Sunday** tab alone. Nothing anybody is paid changes — the mark underneath is the same.',
+      '**Assets \u2192 Settings \u2192 Start the asset register again, empty.** Admin only, behind the word ERASE, with a full backup of the database taken first. It erases every asset with its handovers, services, stock-take checks, write-offs, documents and photos; it keeps the categories, types and prefixes, purchase requests, penalties and licence seats. The numbering carries on unless you tick restart.',
+    ],
+  },
   {
     version: '2.53.0',
     date: '28 Nov 2026',

@@ -2911,7 +2911,9 @@ test('the attendance grid freezes the code beside the name and pins the dates', 
 
 test('the summary columns are the ones he listed, counted off the same marks', () => {
   const att = src('components/Attendance.jsx');
-  for (const head of ['>P<', '>Absent<', '>WO<', '>PL<', '>LWP<', '>HD<', '>Sun<', '>Hours<']) {
+  // v2.54.0: no Sun column - a Sunday or holiday worked shows as the day off
+  // here (WO / HOL) and is paid on the Sunday tab alone.
+  for (const head of ['>P<', '>Absent<', '>WO<', '>PL<', '>LWP<', '>HD<', '>Hours<']) {
     assert.ok(att.includes(head), `the ${head} column is missing`);
   }
   /*

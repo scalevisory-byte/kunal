@@ -751,7 +751,7 @@ export default function SalarySheet({
             <tr className="band">
               <th className="row-no" />
               <th className="sticky-name" />
-              <th colSpan={6}>Attendance</th>
+              <th colSpan={5}>Attendance</th>
               <th colSpan={5}>Salary calculation</th>
               <th colSpan={3} className="hrs-col">Hours</th>
               <th colSpan={3}>Add / deduct</th>
@@ -764,7 +764,6 @@ export default function SalarySheet({
               <th className="row-no" title="Serial number within the company" />
               <th className="sticky-name">Employee</th>
               <th title="Working days in the month">WD</th>
-              <th title="Sundays / holidays worked - paid extra at the day rate">Sun</th>
               <th title="A = 1 day, HF = half day, AD = 2 days">Absent</th>
               <th>Present</th>
               <th title="Paid leave taken: CL, SL and PL. It costs nothing - it is here because the register is read for it.">PL</th>
@@ -807,7 +806,7 @@ export default function SalarySheet({
               item.type === 'company' ? (
                 <tr className="company-row" key={item.key}>
                   <td className="row-no" />
-                  <td className="sticky-name" colSpan={26}>
+                  <td className="sticky-name" colSpan={25}>
                     <button
                       className="company-link"
                       title="Show only this company - click again for all of them"
@@ -832,7 +831,7 @@ export default function SalarySheet({
             )}
             {!filtered.length && (
               <tr>
-                <td colSpan={25} className="empty">
+                <td colSpan={24} className="empty">
                   No employees here yet. Add them under <strong>Employees</strong>, or import a sheet
                   from <strong>Reports</strong>.
                 </td>
@@ -844,9 +843,9 @@ export default function SalarySheet({
               <tr>
                 <td className="row-no" />
                 <td className="sticky-name">Total ({totals.count})</td>
-                {/* WD, Sun, Absent, Present, PL, LWP - six columns before the
-                    salary now that paid and unpaid leave are shown. */}
-                <td colSpan={6} />
+                {/* WD, Absent, Present, PL, LWP - five columns before the salary
+                    (the Sunday column went in v2.54.0). */}
+                <td colSpan={5} />
                 <td>{rupees(totals.salary)}</td>
                 <td colSpan={2} />
                 <td>{rupees(totals.absent_salary)}</td>
@@ -1039,15 +1038,8 @@ function Row({ row, serial, period, locked, onPatchRow, onPayslip, onOpen }) {
         {row.error && <span className="pill error-pill" title={row.error}>save failed</span>}
       </td>
       <td className="num muted">{days(calc.working_days)}</td>
-      <td>
-        <EditableCell
-          row={row}
-          field="sundays_override"
-          disabled={locked}
-          onCommit={commit}
-          auto={days(calc.sundays_worked)}
-        />
-      </td>
+      {/* No Sunday column (v2.54.0): Sundays and holidays worked are settled on
+          the Sunday tab alone, and were never in this sheet's net. */}
       <td>
         <EditableCell
           row={row}
