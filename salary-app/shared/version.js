@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.2';
+export const VERSION = '2.55.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.55.3',
+    date: '29 Nov 2026',
+    title: 'Paid holidays have their own columns on the Sunday register',
+    items: [
+      '**Every paid holiday of the month now has a column on the Sunday tab**, marked **Hol**, beside the Sundays — before, a holiday only appeared once somebody was already marked as having worked it.',
+      'The banner at the top now says it covers **Sundays and paid holidays**, and how many of each carried the six hours. **Put them on the register** settles both in one press: six hours on a holiday becomes Holiday Present (HP), paid at the day rate like a Sunday.',
+    ],
+  },
   {
     version: '2.55.2',
     date: '29 Nov 2026',

@@ -247,3 +247,10 @@ test('a blank day on the grid says what it does, and never "counted as worked" (
   assert.ok(grid.includes('paid as a normal day until marked'));
   assert.ok(grid.includes('this day has not come yet'));
 });
+
+test('every paid holiday has a column on the Sunday register, worked or not (v2.55.3)', () => {
+  const reg = read('frontend/src/components/SundayRegister.jsx');
+  assert.ok(/code === 'PH' \|\| code === 'HP'/.test(reg), 'a day anybody carries PH or HP is a holiday column');
+  assert.ok(reg.includes('new Set(holidayDays)'), 'the holiday days seed the columns');
+  assert.ok(reg.includes('a Sunday or a paid holiday as an ordinary day'));
+});

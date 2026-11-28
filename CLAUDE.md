@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Paid holidays have their own columns on the Sunday register (v2.55.3)
+
+Dinesh: *"still public holidays not shows here"*. The register's `dates` were every Sunday plus any
+day somebody carried SP/HP - so a festival nobody had been marked HP on yet had no column at all.
+`holidayDays` (any day anybody carries PH or HP) now seeds the columns too, headed **Hol**, with an
+opaque header tint. The catch-up banner says "a Sunday or a paid holiday" and splits its count
+(N Sundays, M holidays); its button already settled both since v2.53.0. Display only.
+
 ### A blank day says what it means (v2.55.2)
 
 Dinesh, hovering a blank Sunday: *"what is this / nomark counted as a work"*. The tooltip said

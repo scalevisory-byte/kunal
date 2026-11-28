@@ -91,14 +91,31 @@ export default function SundayRegister({
    * an empty register still shows the shape of the month. A holiday worked on a
    * Tuesday earns its own column the same way.
    */
-  const dates = useMemo(() => {
+  /*
+   * EVERY PAID HOLIDAY GETS ITS COLUMN TOO (v2.55.3). Dinesh: *"still public
+   * holidays not shows here"*. A Sunday always had its column; a holiday only
+   * appeared once somebody was marked HP on it, so a festival nobody had worked
+   * yet - or whose workers were still waiting in the banner above - was simply
+   * not on the page. A day anybody carries PH or HP is a holiday of this month.
+   */
+  const holidayDays = useMemo(() => {
     const set = new Set();
+    for (const row of rows) {
+      for (const [day, entry] of Object.entries(row.attendance || {})) {
+        const code = typeof entry === 'string' ? entry : entry?.code;
+        if (code === 'PH' || code === 'HP') set.add(Number(day));
+      }
+    }
+    return set;
+  }, [rows]);
+  const dates = useMemo(() => {
+    const set = new Set(holidayDays);
     for (let d = 1; d <= daysInMonth(period.year, period.month); d++) {
       if (isSunday(period.year, period.month, d)) set.add(d);
     }
     for (const row of computed) for (const d of row.sunday_days || []) set.add(d);
     return [...set].sort((a, b) => a - b);
-  }, [computed, period]);
+  }, [computed, period, holidayDays]);
 
   /*
    * Dinesh: "sunday duty minimum six hours ki rehti he", "6 hours work full
@@ -458,8 +475,8 @@ export default function SundayRegister({
                   {catchUp.clocked.length} day(s) off somebody clocked in on{' '}
                   {catchUp.clocked.length === 1 ? 'is' : 'are'} not on this register.
                 </strong>{' '}
-                The punch import used to write a Sunday as an ordinary day, so it never reached
-                here.
+                The punch import used to write a Sunday or a paid holiday as an ordinary day, so it
+                never reached here.
               </>
             ) : (
               <strong>Nobody clocked in on a day off that is not already on this register.</strong>
@@ -467,7 +484,11 @@ export default function SundayRegister({
             {catchUp.full.length > 0 && (
               <>
                 {' '}
-                <strong>{catchUp.full.length}</strong> carried the {sundayHours} hours (
+                <strong>{catchUp.full.length}</strong>
+                {catchUp.full.some((l) => l.kind === 'holiday')
+                  ? ` (${catchUp.full.filter((l) => l.kind !== 'holiday').length} Sundays, ${catchUp.full.filter((l) => l.kind === 'holiday').length} holidays)`
+                  : ''}{' '}
+                carried the {sundayHours} hours (
                 {fullPrice.people} {fullPrice.people === 1 ? 'person' : 'people'},{' '}
                 <strong>{rupees(fullPrice.sunday)}</strong> at their day rates).
               </>
@@ -593,8 +614,15 @@ export default function SundayRegister({
               <th className="sticky-name">Employee</th>
               <th>Company</th>
               {dates.map((d) => (
-                <th key={d} className={isSunday(period.year, period.month, d) ? 'sunday' : undefined}>
-                  <span className="dow">{weekday(period.year, period.month, d)}</span>
+                <th
+                  key={d}
+                  className={isSunday(period.year, period.month, d) ? 'sunday' : holidayDays.has(d) ? 'holiday' : undefined}
+                  title={holidayDays.has(d) && !isSunday(period.year, period.month, d) ? 'Paid holiday - a tick here is a holiday worked (HP)' : undefined}
+                >
+                  <span className="dow">
+                    {holidayDays.has(d) && !isSunday(period.year, period.month, d) ? 'Hol ' : ''}
+                    {weekday(period.year, period.month, d)}
+                  </span>
                   <span>{d}</span>
                 </th>
               ))}

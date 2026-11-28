@@ -7375,3 +7375,7 @@ table.sheet.rt-table tr.rt-group td { font-weight: 600; background: var(--line-s
 .tr-status-cancelled { color: var(--muted); text-decoration: line-through; }
 td.tr-actions { white-space: nowrap; }
 td.tr-actions button + button { margin-left: 0.4rem; }
+
+/* Sunday register: a paid holiday's column (v2.55.3). Opaque - a sticky
+   header cell must be, or the rows scroll through it. */
+table.sheet thead th.holiday { background: color-mix(in srgb, var(--warn) 14%, var(--line-soft)); }
