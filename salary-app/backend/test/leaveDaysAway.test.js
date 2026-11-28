@@ -57,6 +57,26 @@ test('absent, unpaid, no-approval and half days are on the register, beside the 
   assert.equal(row.yearly.off.A, 2);
   assert.equal(row.yearly.off.HF, 1);
   assert.equal(row.yearly.off.UL, 1);
-  assert.equal(row.yearly.used, 1, 'only CL and SL count towards the limit');
-  assert.equal(row.yearly.away, 1 + 1 + 2 + 0.5, 'CL + UL + absent + half of a half day');
+  // v2.52.0, Dinesh: "absent aur UL bhi 20 me gino". CL 1 + UL 1 + A 2;
+  // a half day is shown but not counted.
+  assert.equal(row.yearly.used, 4, 'CL, UL and absences all count towards the limit');
+  assert.equal(row.yearly.left, 16);
+  assert.equal(row.yearly.away, 4 + 0.5);
+});
+
+test('an application is refused once absences have used the twenty up, and UL is limited too', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF2' })).body;
+  const emp = (await call('POST', '/api/employees', { company_id: company.id, name: 'Often Away', monthly_salary: 26000 })).body;
+  const months = (await call('GET', '/api/periods')).body;
+  const period = (months.periods || months).find((p) => p.year === 2026 && p.month === 11)?.id;
+  await call('GET', `/api/periods/${period}/payroll`);
+  await call('PUT', '/api/leave/policy', { on: true, from: '2026-11', yearly_limit: 3 });
+  await call('POST', `/api/periods/${period}/attendance`, {
+    entries: [2, 3, 4].map((day) => ({ employee_id: emp.id, day, code: 'A', approved: true })),
+  });
+  const ul = await call('POST', '/api/attendance/requests', {
+    employee_id: emp.id, period_id: period, day: 20, kind: 'leave', code: 'UL', reason: 'family',
+  });
+  assert.equal(ul.status, 400, 'three absences used a limit of three, so unpaid leave is refused');
+  assert.match(ul.body.error, /used up/);
 });

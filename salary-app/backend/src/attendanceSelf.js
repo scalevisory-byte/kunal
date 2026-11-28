@@ -10,7 +10,7 @@ import {
   unpaidLeaveUsed,
 } from './db.js';
 import { RETIRED_LEAVE_CODES, leaveIsUnpaid } from '../../shared/calc.js';
-import { LIMITED_LEAVE, leaveLimitProblem } from '../../shared/leavePolicy.js';
+import { LIMITED_LEAVE, leaveLimitProblem, usedOf } from '../../shared/leavePolicy.js';
 import { config } from './config.js';
 import { isoOf } from '../../shared/today.js';
 import { noticeCheck, normaliseNoticeRule, requestSpan, workingDayFor } from '../../shared/leaveNotice.js';
@@ -399,14 +399,14 @@ export function leaveLimitFor(request, { raising = false, excludeId = null } = {
   const policy = leavePolicy();
   const year = Number(period.year);
   const line = unpaidLeaveUsed(year, request.employee_id).get(Number(request.employee_id)) || { CL: 0, SL: 0 };
-  const used = (line.CL || 0) + (line.SL || 0);
+  const used = usedOf(line);
   let waiting = 0;
   if (raising) {
     const open = db
       .prepare(
         `SELECT r.* FROM attendance_requests r JOIN periods p ON p.id = r.period_id
           WHERE r.employee_id = ? AND r.kind = 'leave' AND r.status IN ('pending', 'recommended')
-            AND r.code IN ('CL', 'SL') AND p.year = ? AND p.leave_unpaid = 1 AND r.id != ?`
+            AND r.code IN ('CL', 'SL', 'UL') AND p.year = ? AND p.leave_unpaid = 1 AND r.id != ?`
       )
       .all(Number(request.employee_id), year, Number(excludeId) || 0);
     waiting = open.reduce((sum, r) => sum + daysOf(r).length, 0);

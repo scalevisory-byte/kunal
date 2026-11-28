@@ -2619,16 +2619,17 @@ export function ensureLeavePolicy({ today = todayIso() } = {}) {
  * report me aa hi nahi raha"* - the register only read CL and SL, the two
  * that make the yearly limit, so a month full of A and UL read as nil.
  *
- * Every month of the year, not only the ones on the unpaid-leave rule: an
- * absence is an absence whatever the leave rule was. Counted as DAYS MARKED
- * (an AD is one day away, even though it is docked two).
+ * Only months on the unpaid-leave rule (v2.52.0), the same months the yearly
+ * limit counts - absences now count towards it, and a column counted over
+ * different months from the limit beside it would never add up. Counted as
+ * DAYS MARKED (an AD is one day away, even though it is docked two).
  */
 export function daysAwayInYear(year) {
   const rows = db
     .prepare(
       `SELECT a.employee_id, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
-        WHERE p.year = ? AND a.code IN ('A', 'AD', 'UL', 'HF')
+        WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('A', 'AD', 'UL', 'HF')
         GROUP BY a.employee_id, a.code`
     )
     .all(Number(year));
@@ -2652,13 +2653,13 @@ export function unpaidLeaveUsed(year, employeeId = null) {
     .prepare(
       `SELECT a.employee_id, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
-        WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL') ${filter}
+        WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD') ${filter}
         GROUP BY a.employee_id, a.code`
     )
     .all(...params);
   const out = new Map();
   for (const r of rows) {
-    const line = out.get(r.employee_id) || { CL: 0, SL: 0 };
+    const line = out.get(r.employee_id) || { CL: 0, SL: 0, UL: 0, A: 0, AD: 0 };
     line[r.code] = r.days;
     out.set(r.employee_id, line);
   }

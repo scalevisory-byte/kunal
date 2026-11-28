@@ -2,7 +2,7 @@ import { NOTICE_KEY, noticeRule } from '../attendanceSelf.js';
 import { normaliseNoticeRule } from '../../../shared/leaveNotice.js';
 import { Router } from 'express';
 import { daysAwayInYear, leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
-import { yearlyLeave } from '../../../shared/leavePolicy.js';
+import { usedOf, yearlyLeave } from '../../../shared/leavePolicy.js';
 import { applyAutoDouble, autoDoubleRule, autoDoubledIn, missingOutSetting, setAutoDoubleRule, setMissingOutSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
 import {
@@ -56,12 +56,16 @@ leaveRouter.get('/', (req, res) => {
   const away = daysAwayInYear(year);
   const rows = leaveSummary(year).map((row) => {
     const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
-    const off = away.get(row.employee_id) || { A: 0, AD: 0, UL: 0, HF: 0 };
-    // Days away altogether: the leave, the absences, half a day for a half day.
-    const total = line.CL + line.SL + off.UL + off.A + off.AD + off.HF / 2;
+    const half = (away.get(row.employee_id) || {}).HF || 0;
+    // v2.52.0: absences and unpaid leave count towards the limit, so the
+    // columns beside it come off the SAME months the limit does - a register
+    // whose Absent column and Used figure were counted over different months
+    // would never add up.
+    const off = { A: line.A || 0, AD: line.AD || 0, UL: line.UL || 0, HF: half };
+    const counted = usedOf(line);
     return {
       ...row,
-      yearly: { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: line.CL + line.SL }), off, away: total },
+      yearly: { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: counted }), off, away: counted + half / 2 },
     };
   });
   res.json({ year, rows, policy });

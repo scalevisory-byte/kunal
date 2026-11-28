@@ -2257,8 +2257,19 @@ Dinesh, with the grid full of A/UL/HF beside a Balances page of zeroes: *"attend
 sari absent and leave he, leave report me aa hi nahi raha"*. The yearly register (v2.38) read
 only CL/SL — the two that make the 20. `GET /api/leave` now adds `yearly.off` {A, AD, UL, HF}
 (days MARKED, every month of the year, not only unpaid-rule months) and `yearly.away` =
-CL + SL + UL + A + AD + HF/2. **Only CL+SL count towards the limit** — whether absences or UL
-should eat into the 20 was put to Dinesh, not assumed.
+CL + SL + UL + A + AD + HF/2. v2.51.2 counted only CL+SL towards the limit and asked.
+
+**Answered (v2.52.0): *"haan absent aur UL bhi 20 me gino"*.** `COUNTS_TOWARDS_LIMIT` /
+`usedOf()` in `shared/leavePolicy.js` is now the one rule (CL, SL, UL, A, AD), called by the
+register route, `leaveBalance.js` (both places) and `leaveLimitFor`, and `unpaidLeaveUsed`
+counts all five. **AD is ONE day here**, not two: the double is a salary rule, and the
+automatic double-deduction turns most undecided absences into AD, so counting it twice would
+halve everybody's year — said on screen; ask Dinesh if he wants the contract's two. HF is shown,
+not counted. `LIMITED_LEAVE` gained **UL**, so an unpaid-leave application is refused past the
+limit too. Every column on the register is counted over the **same rule months** as the limit
+(`daysAwayInYear` gained `leave_unpaid = 1`), or Absent and Used would never add up. The
+office marking the grid is still never refused. Trap: an inner `const used` in the route
+shadowed the outer `used` map and threw a TDZ error inside `.map`.
 
 ### The dashboard, laid out for management (v2.51.0) — `shared/actionCenter.js`
 

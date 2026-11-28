@@ -21,7 +21,21 @@
  */
 
 export const DEFAULT_YEARLY_LEAVE = 20;
-export const LIMITED_LEAVE = ['CL', 'SL'];
+/* What can be APPLIED FOR against the limit. UL joined CL and SL in v2.52.0. */
+export const LIMITED_LEAVE = ['CL', 'SL', 'UL'];
+
+/*
+ * WHAT COUNTS TOWARDS THE TWENTY (v2.52.0). Dinesh: *"haan absent aur UL bhi
+ * 20 me gino"*. So casual, sick, unpaid leave and absences all eat into one
+ * yearly figure. An absence without approval (AD) is ONE day away here, the
+ * same as a plain absence: the double is a salary rule, and the automatic
+ * double-deduction turns most undecided absences into AD - counting those
+ * twice here would halve everybody's year. A half day is not counted.
+ * Only months on the unpaid-leave rule count, as before.
+ */
+export const COUNTS_TOWARDS_LIMIT = ['CL', 'SL', 'UL', 'A', 'AD'];
+export const usedOf = (line = {}) =>
+  COUNTS_TOWARDS_LIMIT.reduce((sum, code) => sum + (Number(line[code]) || 0), 0);
 
 const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
 

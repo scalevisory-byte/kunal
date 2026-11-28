@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.51.2';
+export const VERSION = '2.52.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.52.0',
+    date: '28 Nov 2026',
+    title: 'Absences and unpaid leave count towards the 20 days',
+    items: [
+      'The yearly limit now counts **casual, sick and unpaid leave and absences** together. An absence without approval (AD) counts as one day here, though the salary docks two; a half day is shown but not counted.',
+      'Once the 20 are used, an application is refused — and an application for **unpaid leave** is now limited too, not only CL and SL.',
+      'Leave \u2192 Balances shows CL, SL, UL, Absent and No approval adding up to Used, and the employee\u2019s own page shows the same. Only months on the unpaid-leave rule count (from November 2026). The office marking the grid is never refused.',
+    ],
+  },
   {
     version: '2.51.2',
     date: '28 Nov 2026',

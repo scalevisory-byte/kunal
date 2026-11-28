@@ -14,7 +14,7 @@
 import { ATTENDANCE_CODES } from '../../shared/calc.js';
 import { ledgersFor } from '../../shared/leaveLedger.js';
 import { getEmployee, leavePolicy, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
-import { LIMITED_LEAVE, yearlyLeave } from '../../shared/leavePolicy.js';
+import { LIMITED_LEAVE, usedOf, yearlyLeave } from '../../shared/leavePolicy.js';
 import { managerOf } from './attendanceSelf.js';
 import { MANAGER_FIRST_KINDS, daysOf } from '../../shared/attendanceRequests.js';
 
@@ -61,7 +61,7 @@ export function leaveBalanceFor(employee, year = new Date().getFullYear()) {
     /* The one balance that matters once casual and sick leave are unpaid:
        the two together against the year's limit. Null while the rule is off. */
     yearly: policy.on
-      ? { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: line.CL + line.SL }) }
+      ? { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: usedOf(line) }) }
       : null,
     types: ledgers.map((l) => {
       const type = TYPES.find((t) => t.code === l.code);
@@ -103,13 +103,13 @@ export function withLeaveContext(requests = []) {
       const key = `y:${r.employee_id}:${r.year || ''}`;
       if (!balances.has(key)) {
         const line = unpaidLeaveUsed(Number(r.year), r.employee_id).get(r.employee_id) || { CL: 0, SL: 0 };
-        balances.set(key, yearlyLeave({ limit: leavePolicy().yearly_limit, used: line.CL + line.SL }));
+        balances.set(key, yearlyLeave({ limit: leavePolicy().yearly_limit, used: usedOf(line) }));
       }
       const y = balances.get(key);
       const taking = daysOf(r).length;
       out.leave_balance = {
         code: r.code,
-        label: `Leave this year (casual + sick, of ${y.limit})`,
+        label: `Leave this year (CL + SL + UL + absences, of ${y.limit})`,
         paid: true,
         yearly: true,
         limit: y.limit,

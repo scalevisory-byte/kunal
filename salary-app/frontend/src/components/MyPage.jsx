@@ -993,8 +993,8 @@ useEffect(() => {
           <p className="loading">…</p>
         ) : leave.balance?.yearly ? (
           /*
-           * ONE BALANCE: casual and sick leave together, against the year's
-           * limit. Both are unpaid - each day costs a day's salary - and once
+           * ONE BALANCE: casual, sick and unpaid leave and absences together
+           * (v2.52.0), against the year's limit. Both are unpaid - each day costs a day's salary - and once
            * the limit is used no more leave can be applied for.
            */
           <>
@@ -1015,11 +1015,19 @@ useEffect(() => {
                 <span className="n">{days(leave.balance.yearly.SL)}</span>
                 <span className="k">Sick leave taken</span>
               </div>
+              <div className="figure">
+                <span className="n">{days(leave.balance.yearly.UL || 0)}</span>
+                <span className="k">Unpaid leave</span>
+              </div>
+              <div className="figure">
+                <span className="n">{days((leave.balance.yearly.A || 0) + (leave.balance.yearly.AD || 0))}</span>
+                <span className="k">Absent</span>
+              </div>
             </div>
             <p className="muted small">
-              Casual and sick leave are both unpaid — each day comes off that month's salary. You can
-              take {leave.balance.yearly.limit} days in the year between them; after that, no more
-              leave can be applied for.
+              Casual, sick and unpaid leave and absences all count towards the {leave.balance.yearly.limit}{' '}
+              days you can take in the year, and each day comes off that month's salary. Once they are
+              used, no more leave can be applied for.
             </p>
           </>
         ) : (
