@@ -22,6 +22,7 @@ import { WEEKDAYS, monthWeeks } from '../../../shared/monthGrid.js';
 import { noticeCheck, workingDayFor } from '../../../shared/leaveNotice.js';
 import { todayIso } from '../../../shared/today.js';
 import { usedOf } from '../../../shared/leavePolicy.js';
+import { col, num, printReport } from '../printReport.js';
 import MyHolidays from './my/MyHolidays.jsx';
 import MyDocuments from './my/MyDocuments.jsx';
 import MyAssets from './my/MyAssets.jsx';
@@ -296,7 +297,7 @@ export default function MyPage({ me, onError, onSignOut }) {
           )}
           {tab === 'pay' && <MyPay months={months} onError={onError} />}
           {tab === 'attendance' && <MyAttendance months={months} onError={onError} />}
-          {tab === 'leave' && <MyLeave onError={onError} />}
+          {tab === 'leave' && <MyLeave onError={onError} who={employee?.name || me?.name || ''} />}
           {tab === 'me' && <MyDetails employee={employee} onError={onError} />}
           {tab === 'notices' && <MyNotices onError={onError} />}
           {tab === 'record' && <MyRecord onError={onError} />}
@@ -307,7 +308,7 @@ export default function MyPage({ me, onError, onSignOut }) {
           {tab === 'desk' && (
             <TaskDesk onError={onError} onCount={(n) => setDeskWaiting((w) => ({ ...(w || {}), total: n }))} />
           )}
-          {tab === 'team' && <MyTeam onError={onError} />}
+          {tab === 'team' && <MyTeam onError={onError} who={employee?.name || me?.name || ''} />}
         </main>
       </div>
     </div>
@@ -859,7 +860,7 @@ const monthLength = (m) => (m ? new Date(m.year, m.month, 0).getDate() : 31);
 const dayDate = (m, day) => (m && day ? `${m.year}-${pad(m.month)}-${pad(day)}` : '');
 const dayOf = (value) => (value ? String(Number(value.slice(8, 10))) : '');
 
-function MyLeave({ onError }) {
+function MyLeave({ onError, who = '' }) {
   const [leave, setLeave] = useState(null);
   const [requests, setRequests] = useState([]);
   const [months, setMonths] = useState([]);
@@ -1030,7 +1031,7 @@ useEffect(() => {
               days you can take in the year — an absence without approval counts as two — and each day comes off that month's salary. Once they are
               used, no more leave can be applied for.
             </p>
-            <MyLeaveMonths yearly={leave.balance.yearly} />
+            <MyLeaveMonths yearly={leave.balance.yearly} who={who} year={leave.year} />
           </>
         ) : (
           <div className="figures">
@@ -1285,7 +1286,7 @@ function MyDetails({ employee, onError }) {
  * raised. Not salaries, not payslips, not attendance, and nobody outside
  * their own team — the server sends nothing else, and there is a test for it.
  */
-function MyTeam({ onError }) {
+function MyTeam({ onError, who = '' }) {
   const [team, setTeam] = useState([]);
   const [requests, setRequests] = useState([]);
   const [busy, setBusy] = useState(0);
@@ -1456,7 +1457,7 @@ function MyTeam({ onError }) {
             ))}
           </ul>
         )}
-        <TeamLeaveMonths team={team} />
+        <TeamLeaveMonths team={team} who={who} />
         <p className="muted small">
           You can see who reports to you, their leave balance and what they have asked for. Pay,
           payslips and records stay with the office.
@@ -1614,7 +1615,7 @@ function MyCalendar({ period, days: all = [], punches = {}, matched = '', what }
  */
 const MY_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-function MyLeaveMonths({ yearly }) {
+function MyLeaveMonths({ yearly, who = '', year = '' }) {
   const [open, setOpen] = useState(false);
   const months = Object.keys(yearly?.months || {})
     .map(Number)
@@ -1635,11 +1636,29 @@ function MyLeaveMonths({ yearly }) {
     NAMES.filter(([k]) => line[k])
       .map(([k, word]) => `${line[k]} ${word}`)
       .join(' · ');
+  /* Printing (v2.55.7): the same three columns, with the year at the foot. */
+  const print = () =>
+    printReport({
+      title: `Leave month by month${who ? ` — ${who}` : ''}`,
+      subtitle: `${year || ''} · days counted towards the ${yearly.limit}-day limit`.trim(),
+      meta: [`${days(yearly.used)} used`, `${days(yearly.left)} left`],
+      columns: [
+        col('Month', (m) => MY_MONTHS[m - 1]),
+        num('Counted', (m) => days(usedOf({ CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0, ...yearly.months[m] }))),
+        col('Made up of', (m) => madeOf({ CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0, ...yearly.months[m] }) || '-'),
+      ],
+      rows: months,
+      totals: { label: 'Year', Counted: days(yearly.used), 'Made up of': `of ${yearly.limit}, ${days(yearly.left)} left` },
+      footer: 'An absence without approval (AD) counts as two. A half day is shown but not counted.',
+    });
   return (
     <div className="my-leave-months">
-      <button type="button" className="ghost" onClick={() => setOpen(!open)}>
-        {open ? 'Hide month by month' : 'Month by month'}
-      </button>
+      <span className="row">
+        <button type="button" className="ghost" onClick={() => setOpen(!open)}>
+          {open ? 'Hide month by month' : 'Month by month'}
+        </button>
+        <button type="button" className="ghost" onClick={print}>Print</button>
+      </span>
       {open && (
         <div className="table-wrap">
           <table className="sheet">
@@ -1683,7 +1702,7 @@ function MyLeaveMonths({ yearly }) {
  * carries only the manager's direct reports and only their leave - never pay.
  * A cell is what that month took off the limit; hover for what made it up.
  */
-function TeamLeaveMonths({ team = [] }) {
+function TeamLeaveMonths({ team = [], who = '' }) {
   const [open, setOpen] = useState(false);
   const withYear = team.filter((p) => p.leave?.yearly);
   const months = [
@@ -1692,11 +1711,33 @@ function TeamLeaveMonths({ team = [] }) {
   if (!withYear.length) return null;
   const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const NAMES = [['CL', 'casual'], ['SL', 'sick'], ['UL', 'unpaid'], ['A', 'absent'], ['AD', 'no approval (x2)'], ['HF', 'half day']];
+  const monthUsed = (p, m) => usedOf({ CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0, ...(p.leave.yearly.months?.[m] || {}) });
+  /* Printing (v2.55.7): the team down the page, the months across. */
+  const print = () =>
+    printReport({
+      title: `Team leave month by month${who ? ` — ${who}` : ''}`,
+      subtitle: `days counted towards the ${withYear[0].leave.yearly.limit}-day limit, each month`,
+      meta: [`${withYear.length} ${withYear.length === 1 ? 'person' : 'people'}`],
+      columns: [
+        col('Name', (p) => p.name),
+        ...months.map((m) => num(SHORT[m - 1], (p) => monthUsed(p, m) || '-')),
+        num('Year', (p) => p.leave.yearly.used),
+        num('Left', (p) => p.leave.yearly.left),
+      ],
+      rows: withYear,
+      landscape: months.length > 6,
+      footer: 'An absence without approval (AD) counts as two. A half day is shown but not counted.',
+    });
   return (
     <div className="my-leave-months">
-      <button type="button" className="ghost" onClick={() => setOpen(!open)}>
-        {open ? 'Hide month by month' : 'Month by month'}
-      </button>
+      <span className="row">
+        <button type="button" className="ghost" onClick={() => setOpen(!open)}>
+          {open ? 'Hide month by month' : 'Month by month'}
+        </button>
+        {months.length > 0 && (
+          <button type="button" className="ghost" onClick={print}>Print</button>
+        )}
+      </span>
       {open &&
         (months.length ? (
           <div className="table-wrap">

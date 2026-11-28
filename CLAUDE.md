@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Printing the month-by-month leave (v2.55.7)
+
+Dinesh: *"monthwise leave ka print bhi chahiye"*. The office's **Print this view** already printed
+both month views (checked by rendering to PDF). Added **Print** beside Month by month on the
+employee's own page (Month / Counted / Made up of, Year at the foot) and the manager's team table
+(landscape past six months). The person's name rides into MyLeave/MyTeam as `who`. Two v2.55.5/6
+tests pinned exact JSX (`<MyLeaveMonths yearly={...} />`) and broke on an added prop - rewritten
+as regexes on the component and its first prop.
+
 ### The team's leave, month by month (v2.55.6)
 
 Dinesh: *"manager login me bhi team ki monthwise leave dikhao"*. No server change: `/me/team`
