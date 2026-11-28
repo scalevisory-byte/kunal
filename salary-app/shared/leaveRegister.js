@@ -1,4 +1,5 @@
 import { ATTENDANCE_CODES, LEAVE_TYPES, countMarks, markFor } from './calc.js';
+import { usedOf } from './leavePolicy.js';
 
 /**
  * The leave register: what each kind of leave cost, apart from the salary.
@@ -58,6 +59,7 @@ export function leaveLine(row = {}, period = null) {
     employee_name: row.employee_name,
     employee_code: row.employee_code,
     company_name: row.company_name,
+    department: row.department || '',
     per_day: Math.round(perDay),
     paid,
     paid_days: paidDays,
@@ -72,6 +74,28 @@ export function leaveLine(row = {}, period = null) {
     // In days of pay, as the sheet docks them: a half day is half, an absence
     // without approval (AD) is two.
     absent_days: Number(counts.A || 0) + Number(counts.AD || 0) * 2 + Number(counts.HF || 0) * 0.5,
+    /*
+     * THE LEAVE TAB'S OWN COUNTS (v2.57.2). Dinesh put the two screens side by
+     * side - "IN LEAVE TAB / IN REPORTS" - and they did not read alike: the
+     * Leave tab shows Absent, No approval and Half day as days MARKED, while
+     * this register folded them into one "1.5" in days of pay. Same marks, two
+     * shapes, and nobody can check one against the other. These are the days
+     * marked, exactly as the Leave tab counts them, and `counted` is the same
+     * `usedOf` that tab uses - so on a month under the twenty-a-year rule the
+     * two screens give the same number for the same person.
+     */
+    marks: {
+      CL: Number(counts.CL) || 0,
+      SL: Number(counts.SL) || 0,
+      UL: Number(counts.UL) || 0,
+      A: Number(counts.A) || 0,
+      AD: Number(counts.AD) || 0,
+      HF: Number(counts.HF) || 0,
+    },
+    // Only a month on the rule counts towards the yearly limit - as on the Leave tab.
+    counted: period?.leave_unpaid ? usedOf(counts) : null,
+    // What the sheet docked for every day away (its own AN column), never re-priced here.
+    pay_lost: Math.round(Number(row.absent_salary) || 0),
   };
 }
 
@@ -80,7 +104,7 @@ export function leaveRegister(rows = [], period = null) {
     .map((row) => leaveLine(row, period))
     // Only people who took leave or were absent. A register of eighty-five
     // zeroes buries the lines that matter.
-    .filter((l) => l.paid_days > 0 || l.unpaid_days > 0 || l.absent_days > 0)
+    .filter((l) => l.paid_days > 0 || l.unpaid_days > 0 || l.absent_days > 0 || l.counted > 0)
     .sort(
       (a, b) =>
         b.paid_days + b.unpaid_days + b.absent_days - (a.paid_days + a.unpaid_days + a.absent_days) ||
@@ -94,6 +118,9 @@ export function leaveRegister(rows = [], period = null) {
     unpaid_days: 0,
     unpaid_amount: 0,
     absent_days: 0,
+    counted: 0,
+    pay_lost: 0,
+    marks: { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 },
     by_kind: Object.fromEntries(LEAVE_TYPES.map((k) => [k.code, { days: 0, amount: 0 }])),
   };
   for (const line of lines) {
@@ -102,6 +129,9 @@ export function leaveRegister(rows = [], period = null) {
     totals.unpaid_days += line.unpaid_days;
     totals.unpaid_amount += line.unpaid_amount;
     totals.absent_days += line.absent_days;
+    totals.counted += line.counted || 0;
+    totals.pay_lost += line.pay_lost;
+    for (const code of Object.keys(totals.marks)) totals.marks[code] += line.marks[code];
     for (const kind of line.paid) {
       totals.by_kind[kind.code].days += kind.days;
       totals.by_kind[kind.code].amount += kind.amount;
@@ -123,6 +153,7 @@ export function leaveRegisterCsv(rows = [], period = null) {
     'Paid leave days', 'Paid leave ₹',
     'Unpaid leave days', 'Unpaid leave ₹',
     'Absent days',
+    'Absent (A)', 'No approval (AD)', 'Half day', 'Counted towards the yearly limit', 'Pay lost ₹',
   ];
   const body = lines.map((l) =>
     [
@@ -131,6 +162,7 @@ export function leaveRegisterCsv(rows = [], period = null) {
       l.paid_days, l.paid_amount,
       l.unpaid_days, l.unpaid_amount,
       l.absent_days,
+      l.marks.A, l.marks.AD, l.marks.HF, l.counted ?? '', l.pay_lost,
     ].map(esc).join(',')
   );
   const foot = [
@@ -139,6 +171,7 @@ export function leaveRegisterCsv(rows = [], period = null) {
     totals.paid_days, totals.paid_amount,
     totals.unpaid_days, totals.unpaid_amount,
     '',
+    totals.marks.A, totals.marks.AD, totals.marks.HF, period?.leave_unpaid ? totals.counted : '', totals.pay_lost,
   ].map(esc).join(',');
   // A BOM, so Excel opens the rupee amounts without mangling them.
   return `﻿${[head.map(esc).join(','), ...body, foot].join('\n')}\n`;

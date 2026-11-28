@@ -109,3 +109,53 @@ test('the CSV carries a total row and opens in Excel', () => {
   assert.match(lines[lines.length - 1], /^,TOTAL,/);
   assert.equal(lines.length, 2 + 4, 'header, four people (one only absent), total');
 });
+
+/*
+ * v2.57.2 - "IN LEAVE TAB / IN REPORTS": the two screens must read alike. On a
+ * month under the twenty-a-year rule the report carries the days MARKED, as
+ * the Leave tab counts them, and `counted` is the Leave tab's own `usedOf`.
+ */
+test('on a rule month the report counts the marks exactly as the Leave tab does', async () => {
+  const { usedOf } = await import('../../shared/leavePolicy.js');
+  const rule = { ...period, leave_unpaid: 1 };
+  const attendance = { 1: { code: 'A' }, 2: { code: 'HF' }, 3: { code: 'AD' }, 4: { code: 'CL' }, 5: { code: 'UL' } };
+  const row = { employee_id: 7, employee_name: 'Ajay', salary: 26000, pf: 0, esi: 0, attendance, department: 'Operation' };
+  const calc = { ...row, ...calculateRow(row, rule, attendance) };
+  const { lines, totals } = leaveRegister([calc], rule);
+  const l = lines[0];
+  assert.deepEqual(l.marks, { CL: 1, SL: 0, UL: 1, A: 1, AD: 1, HF: 1 });
+  assert.equal(l.counted, usedOf({ CL: 1, UL: 1, A: 1, AD: 1 }));
+  assert.equal(l.counted, 5, 'AD counts two, a half day none');
+  assert.equal(l.department, 'Operation');
+  // Pay lost is the sheet's own figure, not worked out again.
+  assert.equal(l.pay_lost, Math.round(calc.absent_salary));
+  assert.equal(totals.counted, 5);
+  assert.equal(totals.marks.HF, 1);
+  // Somebody with only a half day is still listed, as the Leave tab lists them.
+  const half = { employee_id: 8, employee_name: 'Gun', salary: 20000, pf: 0, esi: 0, attendance: { 3: { code: 'HF' } } };
+  const r2 = leaveRegister([{ ...half, ...calculateRow(half, rule, half.attendance) }], rule);
+  assert.equal(r2.lines.length, 1);
+  assert.equal(r2.lines[0].counted, 0);
+});
+
+test('a month not under the rule has no "counted" figure at all', () => {
+  const p = person('Old', 26000, { 1: { code: 'CL' } });
+  const { lines } = leaveRegister([p], period);
+  assert.equal(lines[0].counted, null);
+});
+
+test('the report draws the Leave tab columns on a rule month', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../frontend/src/components/LeaveRegister.jsx', import.meta.url), 'utf8');
+  assert.match(src, /onRule \? \(\s*<RuleMonth/);
+  for (const head of ['>CL<', '>SL<', '>UL<', '>Absent<', '>No approval<', '>Counted<', '>Half day<']) assert.ok(src.includes(head), head);
+});
+
+test('a sticky table header keeps its corner cell above the scrolling names', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../frontend/src/styles.css', import.meta.url), 'utf8');
+  const m = css.match(/table\.sheet thead th\.sticky-name, table\.sheet thead th\.row-no \{ z-index: (\d+)/);
+  assert.ok(m, 'rule present');
+  // The body's sticky names sit at 3; the corner must be above them.
+  assert.ok(Number(m[1]) > 3);
+});

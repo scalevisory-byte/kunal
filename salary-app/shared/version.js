@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.1';
+export const VERSION = '2.57.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.2',
+    date: '29 Nov 2026',
+    title: 'The monthly leave register reads like the Leave tab',
+    items: [
+      '**Reports → Monthly leave register now has the Leave tab’s columns** on a month under the 20-a-year rule: CL, SL, UL, Absent, No approval, Counted, Half day — so one person reads the same on both screens. Before, the report folded a half day into Absent as “1.5” and showed empty Privilege and Paid columns.',
+      '**Counted** is what the month adds towards the yearly 20 (an absence without approval counts two, a half day none), and **Pay lost** is what the salary sheet already docked for those days.',
+      '**Table headers no longer let names show through when you scroll** — the Employee heading stayed under the rows sliding up beneath it. Fixed on every table.',
+    ],
+  },
   {
     version: '2.57.1',
     date: '29 Nov 2026',

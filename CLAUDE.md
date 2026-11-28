@@ -2251,6 +2251,23 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The monthly leave register reads like the Leave tab (v2.57.2)
+
+Dinesh sent the Leave tab and Reports → Monthly leave register side by side: *"IN LEAVE TAB /
+IN REPORTS"*. Same marks, two shapes: the report folded A + AD×2 + HF×½ into one "Absent 1.5"
+(days of pay) and drew empty Privilege / Paid columns, while the Leave tab counts days MARKED.
+
+- `leaveLine` now also carries `marks` {CL,SL,UL,A,AD,HF}, `counted` (the Leave tab's own
+  `usedOf`, only when `period.leave_unpaid`, else null), `pay_lost` (the sheet's own
+  `absent_salary`, never re-priced) and `department`. `absent_days` is unchanged.
+- On a rule month `LeaveRegister.jsx` renders `RuleMonth`: the Leave tab's columns in its order.
+  An older month keeps the paid/unpaid layout. CSV gained the same columns. Verified in a browser:
+  the same person gives the same CL/SL/A/AD/Counted on both screens.
+- **A header bug on EVERY sticky table**: `table.sheet thead th` (z-index 2) out-ranks
+  `thead .sticky-name` (z 4) on specificity, so the header's name cell sat UNDER the body's sticky
+  names (z 3) and a row scrolling up showed through it — "Hiral Khatri" where "Employee" belonged.
+  `table.sheet thead th.sticky-name, th.row-no` is z 5 now (attendance keeps its own 6).
+
 ### Subgroups, bulk changes on the History tab, and no report left a pointer (v2.57.1)
 
 The two gaps left from the asset brief (*"haan dono kar do"*) plus *"yaha pe bhi kuch nahi aa raha"*

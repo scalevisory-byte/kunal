@@ -583,7 +583,7 @@ export const HELP = [
     lines: [
       'Only **casual (CL)** and **sick (SL)** leave are given, and **both are unpaid**: each day costs a day’s salary, like unpaid leave. Privilege leave is no longer offered.',
       '**Casual, sick and unpaid leave (UL) and absences (A, and AD — absent without approval) all count towards 20 days in a calendar year** (the limit is on Leave → Balances). **An absence without approval (AD) counts as two days**, as the salary docks two. To see it **month by month**, use **Show** on Leave → Balances: the whole year (the default), every month side by side, or one month. Once it is used, an application is refused — by the employee’s own page, the punch link and the approval alike.',
-      'An absence without approval is **one day** towards the limit, even though the salary docks two. A half day is shown on the register but not counted.',
+      'A half day is shown on the register but not counted. **Reports → Monthly leave register** shows one month in the same columns (CL, SL, UL, Absent, No approval, Counted, Half day), so a person reads the same on both, plus the pay the sheet already docked for those days.',
       'What has been taken is counted from the marks on the grid, so it cannot drift from the sheet.',
       'The rule is held per month (Settings → “Casual and sick leave are unpaid”). It started with November 2026; earlier months keep paying CL as they did.',
     ],
