@@ -42,6 +42,14 @@ export const SUMMARY_CODES = ['CL', 'SL', 'PL', 'UL'];
  * them apart.
  */
 export function leaveByDepartment(rows = [], period = null) {
+  /*
+   * v2.57.4 - "department wise leave report me bhi same karo". On a month
+   * under the twenty-a-year rule the department report reads like the Leave
+   * tab: CL / SL / UL / Absent / No approval / Counted / Half day, added up
+   * per department off the same `leaveLine` the monthly register prints, so
+   * a department's figures are exactly the sum of its people's there.
+   */
+  const rule = Boolean(period?.leave_unpaid);
   const byName = new Map();
   for (const row of rows) {
     const name = String(row.department || '').trim() || NO_DEPARTMENT;
@@ -56,6 +64,11 @@ export function leaveByDepartment(rows = [], period = null) {
         total_days: 0,
         paid_amount: 0,
         unpaid_amount: 0,
+        // The Leave tab's own counts (v2.57.4) - days MARKED, as that tab shows them.
+        marks: { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 },
+        counted: 0,
+        away: 0,
+        pay_lost: 0,
       });
     }
     const d = byName.get(name);
@@ -76,6 +89,10 @@ export function leaveByDepartment(rows = [], period = null) {
     d.paid_amount += line.paid_amount;
     d.unpaid_amount += line.unpaid_amount;
     if (line.paid_days + line.unpaid_days > 0) d.took += 1;
+    for (const code of Object.keys(d.marks)) d.marks[code] += line.marks[code];
+    d.counted += line.counted || 0;
+    d.pay_lost += line.pay_lost;
+    if ((line.counted || 0) > 0 || line.marks.HF > 0) d.away += 1;
   }
 
   const lines = [...byName.values()]
@@ -90,8 +107,18 @@ export function leaveByDepartment(rows = [], period = null) {
       /* Days per head, so a big department taking a lot does not read as a
          problem next to a small one taking more each. */
       per_head: d.people ? Math.round((d.total_days / d.people) * 100) / 100 : 0,
+      counted_per_head: d.people ? Math.round((d.counted / d.people) * 100) / 100 : 0,
+      pay_lost: Math.round(d.pay_lost),
+      counted: round1(d.counted),
+      // Flat, so a CSV can name them: `UL` above is unpaid DAYS (CL/SL count
+      // there on a rule month), these are the days MARKED with each code.
+      ...Object.fromEntries(Object.entries(d.marks).map(([code, v]) => [`marked_${code}`, round1(v)])),
     }))
-    .sort((a, b) => b.total_days - a.total_days || a.department.localeCompare(b.department));
+    .sort((a, b) =>
+      rule
+        ? b.counted - a.counted || a.department.localeCompare(b.department)
+        : b.total_days - a.total_days || a.department.localeCompare(b.department)
+    );
 
   const totals = lines.reduce(
     (t, d) => {
@@ -103,19 +130,44 @@ export function leaveByDepartment(rows = [], period = null) {
       t.total_days = round1(t.total_days + d.total_days);
       t.paid_amount += d.paid_amount;
       t.unpaid_amount += d.unpaid_amount;
+      for (const code of Object.keys(t.marks)) t.marks[code] = round1(t.marks[code] + d.marks[code]);
+      t.counted = round1(t.counted + d.counted);
+      t.away += d.away;
+      t.pay_lost += d.pay_lost;
       return t;
     },
     {
       people: 0, took: 0, CL: 0, SL: 0, PL: 0, UL: 0,
       paid_days: 0, unpaid_days: 0, total_days: 0, paid_amount: 0, unpaid_amount: 0,
+      marks: { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 },
+      counted: 0, away: 0, pay_lost: 0,
     }
   );
+  totals.counted_per_head = totals.people
+    ? Math.round((totals.counted / totals.people) * 100) / 100
+    : 0;
   totals.per_head = totals.people
     ? Math.round((totals.total_days / totals.people) * 100) / 100
     : 0;
 
-  return { lines, totals };
+  return { rule, lines, totals };
 }
+
+/** The same report on a twenty-a-year month: the Leave tab's columns. */
+export const RULE_DEPARTMENT_COLUMNS = [
+  ['Department', 'department'],
+  ['People', 'people'],
+  ['Away', 'away'],
+  ['CL', 'marked_CL'],
+  ['SL', 'marked_SL'],
+  ['UL', 'marked_UL'],
+  ['Absent', 'marked_A'],
+  ['No approval (AD counts 2)', 'marked_AD'],
+  ['Counted', 'counted'],
+  ['Half day (not counted)', 'marked_HF'],
+  ['Counted per head', 'counted_per_head'],
+  ['Pay lost', 'pay_lost'],
+];
 
 export const DEPARTMENT_COLUMNS = [
   ['Department', 'department'],

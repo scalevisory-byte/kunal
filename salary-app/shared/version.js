@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.3';
+export const VERSION = '2.57.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.4',
+    date: '29 Nov 2026',
+    title: 'Leave by department reads like the Leave tab',
+    items: [
+      '**Reports → Department-wise leave summary** now has the Leave tab’s columns on a month under the 20-a-year rule: People, Away, CL, SL, UL, Absent, No approval, Counted, Half day, Per head and Pay lost. Each department is exactly the sum of its people on the monthly leave register.',
+      'The department with the most days counted comes first. Print and CSV give the same table.',
+    ],
+  },
   {
     version: '2.57.3',
     date: '29 Nov 2026',

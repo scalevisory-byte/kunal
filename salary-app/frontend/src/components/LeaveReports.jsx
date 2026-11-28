@@ -4,7 +4,7 @@ import { days, rupees } from '../format.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
 import LeaveYearly from './LeaveYearly.jsx';
-import { DEPARTMENT_COLUMNS, STATUS_COLUMNS } from '../../../shared/leaveReports.js';
+import { DEPARTMENT_COLUMNS, RULE_DEPARTMENT_COLUMNS, STATUS_COLUMNS } from '../../../shared/leaveReports.js';
 
 /**
  * The two leave reports the catalogue listed and nobody could open.
@@ -35,6 +35,7 @@ export function LeaveByDepartment({ period, companyId }) {
   if (!data) return <p className="muted small">Loading…</p>;
 
   const t = data.totals;
+  if (data.rule) return <RuleDepartments period={period} data={data} />;
   const print = () =>
     printReport({
       title: 'Leave by department',
@@ -148,6 +149,142 @@ export function LeaveByDepartment({ period, companyId }) {
       <p className="muted small">
         Paid leave is already inside the month&rsquo;s salary and unpaid leave is already
         deducted from it. Nothing here re-prices a day.
+      </p>
+    </div>
+  );
+}
+
+/*
+ * A MONTH ON THE TWENTY-A-YEAR RULE (v2.57.4): the Leave tab's columns, added
+ * up per department - "department wise leave report me bhi same karo". Every
+ * figure is the sum of that department's people on the monthly leave register.
+ */
+function RuleDepartments({ period, data }) {
+  const t = data.totals;
+  const dash = (n) => (n ? days(n) : '-');
+  const print = () =>
+    printReport({
+      title: 'Leave by department',
+      subtitle: `${period.label} · counted as on the Leave tab`,
+      meta: [`${t.people} people · ${t.away} away · ${days(t.counted)} counted towards the yearly limit`],
+      columns: [
+        col('Department', (r) => r.department),
+        num('People', (r) => r.people, '6%'),
+        num('Away', (r) => r.away, '6%'),
+        num('CL', (r) => dash(r.marked_CL), '6%'),
+        num('SL', (r) => dash(r.marked_SL), '6%'),
+        num('UL', (r) => dash(r.marked_UL), '6%'),
+        num('Absent', (r) => dash(r.marked_A), '7%'),
+        num('No approval', (r) => dash(r.marked_AD), '8%'),
+        num('Counted', (r) => days(r.counted), '7%'),
+        num('Half day', (r) => dash(r.marked_HF), '7%'),
+        num('Per head', (r) => r.counted_per_head, '7%'),
+        num('Pay lost', (r) => rupees(r.pay_lost), '10%'),
+      ],
+      rows: data.lines,
+      totals: {
+        label: 'All departments',
+        People: t.people,
+        Away: t.away,
+        CL: dash(t.marks.CL),
+        SL: dash(t.marks.SL),
+        UL: dash(t.marks.UL),
+        Absent: dash(t.marks.A),
+        'No approval': dash(t.marks.AD),
+        Counted: days(t.counted),
+        'Half day': dash(t.marks.HF),
+        'Per head': t.counted_per_head,
+        'Pay lost': rupees(t.pay_lost),
+      },
+      landscape: true,
+      empty: 'Nobody was away this month.',
+      footer:
+        'Counted towards the yearly limit: CL + SL + UL + absent + no approval x 2. A half day is shown, not counted. Pay lost is what the salary sheet already docked.',
+    });
+
+  return (
+    <div className="card">
+      <div className="late-head">
+        <div>
+          <h2>Leave by department — {period.label}</h2>
+          <p className="muted small">
+            The same columns as the <strong>Leave</strong> tab, added up per department. <strong>Counted</strong> is what
+            the month adds towards the yearly limit (an absence without approval counts two, a half day none);{' '}
+            <strong>Away</strong> is how many people were off at all. Everybody is in the headcount.
+          </p>
+        </div>
+        <span className="grow" />
+        <button onClick={print}>Print</button>
+        <button
+          className="ghost"
+          onClick={() => saveCsv(`Leave-by-department-${period.label}.csv`, RULE_DEPARTMENT_COLUMNS, data.lines)}
+        >
+          CSV
+        </button>
+      </div>
+
+      <div className="table-wrap">
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th>Department</th>
+              <th className="num">People</th>
+              <th className="num">Away</th>
+              <th className="num" title="Casual leave">CL</th>
+              <th className="num" title="Sick leave">SL</th>
+              <th className="num" title="Unpaid leave">UL</th>
+              <th className="num">Absent</th>
+              <th className="num" title="Absent without approval - each day counts as two towards the limit">No approval</th>
+              <th className="num" title="CL + SL + UL + absent + no approval x 2">Counted</th>
+              <th className="num" title="Shown, not counted towards the limit">Half day</th>
+              <th className="num" title="Counted, divided by everybody in the department">Per head</th>
+              <th className="num" title="What the salary sheet already docked for these days">Pay lost ₹</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.lines.map((r) => (
+              <tr key={r.department}>
+                <td>{r.department}</td>
+                <td className="num">{r.people}</td>
+                <td className="num">{r.away || '-'}</td>
+                <td className="num">{dash(r.marked_CL)}</td>
+                <td className="num">{dash(r.marked_SL)}</td>
+                <td className="num">{dash(r.marked_UL)}</td>
+                <td className="num deduct">{dash(r.marked_A)}</td>
+                <td className="num deduct">{dash(r.marked_AD)}</td>
+                <td className="num strong">{days(r.counted)}</td>
+                <td className="num">{dash(r.marked_HF)}</td>
+                <td className="num">{r.counted_per_head || '-'}</td>
+                <td className="num deduct">{r.pay_lost ? rupees(r.pay_lost) : '-'}</td>
+              </tr>
+            ))}
+            {!data.lines.length && (
+              <tr><td colSpan={12} className="empty">Nobody was away this month.</td></tr>
+            )}
+          </tbody>
+          {data.lines.length > 1 && (
+            <tfoot>
+              <tr>
+                <th>All departments</th>
+                <th className="num">{t.people}</th>
+                <th className="num">{t.away}</th>
+                <th className="num">{dash(t.marks.CL)}</th>
+                <th className="num">{dash(t.marks.SL)}</th>
+                <th className="num">{dash(t.marks.UL)}</th>
+                <th className="num">{dash(t.marks.A)}</th>
+                <th className="num">{dash(t.marks.AD)}</th>
+                <th className="num">{days(t.counted)}</th>
+                <th className="num">{dash(t.marks.HF)}</th>
+                <th className="num">{t.counted_per_head}</th>
+                <th className="num">{rupees(t.pay_lost)}</th>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      <p className="muted small">
+        Nothing here changes anybody&rsquo;s pay — every day was already docked on the salary sheet. One person&rsquo;s
+        figures are on <strong>Reports → Monthly leave register</strong>; the year&rsquo;s balance is on the Leave tab.
       </p>
     </div>
   );

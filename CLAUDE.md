@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leave by department reads like the Leave tab (v2.57.4)
+
+Dinesh: *"department wise leave report me bhi same karo"*. `leaveByDepartment` now carries, per
+department, the Leave tab's counts off the same `leaveLine` (`marked_CL/SL/UL/A/AD/HF` flat so
+`saveCsv` can name them — `UL` there is unpaid DAYS, which includes CL/SL on a rule month),
+`counted`, `away`, `counted_per_head`, `pay_lost`, and returns `rule`. On a rule month
+`LeaveByDepartment` renders `RuleDepartments` (`RULE_DEPARTMENT_COLUMNS` for the CSV); an older
+month keeps its paid/unpaid layout. A test pins that a department equals the sum of its people on
+the monthly register.
+
 ### The leave balance report's file matches its screen (v2.57.3)
 
 Dinesh: *"employee leave balance report me bhi same karo"*. Its SCREEN already rendered the Leave

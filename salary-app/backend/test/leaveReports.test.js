@@ -136,3 +136,46 @@ test('a missing date is not a wait of zero days', () => {
   assert.equal(bucketOf(0), 'today');
   assert.equal(bucketOf(8), 'over-7');
 });
+
+/*
+ * v2.57.4 - "department wise leave report me bhi same karo". On a rule month
+ * each department's figures are the SUM of its people's lines on the monthly
+ * leave register, counted the way the Leave tab counts them.
+ */
+test('on a rule month a department adds up its people exactly as the leave register lists them', async () => {
+  const { calculateRow } = await import('../../shared/calc.js');
+  const { leaveRegister } = await import('../../shared/leaveRegister.js');
+  const period = { year: 2026, month: 11, hours_per_day: 9, pt_threshold: 12000, pt_amount: 200, leave_unpaid: 1 };
+  const make = (id, department, attendance) => {
+    const row = { employee_id: id, employee_name: `P${id}`, salary: 26000, pf: 0, esi: 0, department, attendance };
+    return { ...row, ...calculateRow(row, period, attendance) };
+  };
+  const rows = [
+    make(1, 'Operation', { 2: { code: 'A' }, 3: { code: 'AD' }, 4: { code: 'HF' } }),
+    make(2, 'Operation', { 5: { code: 'CL' }, 6: { code: 'UL' } }),
+    make(3, 'Operation', {}),
+    make(4, 'HR', { 7: { code: 'SL' } }),
+  ];
+  const { rule, lines, totals } = leaveByDepartment(rows, period);
+  assert.equal(rule, true);
+  const op = lines.find((l) => l.department === 'Operation');
+  assert.equal(op.people, 3, 'everybody is in the headcount');
+  assert.equal(op.away, 2);
+  assert.equal(op.marked_A, 1);
+  assert.equal(op.marked_AD, 1);
+  assert.equal(op.marked_HF, 1);
+  assert.equal(op.marked_CL, 1);
+  assert.equal(op.marked_UL, 1);
+  // A 1 + AD 2 + CL 1 + UL 1; a half day is not counted.
+  assert.equal(op.counted, 5);
+  const reg = leaveRegister(rows.filter((r) => r.department === 'Operation'), period);
+  assert.equal(op.counted, reg.totals.counted, 'the department is the sum of its people on the register');
+  assert.equal(op.pay_lost, reg.totals.pay_lost);
+  assert.equal(totals.counted, 6);
+  assert.equal(lines[0].department, 'Operation', 'the department with most counted comes first');
+});
+
+test('a month not on the rule keeps the old department layout', () => {
+  const { rule } = leaveByDepartment([{ department: 'X', per_day: 100, attendance: { 2: 'CL' } }], { year: 2026, month: 10 });
+  assert.equal(rule, false);
+});
