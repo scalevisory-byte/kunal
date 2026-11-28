@@ -2251,6 +2251,18 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The leave calendar counts the way the Leave tab does (v2.57.5)
+
+Dinesh: *"leave calendar report me bhi same karo"*. `shared/leaveCalendar.js` showed only
+CL/SL/PL/UL/WH, so an absence was a blank square while the Leave tab counted it. `LEAVE_MARKS`
+now carries A/AD/HF too, each entry has `counts` (`COUNTS_TOWARDS_LIMIT` × `LIMIT_WEIGHT`, only
+when `period.leave_unpaid`), and the summary adds `counted` (null off the rule), `absent_days`,
+`half_days`; `period.rule` tells the screen. Squares read "N away". A test pins that the month's
+`counted` equals `usedOf` of the same marks.
+The calendar existed only on the Leave tab — there was no report of that name. **Reports → Leave
+calendar** (`panel:leave-calendar`, declared in the catalogue test's `beyondSpec`) renders the same
+`LeaveCalendar`.
+
 ### Leave by department and leave applications read like the Leave tab (v2.57.4)
 
 Dinesh: *"department wise leave report me bhi same karo"*. `leaveByDepartment` now carries, per

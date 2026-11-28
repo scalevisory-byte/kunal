@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.4';
+export const VERSION = '2.57.5';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.5',
+    date: '29 Nov 2026',
+    title: 'The leave calendar counts the way the Leave tab does',
+    items: [
+      '**Leave → Calendar (and the Leave calendar report)** now shows **absences, absences without approval and half days** too — before, a day somebody was simply absent was a blank square, while the Leave tab counted it.',
+      '**Reports → Leave → Leave calendar** is new: the same calendar, opened from Reports with the company filter, because it existed only on the Leave tab.',
+      'Each square reads **N away**; click a day and every person says how the Leave tab counts that day (counts 1, counts 2, or not counted). The top line adds **Counted towards the limit**, **Absent** and **Half days** for the month.',
+    ],
+  },
   {
     version: '2.57.4',
     date: '29 Nov 2026',

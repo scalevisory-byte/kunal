@@ -92,7 +92,9 @@ test('every category in the specification carries exactly what it asked for', ()
     ],
     /* "Apply only leave bonus formula and make leave bonus register" - the
        contract's yearly bonus, a person a line, month by month. */
-    leave: ['leave-ledger', 'leave-year-end', 'leave-bonus-register'],
+    /* v2.57.5, "leave calendar report me bhi same karo": it lived only on the
+       Leave tab, so the report he asked about did not exist here. */
+    leave: ['leave-ledger', 'leave-year-end', 'leave-bonus-register', 'leave-calendar'],
     /* Asked for by name: "staff wise email & mobile number ka list bhi
        chiaye with deopartmmet role". The employee export carries forty
        columns including salaries, so this is deliberately its own report

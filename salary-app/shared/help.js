@@ -801,6 +801,7 @@ export const HELP = [
     tab: 'leave',
     keywords: ['calendar', 'who is off', 'month', 'kaun chutti pe', 'planner', 'off days'],
     lines: [
+      'It shows everybody **away** — leave, absent, absent without approval, half day and work from home — and on a 20-a-year month says how each day counts towards the limit, the same way as Leave → Balances.',
       'Leave → **Calendar** shows the month as a calendar: who is off on each day, how many, and the holidays.',
       'Click a day to see the names and what kind of leave each one is on.',
       'The busiest day is named at the top — the one to look at before granting another.',

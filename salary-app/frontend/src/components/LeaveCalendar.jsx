@@ -47,8 +47,11 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
   return (
     <div className="stack">
       <div className="stat-row">
-        <Fig label="Days of leave" value={s.leave_days} />
-        <Fig label="People who took it" value={s.people} />
+        <Fig label="Days away" value={s.leave_days} />
+        {data.period.rule ? <Fig label="Counted towards the limit" value={s.counted} /> : null}
+        <Fig label="Absent (incl. no approval)" value={s.absent_days} />
+        <Fig label="Half days" value={s.half_days} />
+        <Fig label="People" value={s.people} />
         <Fig label="Waiting on a decision" value={s.pending_days} warn={s.pending_days > 0} />
         <Fig label="Holidays" value={s.holidays} />
         <Fig
@@ -80,7 +83,7 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
               <span className="lc-date">{day.day}</span>
               {day.holiday ? <span className="lc-holiday">{day.holiday}</span> : null}
               {day.on_leave.length ? (
-                <span className="lc-count approved">{day.on_leave.length} on leave</span>
+                <span className="lc-count approved">{day.on_leave.length} away</span>
               ) : null}
               {day.pending.length ? (
                 <span className="lc-count pending">{day.pending.length} waiting</span>
@@ -91,7 +94,7 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
       </div>
 
       <div className="lc-key">
-        <span><i className="approved" /> On leave — marked and paid as such</span>
+        <span><i className="approved" /> Away — leave, absent, half day or at home, as marked on the grid</span>
         <span><i className="pending" /> Waiting on a decision — <strong>not</strong> a day off yet</span>
         <span><i className="holiday" /> Holiday</span>
       </div>
@@ -107,7 +110,7 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
             return (
               <>
                 {day.holiday ? <p><strong>{day.holiday}</strong></p> : null}
-                <h4>On leave</h4>
+                <h4>Away</h4>
                 {day.on_leave.length ? (
                   <ul className="plain-list">
                     {day.on_leave.map((p) => (
@@ -116,6 +119,12 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
                           {p.name}
                         </button>
                         <span className="muted"> · {ATTENDANCE_CODES[p.code]?.label || p.code}</span>
+                        {data.period.rule ? (
+                          <span className="muted">
+                            {' '}
+                            · {p.counts === 2 ? 'counts 2 towards the limit' : p.counts ? 'counts 1' : 'not counted'}
+                          </span>
+                        ) : null}
                         {p.department ? <span className="muted"> · {p.department}</span> : null}
                       </li>
                     ))}
@@ -160,7 +169,12 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
           })()}
         </div>
       ) : (
-        <p className="muted small">Click a day to see who is off.</p>
+        <p className="muted small">
+          Click a day to see who is off.
+          {data.period.rule
+            ? ' Counted the same way as the Leave tab: casual, sick and unpaid leave and absences count towards the yearly limit, an absence without approval counts two, a half day and working from home are shown but not counted.'
+            : ''}
+        </p>
       )}
     </div>
   );

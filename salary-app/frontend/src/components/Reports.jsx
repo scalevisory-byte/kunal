@@ -1,6 +1,7 @@
 import SlipReport from './SlipReport.jsx';
 import Leaving from './people/Leaving.jsx';
 import LeaveLedger from './LeaveLedger.jsx';
+import LeaveCalendar from './LeaveCalendar.jsx';
 import LeaveYearEnd from './LeaveYearEnd.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -320,6 +321,9 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
       ),
     'leave-year-end': () => (
       <LeaveYearEnd year={period?.year} companyId={filters.company_id || null} onDone={() => onReload?.()} onError={(m) => setError(typeof m === 'string' ? m : m?.message)} />
+    ),
+    'leave-calendar': () => (
+      <LeaveCalendar period={period} companyId={filters.company_id || null} onGo={onGo} onError={(m) => setError(m)} />
     ),
     'leave-bonus-register': () => <LeaveBonusRegisterReport period={period} companyId={filters.company_id || null} />,
     'payroll-by-company': () => <Totals period={period} payroll={shown} grab={grab} />,

@@ -153,3 +153,28 @@ test('a ledger somebody has already started is not given a second entitlement', 
   );
   assert.equal(entries.filter((e) => e.kind === 'annual').length, 0);
 });
+
+/*
+ * v2.57.4 - "leave calendar report me bhi same karo". Absences and half days
+ * are on the calendar now, and on a rule month every day is counted the way
+ * the Leave tab counts it.
+ */
+test('the leave calendar shows absences and counts the month as the Leave tab does', async () => {
+  const { usedOf } = await import('../../shared/leavePolicy.js');
+  const attendance = { 2: { code: 'A' }, 3: { code: 'AD' }, 4: { code: 'HF' }, 5: { code: 'CL' }, 6: { code: 'WH' } };
+  const cal = leaveCalendar({
+    rows: [{ employee_id: 1, employee_name: 'Amit', attendance }],
+    period: { year: 2026, month: 11, label: 'November 2026', leave_unpaid: 1 },
+  });
+  assert.equal(cal.days[1].on_leave[0].code, 'A', 'an absence is on the calendar');
+  assert.equal(cal.days[2].on_leave[0].counts, 2, 'no approval counts two');
+  assert.equal(cal.days[3].on_leave[0].counts, 0, 'a half day is shown, not counted');
+  assert.equal(cal.days[5].on_leave[0].counts, 0, 'working from home is not counted');
+  assert.equal(cal.summary.counted, usedOf({ A: 1, AD: 1, CL: 1 }), 'the same figure the Leave tab gives');
+  assert.equal(cal.summary.counted, 4);
+  assert.equal(cal.summary.absent_days, 2);
+  assert.equal(cal.summary.half_days, 1);
+  // A month before the rule counts nothing towards a limit.
+  const old = leaveCalendar({ rows: [{ employee_id: 1, employee_name: 'Amit', attendance }], period: { year: 2026, month: 10 } });
+  assert.equal(old.summary.counted, null);
+});

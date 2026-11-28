@@ -20,8 +20,16 @@
  */
 
 import { isWeeklyOff, policyFor } from './weeklyOff.js';
+import { COUNTS_TOWARDS_LIMIT, LIMIT_WEIGHT } from './leavePolicy.js';
 
-const LEAVE_MARKS = new Set(['CL', 'SL', 'PL', 'UL', 'WH']);
+/*
+ * v2.57.4 - "leave calendar report me bhi same karo". The calendar showed
+ * only CL/SL/PL/UL/WH, while the Leave tab counts absences too - so a day
+ * somebody was simply absent was a blank square here and a day used on the
+ * Leave tab. Absences (A), absences without approval (AD) and half days (HF)
+ * are on it now, and every entry says how the Leave tab counts it.
+ */
+const LEAVE_MARKS = new Set(['CL', 'SL', 'PL', 'UL', 'WH', 'A', 'AD', 'HF']);
 
 const daysIn = (year, month) => new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,6 +44,7 @@ export function leaveCalendar({ rows = [], period = {}, requests = [], holidays 
   const year = Number(period.year);
   const month = Number(period.month);
   const total = year && month ? daysIn(year, month) : 0;
+  const rule = Boolean(period.leave_unpaid);
 
   const holidayOn = new Map();
   for (const h of holidays) if (h?.day) holidayOn.set(Number(h.day), h.name || 'Holiday');
@@ -74,6 +83,10 @@ export function leaveCalendar({ rows = [], period = {}, requests = [], holidays 
           name: row.employee_name,
           code: mark,
           department: row.department || '',
+          /* What this day adds towards the yearly limit, exactly as the Leave
+             tab counts it: only on a month under the rule, AD counting two,
+             a half day and working from home not at all. */
+          counts: rule && COUNTS_TOWARDS_LIMIT.includes(mark) ? LIMIT_WEIGHT[mark] || 1 : 0,
         });
       }
       if (isWeeklyOff(year, month, day, policyFor(row, { weekly_off: row.company_weekly_off }))) {
@@ -94,7 +107,7 @@ export function leaveCalendar({ rows = [], period = {}, requests = [], holidays 
   }
 
   return {
-    period: { year, month, label: period.label || '', days: total },
+    period: { year, month, label: period.label || '', days: total, rule },
     days,
     summary: {
       /* Days of leave taken, not people - one person off for five days is
@@ -102,6 +115,11 @@ export function leaveCalendar({ rows = [], period = {}, requests = [], holidays 
       leave_days: days.reduce((t, d) => t + d.on_leave.length, 0),
       people: new Set(days.flatMap((d) => d.on_leave.map((p) => p.employee_id))).size,
       pending_days: days.reduce((t, d) => t + d.pending.length, 0),
+      /* The Leave tab's figure for the month: what these days add towards
+         the yearly limit. Null off the rule - nothing counts there. */
+      counted: rule ? days.reduce((t, d) => t + d.on_leave.reduce((n, p) => n + p.counts, 0), 0) : null,
+      absent_days: days.reduce((t, d) => t + d.on_leave.filter((p) => p.code === 'A' || p.code === 'AD').length, 0),
+      half_days: days.reduce((t, d) => t + d.on_leave.filter((p) => p.code === 'HF').length, 0),
       holidays: days.filter((d) => d.holiday).length,
       /* The busiest day, which is the question a calendar is opened for. */
       busiest: days.reduce((best, d) => (d.on_leave.length > (best?.on_leave.length || 0) ? d : best), null),
