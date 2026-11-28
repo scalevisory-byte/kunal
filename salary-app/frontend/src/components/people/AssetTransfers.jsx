@@ -41,11 +41,16 @@ const slipPrint = (t) =>
     }`,
   });
 
-export default function AssetTransfers({ assets = [], branches = [], onError, onDone }) {
+export default function AssetTransfers({ assets = [], branches = [], onError, onDone, preset = null }) {
+  /*
+   * `preset` - the ticked rows from the register's Bulk transfer (v2.56.0):
+   * the form opens with them already on the slip, and the list of past slips
+   * is left out, because this is a dialog for one move.
+   */
   const [list, setList] = useState(null);
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState(Boolean(preset));
   const [draft, setDraft] = useState({ to_branch_id: '', to_location: '', transfer_on: todayIso(), reason: '', sent_by: '', carried_by: '' });
-  const [picked, setPicked] = useState([]);
+  const [picked, setPicked] = useState(() => (preset ? preset.filter((a) => !a.written_off_on && a.state !== 'disposed') : []));
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -59,7 +64,7 @@ export default function AssetTransfers({ assets = [], branches = [], onError, on
         onError?.(err);
       });
   useEffect(() => {
-    if (!STANDALONE) load();
+    if (!STANDALONE && !preset) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -103,7 +108,7 @@ export default function AssetTransfers({ assets = [], branches = [], onError, on
       const slip = await api.post('/people/assets/transfers', { ...draft, to_branch_id: Number(draft.to_branch_id) || null, asset_ids: picked.map((a) => a.id) });
       setMaking(false);
       setPicked([]);
-      await load();
+      if (!preset) await load();
       onDone?.();
       if (window.confirm(`${slip.number} saved — ${slip.count} moved. Print the slip to send with them?`)) slipPrint(slip);
     } catch (err) {
@@ -139,8 +144,9 @@ export default function AssetTransfers({ assets = [], branches = [], onError, on
   const inTransit = (list || []).filter((t) => t.status === 'in_transit').length;
 
   return (
-    <div className="card">
-      <div className="late-head">
+    <div className={preset ? 'tr-preset' : 'card'}>
+      {preset && !making ? <p className="bulk-done">Sent. The slip is under Assets → Assignments → Branch transfers.</p> : null}
+      <div className="late-head" hidden={Boolean(preset)}>
         <div>
           <h3>Branch transfers</h3>
           <p className="muted small">
@@ -226,7 +232,7 @@ export default function AssetTransfers({ assets = [], branches = [], onError, on
         </div>
       )}
 
-      {list === null ? (
+      {preset ? null : list === null ? (
         <p className="muted small">Reading…</p>
       ) : !list.length ? (
         <p className="muted small">No transfers yet.</p>

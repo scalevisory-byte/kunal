@@ -73,8 +73,16 @@ test('records that pull two ways are named, and the list changes nothing', () =>
 test('the register chips are statuses, the same ones the dashboard cards hand over', () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const assets = fs.readFileSync(path.join(here, '../../frontend/src/components/people/Assets.jsx'), 'utf8');
-  assert.equal((assets.match(/filter === 'out' && assetStatus\(a\) !== 'assigned'/g) || []).length, 3);
-  assert.equal((assets.match(/filter === 'office' && assetStatus\(a\) !== 'available'/g) || []).length, 3);
+  /*
+   * v2.56.0, rewritten to state the rule: the chip test is ONE function now
+   * (it was written out three times, and the copies drifted). Out with staff
+   * is status Assigned, In the office is status Available, On the register is
+   * onRegister, and every other chip is its own status.
+   */
+  assert.match(assets, /if \(f === 'all'\) return onRegister\(a\);/);
+  assert.match(assets, /if \(f === 'out'\) return s === 'assigned';/);
+  assert.match(assets, /if \(f === 'office'\) return s === 'available';/);
+  assert.match(assets, /if \(f === 'gone'\) return !onRegister\(a\);/);
+  assert.equal((assets.match(/const statusPasses = /g) || []).length, 1);
   assert.ok(!/filter === 'out' && !isOut\(a\)/.test(assets), 'the old "anybody holding it" chip is gone');
-  assert.equal((assets.match(/filter !== 'gone' && !onRegister\(a\)/g) || []).length, 3);
 });

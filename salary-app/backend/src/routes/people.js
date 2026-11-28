@@ -1,6 +1,8 @@
 import { cancelTransfer, createTransfer, getTransfer, listTransfers, receiveTransfer, transfersForAsset } from '../assetTransfers.js';
 import { deleteSavedReport, getSavedReport, listSavedReports, saveReport, updateSavedReport } from '../assetSavedReports.js';
 import { runSavedReport } from '../../../shared/savedAssetReport.js';
+import { bulkIssue, bulkUpdate, bulkVerify, listImports, logImport } from '../assetBulk.js';
+import { ASSET_TEMPLATE_HEADINGS, ASSET_TEMPLATE_NOTES } from '../../../shared/assetImport.js';
 import { abilitiesOf, getUser, listUsers } from '../users.js';
 import { eraseAssetRegister, erasePreview } from '../assetErase.js';
 import path from 'node:path';
@@ -174,6 +176,7 @@ import {
   updateAnnouncement,
   deleteAnnouncement,
   listMasters,
+  masterUsage,
   createMaster,
   updateMaster,
   deleteMaster,
@@ -1012,6 +1015,73 @@ peopleRouter.get('/assets/:id/history', (req, res) => {
 });
 
 /*
+ * BULK ACTIONS (v2.56.0) - declared before /assets/:id so "bulk" is never an id.
+ *
+ * Every one takes the TICKED ids and a `dry_run`, which answers what it would
+ * do and writes nothing - the screen shows that as its confirmation, and only
+ * then sends the real press.
+ *
+ * Who may: an update OVERWRITES what is on many records at once, so it needs
+ * the right to take things away (HR, Accounts, Manager, Admin - not an
+ * Operator, whose role is "can fill things in, cannot take anything away").
+ * Assign and verify ADD a record each, exactly as their one-at-a-time
+ * versions do, so they need what those need: the right to write.
+ */
+const dryRun = (req) => req.body?.dry_run === true || req.body?.dry_run === 'true';
+peopleRouter.post('/assets/bulk/update', (req, res) => {
+  if (!dryRun(req) && !req.actor?.abilities?.includes('destroy')) {
+    return res.status(403).json({ error: 'a bulk update overwrites many records at once - it needs an HR, Accounts, Manager or Admin login' });
+  }
+  try {
+    res.json(bulkUpdate(req.body?.ids, req.body?.patch, { by: who(req), dryRun: dryRun(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.post('/assets/bulk/issue', (req, res) => {
+  try {
+    res.json(bulkIssue(req.body?.ids, { ...req.body, by: who(req), dryRun: dryRun(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+peopleRouter.post('/assets/bulk/verify', (req, res) => {
+  try {
+    res.json(bulkVerify(req.body?.ids, { ...req.body, by: who(req), dryRun: dryRun(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+/* Every real import, newest first: who, which file, what came in, what failed. */
+peopleRouter.get('/assets/imports', (_req, res) => res.json({ imports: listImports() }));
+
+/* A blank sheet the importer reads back as it is. */
+peopleRouter.get('/assets/import/template.xlsx', async (_req, res, next) => {
+  try {
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet('Assets');
+    sheet.addRow(ASSET_TEMPLATE_HEADINGS);
+    sheet.getRow(1).font = { bold: true };
+    sheet.columns.forEach((c) => {
+      c.width = 18;
+    });
+    // Serial numbers as text, so Excel cannot round an IMEI into 8.6E+14.
+    sheet.getColumn(ASSET_TEMPLATE_HEADINGS.indexOf('Serial no') + 1).numFmt = '@';
+    const how = wb.addWorksheet('How to fill');
+    how.addRow(['Column', 'What goes in it']);
+    how.getRow(1).font = { bold: true };
+    for (const line of ASSET_TEMPLATE_NOTES) how.addRow(line);
+    how.getColumn(1).width = 28;
+    how.getColumn(2).width = 100;
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment('asset-import-template.xlsx');
+    res.send(Buffer.from(await wb.xlsx.writeBuffer()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/*
  * Fixed or movable for several at once. Declared BEFORE /assets/:id so the
  * word is not read as an id.
  */
@@ -1354,9 +1424,12 @@ peopleRouter.post('/assets/handovers/:id/acknowledge', (req, res) => {
 
 /* ---------------- the lists behind the pickers ---------------- */
 
-peopleRouter.get('/asset-masters', (req, res) =>
-  res.json({ masters: listMasters(req.query.kind || undefined), kinds: MASTER_KINDS })
-);
+peopleRouter.get('/asset-masters', (req, res) => {
+  // Each name with how many assets carry it, so the screen can say what a
+  // rename moves and why a group with history cannot be deleted (v2.56.0).
+  const usage = masterUsage();
+  res.json({ masters: listMasters(req.query.kind || undefined).map((m) => ({ ...m, assets: usage(m) })), kinds: MASTER_KINDS });
+});
 
 peopleRouter.post('/asset-masters', (req, res) => {
   try {
@@ -1368,14 +1441,18 @@ peopleRouter.post('/asset-masters', (req, res) => {
 
 peopleRouter.patch('/asset-masters/:id', (req, res) => {
   try {
-    res.json(updateMaster(Number(req.params.id), req.body || {}));
+    res.json(updateMaster(Number(req.params.id), { ...(req.body || {}), by: who(req) }));
   } catch (err) {
     bad(res, err);
   }
 });
 
 peopleRouter.delete('/asset-masters/:id', (req, res) => {
-  res.json({ deleted: deleteMaster(Number(req.params.id)) });
+  try {
+    res.json({ deleted: deleteMaster(Number(req.params.id)) });
+  } catch (err) {
+    bad(res, err);
+  }
 });
 
 peopleRouter.get('/maintenance', (req, res) => {
@@ -2254,6 +2331,15 @@ peopleRouter.post('/assets/import', assetSheet.single('file'), async (req, res, 
       }
     }
 
+    logImport({
+      by: who(req),
+      filename: req.file.originalname,
+      sheet: ws.name,
+      created: wrote,
+      updated,
+      skipped: (plan.skipped || []).length,
+      failures: failed,
+    });
     res.json({ ...plan, sheet: ws.name, wrote, updated, failed });
   } catch (err) {
     next(err);

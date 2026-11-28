@@ -496,9 +496,20 @@ input:disabled, select:disabled { background: var(--line-soft); color: var(--mut
  * narrow they stacked five lines tall. Measured at 1280px before and after.
  */
 .report-body table.sheet.inout { width: auto; min-width: 100%; }
+/*
+ * v2.56.0, *"out ka column itna width aa raha he"*: the punches were one line
+ * that never wrapped, so a day with fifteen openings of the door stretched the
+ * Out column across the whole screen and every other column was squeezed to
+ * the edges. They wrap now, inside a bounded width, at the dots between them -
+ * three or four short lines at most, and the Out column stays a column.
+ */
 table.sheet.inout .ts-lunch-len.punches {
-  white-space: nowrap;
+  display: block;
+  white-space: normal;
+  max-width: 15rem;
+  margin-left: auto;
   text-align: right;
+  line-height: 1.35;
 }
 
 /*
@@ -7382,3 +7393,100 @@ table.sheet thead th.holiday { background: color-mix(in srgb, var(--warn) 14%, v
 .my-leave-months { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
 .my-leave-months .table-wrap { width: 100%; }
 .my-leave-months td.my-made-of { white-space: normal; }
+
+/* ======================================================================
+ * THE ASSET REGISTER'S FILTERS (v2.56.0) - "navy for the one selected,
+ * white for the rest, light grey borders, compact, in a line".
+ *
+ * Scoped to the register's own strips, so every other sub-tab in the app
+ * keeps the size it was measured at.
+ * ====================================================================== */
+.asset-filters { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.4rem; }
+.asset-filters .sub-tabs, .group-chips { margin: 0; gap: 0.3rem; flex-wrap: wrap; }
+.asset-filters .sub-tabs button,
+.group-chips button:not(.link) {
+  padding: 0.24rem 0.6rem;
+  font-size: 0.8rem;
+  border: 1px solid #d6dbe4;
+  background: #fff;
+  color: var(--text);
+  border-radius: 6px;
+}
+.asset-filters .sub-tabs button.active,
+.group-chips button.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.chip-n {
+  display: inline-block;
+  min-width: 1.3em;
+  margin-left: 0.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #eef1f6;
+  color: #42506a;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+button.active .chip-n { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.chip-off { opacity: 0.6; font-style: italic; }
+.filter-row { gap: 0.35rem; flex-wrap: wrap; align-items: center; margin: 0; }
+.filter-row .search { min-width: 15rem; flex: 1 1 15rem; max-width: 26rem; }
+.filter-row select, .filter-row .search { padding: 0.28rem 0.5rem; font-size: 0.82rem; border: 1px solid #d6dbe4; border-radius: 6px; }
+.filter-count { margin-left: auto; }
+.asset-actions { gap: 0.35rem; }
+.asset-actions > button, .asset-actions .push-right > button { padding: 0.3rem 0.7rem; font-size: 0.84rem; }
+.add-group { display: inline-flex; gap: 0.3rem; align-items: center; }
+.add-group input { padding: 0.22rem 0.45rem; font-size: 0.8rem; width: 12rem; }
+.add-group button.primary { padding: 0.22rem 0.6rem; font-size: 0.8rem; }
+.menu-more-head {
+  padding: 0.45rem 0.6rem 0.15rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* The bulk dialog and the import history. */
+.modal.wd-modal.bulk-modal { width: min(44rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; }
+.bulk-plan { margin: 0.6rem 0; padding: 0.6rem 0.7rem; border: 1px solid #d6dbe4; border-radius: 8px; background: var(--line-soft); }
+.bulk-plan p { margin: 0.2rem 0; }
+.bulk-skip { margin: 0.3rem 0 0; }
+.bulk-skip ul, ul.bulk-skip { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.82rem; }
+.bulk-not { margin-top: 0.4rem; }
+.bulk-done { padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--brand-soft); }
+.tr-preset .form-grid { margin-top: 0.3rem; }
+
+/* Lists → groups: the count, the switch, the subgroups under each. */
+.lines > .master-row { flex-wrap: wrap; align-items: center; }
+.master-count { display: inline-flex; gap: 0.4rem; align-items: center; }
+.master-acts { display: inline-flex; gap: 0.6rem; }
+.master-acts .link:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; }
+.master-off .what { color: var(--muted); }
+.master-subs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; padding: 0.15rem 0 0.2rem 0.8rem; }
+.master-subs .chip { font-size: 0.78rem; padding: 0.12rem 0.5rem; }
+.master-sub-input { padding: 0.18rem 0.45rem; font-size: 0.78rem; width: 11rem; }
+
+/* Finding a ledger (v2.56.0). */
+.ledger-find { gap: 0.5rem; align-items: center; }
+.ledger-find .search { min-width: 18rem; flex: 0 1 26rem; }
+.ledger-others { margin: 0; }
+.ledger-jump { width: 15rem; }
+
+@media (max-width: 640px) {
+  .filter-row .search, .ledger-find .search { min-width: 0; flex-basis: 100%; max-width: none; }
+  .filter-count { margin-left: 0; }
+  .add-group input { width: 9rem; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .asset-filters .sub-tabs button:not(.active),
+  :root:not([data-theme='light']) .group-chips button:not(.link):not(.active) { background: var(--surface); border-color: var(--line); }
+  :root:not([data-theme='light']) .chip-n { background: var(--line); color: var(--text); }
+}
+:root[data-theme='dark'] .asset-filters .sub-tabs button:not(.active),
+:root[data-theme='dark'] .group-chips button:not(.link):not(.active) { background: var(--surface); border-color: var(--line); }
+:root[data-theme='dark'] .chip-n { background: var(--line); color: var(--text); }

@@ -8,7 +8,7 @@ import { ASSET_STATES, allocationProblem, assetStatus, statusLabel } from '../..
 import { isOut, registerTotals, whereItIs } from '../../../../shared/assetReport.js';
 import { onRegister } from '../../../../shared/assetStatus.js';
 import { matchesFilter } from '../../../../shared/assetDashboard.js';
-import { groupLabel, groupOf, groupTally, setOwnGroups } from '../../../../shared/assetGroups.js';
+import { groupActive, groupLabel, groupOf, groupTally, setOwnGroups } from '../../../../shared/assetGroups.js';
 import { NATURES, matchesNature, natureLabel, natureOf, natureTally } from '../../../../shared/assetNature.js';
 import AssetClaims from './AssetClaims.jsx';
 import { assetAlerts, nameSome } from '../../../../shared/assetAlerts.js';
@@ -18,6 +18,8 @@ import AssetImport from './AssetImport.jsx';
 import AssetStatement from './AssetStatement.jsx';
 import { col, num, printReport } from '../../printReport.js';
 import AssetExport from './AssetExport.jsx';
+import AssetBulk from './AssetBulk.jsx';
+import ImportHistory from './ImportHistory.jsx';
 import HandoverSlips from './HandoverSlips.jsx';
 import Maintenance from './Maintenance.jsx';
 import StockTake from './StockTake.jsx';
@@ -30,6 +32,33 @@ import AssetDisposals from './AssetDisposals.jsx';
 import DisposalDialog from './DisposalDialog.jsx';
 import { onStaff } from '../../onStaff.js';
 import { todayIso } from '../../../../shared/today.js';
+
+/*
+ * THE STATUS CHIPS, in the brief's order and words (v2.56.0). Written off and
+ * disposed are two chips now - they had shared one, and the brief lists them
+ * apart. `gone` is still understood (both together), so nothing that opened
+ * the register on it breaks.
+ */
+const STATUS_CHIPS = [
+  ['all', 'On the register'],
+  ['out', 'Out with staff'],
+  ['office', 'In the office'],
+  ['maintenance', 'Being repaired'],
+  ['damaged', 'Damaged'],
+  ['missing', 'Missing'],
+  ['written_off', 'Written off'],
+  ['disposed', 'Disposed'],
+];
+const GONE_FILTERS = new Set(['gone', 'written_off', 'disposed']);
+/** Whether one asset belongs under one status chip. */
+const statusPasses = (a, f) => {
+  if (f === 'all') return onRegister(a);
+  if (f === 'gone') return !onRegister(a);
+  const s = assetStatus(a);
+  if (f === 'out') return s === 'assigned';
+  if (f === 'office') return s === 'available';
+  return s === f;
+};
 
 const KINDS = ['Laptop', 'Desktop', 'Mobile', 'SIM card', 'ID card', 'Access card', 'Vehicle', 'Tools', 'Furniture', 'Other'];
 const today = () => todayIso();
@@ -150,8 +179,20 @@ function SheetCell({ asset, field, type = 'text', align, list, placeholder, onSa
  * so the list and the figure cannot disagree.
  */
 
-export default function Assets({ employees, companies, scanned, onScanned, onError, focus, onFocused }) {
-  const [assets, setAssets] = useState([]);
+export default function Assets({ employees, companies, me, scanned, onScanned, onError, focus, onFocused }) {
+  /*
+   * THE WHOLE REGISTER, written off and disposed included (v2.56.0).
+   *
+   * It used to fetch the written-off ones only while their chip was lit, so
+   * the chips could not carry counts - "Written off" had nothing to count
+   * until it was pressed. Everything is read once now and `assets` below is
+   * exactly what it always was (written-off rows only on a gone view), so
+   * every screen that reads it is unchanged.
+   */
+  const [everything, setAssets] = useState([]);
+  /* What this login may do, for the bulk actions. The single file has no logins. */
+  const can = (ability) => STANDALONE || !me || (me.abilities || []).includes(ability);
+  const [bulk, setBulk] = useState('');
   /* A write-off or a disposal being asked for (v2.48.0): { asset, action }. */
   const [disposing, setDisposing] = useState(null);
   const [notice, setNotice] = useState('');
@@ -178,6 +219,9 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
   }, [from]);
   const [allBranches, setAllBranches] = useState([]);
   const [filter, setFilter] = useState('all');
+  /* Written off and disposed are off the register; each has its own chip now. */
+  const goneView = GONE_FILTERS.has(filter);
+  const assets = useMemo(() => (goneView ? everything : everything.filter((a) => !a.written_off_on)), [everything, goneView]);
   /*
    * Computer / Furniture / Mobile - Dinesh asked for these by name. One
    * group at a time, blank for all of them.
@@ -200,7 +244,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    * was clicked - which is no use to somebody who is already standing on the
    * register. Held here, applied in `shown` with everything else.
    */
-  const [pick, setPick] = useState({ company_id: '', department: '', kind: '', employee_id: '' });
+  const [pick, setPick] = useState({ company_id: '', branch_id: '', department: '', kind: '', employee_id: '' });
   /*
    * Fixed / Movable - "different group", one level above Computer and
    * Furniture. '' is everything; 'unsaid' is the pile nobody has decided.
@@ -217,6 +261,10 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    * no way to say was "these four".
    */
   const [ticked, setTicked] = useState(() => new Set());
+  const [exportTicked, setExportTicked] = useState(false);
+  const [importLog, setImportLog] = useState(false);
+  /* The "+ Add group" box: null while closed. */
+  const [newGroup, setNewGroup] = useState(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [history, setHistory] = useState(null);
@@ -266,14 +314,17 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    * to be pickable today, and an asset stores its kind as TEXT anyway.
    */
   const kindGroups = useMemo(() => {
-    const types = masters.filter((m) => m.kind === 'type' && m.name);
+    /* A switched-off type, or one under a switched-off group, is not offered
+       for a NEW asset - the old ones keep it (v2.56.0). */
+    const offCategories = new Set(masters.filter((m) => m.kind === 'category' && !Number(m.active)).map((m) => m.id));
+    const types = masters.filter((m) => m.kind === 'type' && m.name && Number(m.active) !== 0 && !offCategories.has(m.parent_id));
     const groups = new Map();
     for (const t of types) {
       const label = t.parent_name || 'Your list';
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(t.name);
     }
-    const taken = new Set(types.map((t) => t.name.toLowerCase()));
+    const taken = new Set(masters.filter((m) => m.kind === 'type' && m.name).map((t) => t.name.toLowerCase()));
     return {
       added: [...groups.entries()],
       builtIn: KINDS.filter((k) => !taken.has(k.toLowerCase())),
@@ -284,6 +335,32 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    * Every branch, for the dashboard's filter. The add form loads one
    * company's branches on demand; this is the whole list, once.
    */
+  /* The lists, handed to the group engine and the pickers. */
+  const takeMasters = (list) => {
+    setOwnGroups(
+      (list || []).filter((m) => m.kind === 'category'),
+      (list || []).filter((m) => m.kind === 'type')
+    );
+    setMasters(list || []);
+  };
+  const loadMasters = () =>
+    api
+      .get('/people/asset-masters')
+      .then(({ masters: list }) => takeMasters(list))
+      .catch(() => setMasters([]));
+  const addGroup = async () => {
+    const name = String(newGroup || '').trim();
+    if (!name) return;
+    try {
+      await api.post('/people/asset-masters', { kind: 'category', name });
+      await loadMasters();
+      setNewGroup(null);
+      setSaid(`${name} added as a group. Put a Type under it in Settings → Lists and those assets file under it.`);
+    } catch (err) {
+      setSaid(err.message);
+    }
+  };
+
   useEffect(() => {
     api
       .get('/people/asset-masters')
@@ -314,7 +391,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
 
   const load = async () => {
     try {
-      const body = await api.get(`/people/assets${filter === 'gone' ? '?written_off=true' : ''}`);
+      const body = await api.get('/people/assets?written_off=true');
       setAssets(body.assets);
       setTotals(body.totals);
     } catch (err) {
@@ -325,7 +402,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -375,47 +452,61 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    */
   const dates = useMemo(() => assetAlerts(assets), [assets]);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return assets.filter((a) => {
-      if (filter === 'out' && assetStatus(a) !== 'assigned') return false;
-      if (filter === 'office' && assetStatus(a) !== 'available') return false;
-      /*
-       * `?written_off=true` means "INCLUDE the written-off ones", not "only
-       * them" - so this filter was fetching the whole register and narrowing
-       * it by nothing. Clicking "Written off" to see what had been scrapped
-       * listed every live asset too, which reads as if they all had been.
-       * The dashboard's written-off card opens this same filter, so its count
-       * and this list disagreed by the size of the register.
-       */
-      if (filter === 'gone' && onRegister(a)) return false;
-      // Off the register (written off OR disposed) shows only under its own chip.
-      if (filter !== 'gone' && !onRegister(a)) return false;
-      if (['maintenance', 'damaged', 'missing'].includes(filter) && assetStatus(a) !== filter) return false;
-      /*
-       * The group is WORKED OUT from the kind, never read off a column - so
-       * narrowing by it cannot disagree with what the row says it is.
-       */
-      if (group && groupOf(a.kind, a.label) !== group) return false;
-      if (!matchesNature(a, nature)) return false;
-      /* One person's things: who HAS it now, never who once had it. */
-      if (pick.employee_id && !(isOut(a) && Number(a.employee_id) === Number(pick.employee_id))) return false;
-      /* The dashboard's own filter, applied by the dashboard's own code. */
-      if (narrowed && !matchesFilter(a, narrowed)) return false;
-      /* An alert line that was clicked: exactly the assets it counted. */
-      if (dateFocus && !dateFocus.ids.has(a.id)) return false;
-      if (pick.company_id && Number(a.company_id) !== Number(pick.company_id)) return false;
-      // Folded case-insensitively: Accounts and ACCOUNTS are one room.
-      if (pick.department && String(a.department || '').toLowerCase() !== pick.department.toLowerCase()) return false;
-      if (pick.kind && a.kind !== pick.kind) return false;
-      if (!q) return true;
-      // The old code too: his stickers still read BNF-Assets-2456, and
-      // somebody holding the mouse has only the sticker.
-      return [a.code, a.old_code, a.label, a.identifier, a.employee_name, a.vendor, a.branch_name]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
-    });
-  }, [assets, filter, query, narrowed, group, nature, dateFocus, pick]);
+  /*
+   * ONE FILTER, read by the list and by every count above it (v2.56.0).
+   *
+   * It was written out three times - the list, the group counts, the
+   * fixed/movable counts - and the copies had already drifted: the counts
+   * ignored the company, department, type and person boxes, so "Furniture
+   * 369" sat above a list of 40 once a company was picked. Now each count is
+   * this same test with ONE part of it left out (its own), so a chip's
+   * number is exactly what pressing it would list.
+   */
+  const q = query.trim().toLowerCase();
+  const passes = (a, skip = '') => {
+    if (skip !== 'status' && !statusPasses(a, filter)) return false;
+    // The status counts still keep the off-register ones apart from the rest.
+    /*
+     * The group is WORKED OUT from the kind, never read off a column - so
+     * narrowing by it cannot disagree with what the row says it is.
+     */
+    if (skip !== 'group' && group && groupOf(a.kind, a.label) !== group) return false;
+    if (skip !== 'nature' && !matchesNature(a, nature)) return false;
+    /* One person's things: who HAS it now, never who once had it. */
+    if (pick.employee_id && !(isOut(a) && Number(a.employee_id) === Number(pick.employee_id))) return false;
+    /* The dashboard's own filter, applied by the dashboard's own code. */
+    if (narrowed && !matchesFilter(a, narrowed)) return false;
+    /* An alert line that was clicked: exactly the assets it counted. */
+    if (dateFocus && !dateFocus.ids.has(a.id)) return false;
+    if (pick.company_id && Number(a.company_id) !== Number(pick.company_id)) return false;
+    if (pick.branch_id && Number(a.branch_id) !== Number(pick.branch_id)) return false;
+    // Folded case-insensitively: Accounts and ACCOUNTS are one room.
+    if (pick.department && String(a.department || '').toLowerCase() !== pick.department.toLowerCase()) return false;
+    if (pick.kind && a.kind !== pick.kind) return false;
+    if (!q) return true;
+    // The old code too: his stickers still read BNF-Assets-2456, and
+    // somebody holding the mouse has only the sticker.
+    return [a.code, a.old_code, a.label, a.identifier, a.employee_name, a.vendor, a.branch_name, a.brand, a.model]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q));
+  };
+  const shown = useMemo(
+    () => everything.filter((a) => passes(a)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [everything, filter, q, narrowed, group, nature, dateFocus, pick, masters]
+  );
+  /* The ticked rows, as assets - from the whole register, so a tick survives a filter change. */
+  const tickedRows = useMemo(() => everything.filter((a) => ticked.has(a.id)), [everything, ticked]);
+  /* Each status chip's number: every other filter applied, the status left out. */
+  const statusCounts = useMemo(() => {
+    const out = Object.fromEntries(STATUS_CHIPS.map(([key]) => [key, 0]));
+    for (const a of everything) {
+      if (!passes(a, 'status')) continue;
+      for (const [key] of STATUS_CHIPS) if (statusPasses(a, key)) out[key] += 1;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [everything, q, narrowed, group, nature, dateFocus, pick, masters]);
   /*
    * v2.39.0: SORT, PAGE AND CHOOSE COLUMNS - on what is already filtered.
    *
@@ -486,9 +577,9 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
     const t = registerTotals(shown);
     // On the Written off view everything listed IS written off, which the
     // live count leaves out - so count what is listed.
-    if (filter === 'gone') return { ...t, count: shown.length, narrowed: false };
+    if (goneView) return { ...t, count: shown.length, narrowed: false };
     return { ...t, narrowed: shown.length !== assets.filter(onRegister).length };
-  }, [shown, assets, filter]);
+  }, [shown, assets, goneView]);
 
   /*
    * What the dropdowns offer: what the register actually holds, not a master
@@ -505,12 +596,14 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
       if (a.kind) kinds.add(a.kind);
       if (a.company_id) companyIds.add(Number(a.company_id));
     }
+    const branchIds = new Set(everything.map((a) => Number(a.branch_id)).filter(Boolean));
     return {
+      branches: allBranches.filter((b) => branchIds.has(Number(b.id))),
       departments: [...departments.values()].sort((a, b) => a.localeCompare(b)),
       kinds: [...kinds].sort(),
       companies: companies.filter((c) => companyIds.has(Number(c.id))),
     };
-  }, [assets, companies]);
+  }, [assets, everything, companies, allBranches]);
 
   /*
    * The count on each group button.
@@ -520,51 +613,23 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
    * counting only what is already on screen would make every button read as
    * the whole list. The same rule the test-results filter follows.
    */
-  const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const base = assets.filter((a) => {
-      if (filter === 'out' && assetStatus(a) !== 'assigned') return false;
-      if (filter === 'office' && assetStatus(a) !== 'available') return false;
-      if (filter === 'gone' && onRegister(a)) return false;
-      // Off the register (written off OR disposed) shows only under its own chip.
-      if (filter !== 'gone' && !onRegister(a)) return false;
-      if (['maintenance', 'damaged', 'missing'].includes(filter) && assetStatus(a) !== filter) return false;
-      if (narrowed && !matchesFilter(a, narrowed)) return false;
-      if (!q) return true;
-      // The old code too: his stickers still read BNF-Assets-2456, and
-      // somebody holding the mouse has only the sticker.
-      return [a.code, a.old_code, a.label, a.identifier, a.employee_name, a.vendor, a.branch_name]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
-    });
-    return groupTally(base.filter((a) => matchesNature(a, nature)));
+  const groups = useMemo(
+    () => groupTally(everything.filter((a) => passes(a, 'group'))),
     /* `masters` is in here because the office's own categories decide what
        the groups ARE - adding one has to redraw these buttons. */
-  }, [assets, filter, query, narrowed, masters, nature]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [everything, filter, q, narrowed, masters, nature, pick, dateFocus]
+  );
 
   /*
    * Fixed / Movable / not said, counted the same way and for the same
    * reason: before its own filter, after every other one.
    */
-  const natures = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return natureTally(
-      assets.filter((a) => {
-        if (filter === 'out' && assetStatus(a) !== 'assigned') return false;
-        if (filter === 'office' && assetStatus(a) !== 'available') return false;
-        if (filter === 'gone' && onRegister(a)) return false;
-      // Off the register (written off OR disposed) shows only under its own chip.
-      if (filter !== 'gone' && !onRegister(a)) return false;
-        if (['maintenance', 'damaged', 'missing'].includes(filter) && assetStatus(a) !== filter) return false;
-        if (narrowed && !matchesFilter(a, narrowed)) return false;
-        if (group && groupOf(a.kind, a.label) !== group) return false;
-        if (!q) return true;
-        return [a.code, a.old_code, a.label, a.identifier, a.employee_name, a.vendor, a.branch_name]
-          .filter(Boolean)
-          .some((v) => String(v).toLowerCase().includes(q));
-      })
-    );
-  }, [assets, filter, query, narrowed, group, masters]);
+  const natures = useMemo(
+    () => natureTally(everything.filter((a) => passes(a, 'nature'))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [everything, filter, q, narrowed, group, masters, pick, dateFocus]
+  );
 
   /* Who is holding something, for the "whose" dropdown: only people who are. */
   const holders = useMemo(() => {
@@ -762,6 +827,8 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
       filter === 'out' && 'out with staff',
       filter === 'office' && 'in the office',
       filter === 'gone' && 'written off or disposed',
+      filter === 'written_off' && 'written off',
+      filter === 'disposed' && 'disposed',
       filter === 'maintenance' && 'away being repaired',
       group && groupLabel(group),
       query.trim() && `matching “${query.trim()}”`,
@@ -894,7 +961,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
              */
             setFilter(
               f.status === 'assigned' ? 'out'
-                : f.status === 'written_off' || f.status === 'disposed' ? 'gone'
+                : f.status === 'written_off' || f.status === 'disposed' ? f.status
                   : f.status === 'available' ? 'office'
                     : ['maintenance', 'damaged', 'missing'].includes(f.status) ? f.status
                       : 'all'
@@ -925,12 +992,11 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
             the same moment rather than on the next page load. */}
         <AssetMasters
           onError={onError}
-          onChanged={(list) => {
-            setOwnGroups(
-              (list || []).filter((m) => m.kind === 'category'),
-              (list || []).filter((m) => m.kind === 'type')
-            );
-            setMasters(list || []);
+          onChanged={takeMasters}
+          onListGroup={(key) => {
+            setGroup(key);
+            setFilter('all');
+            setView('register');
           }}
         />
         <AssetErase onDone={load} />
@@ -951,7 +1017,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
     return (
       <section className="stack">
         {tabs}
-        <HandoverSlips onError={onError} />
+        <HandoverSlips onError={onError} employees={employees} />
         <AssetTransfers assets={assets} branches={allBranches} onError={onError} onDone={load} />
       </section>
     );
@@ -1084,13 +1150,14 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
       </div>
       {/* How the first figure is made up, so two screens can be checked
           against each other line by line (v2.36.0 - they disagreed by four). */}
-      {filter !== 'gone' ? (
+      {!goneView ? (
         <p className="muted small asset-sum">
           {shownTotals.out} out with staff + {shownTotals.in_office} in the office
           {shownTotals.maintenance ? ` + ${shownTotals.maintenance} being repaired` : ''}
           {shownTotals.damaged ? ` + ${shownTotals.damaged} damaged` : ''}
           {shownTotals.missing ? ` + ${shownTotals.missing} missing` : ''} = <b>{shownTotals.count}</b>
-          {totals.disposed ? ` · ${totals.disposed} disposed, under Written off / disposed` : ''}
+          {statusCounts.written_off ? ` · ${statusCounts.written_off} written off` : ''}
+          {statusCounts.disposed ? ` · ${statusCounts.disposed} disposed` : ''}
         </p>
       ) : null}
 
@@ -1169,24 +1236,33 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
         </p>
       )}
 
-      <div className="toolbar">
-        <div className="sub-tabs toolbar">
-          {[['all', 'On the register'], ['out', 'Out with staff'], ['office', 'In the office'],
-            ['maintenance', 'Being repaired'],
-            // Only offered when there is one: an empty chip is a question nobody asked.
-            ...(totals.damaged || filter === 'damaged' ? [['damaged', 'Damaged']] : []),
-            ...(totals.missing || filter === 'missing' ? [['missing', 'Missing']] : []),
-            ['gone', 'Written off / disposed']].map(
-            ([key, text]) => (
-              <button key={key} className={filter === key ? 'active' : undefined} onClick={() => setFilter(key)}>
-                {text}
-              </button>
-            )
-          )}
+      <div className="asset-filters">
+        {/*
+          * EVERY CHIP CARRIES ITS COUNT (v2.56.0), worked out by the same test
+          * the list uses with only the status left out - so the number on a
+          * chip is exactly what pressing it lists, and it follows the
+          * company, branch, department, type, person and search boxes.
+          * Missing is offered only when there is some: an empty chip is a
+          * question nobody asked.
+          */}
+        <div className="sub-tabs toolbar status-chips" role="tablist" aria-label="Asset status">
+          {STATUS_CHIPS.filter(([key]) => key !== 'missing' || statusCounts.missing || filter === 'missing').map(([key, text]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={filter === key}
+              className={filter === key || (filter === 'gone' && GONE_FILTERS.has(key) && key !== 'gone') ? 'active' : undefined}
+              onClick={() => setFilter(key)}
+            >
+              {text} <span className="chip-n">{statusCounts[key] ?? 0}</span>
+            </button>
+          ))}
         </div>
+        <div className="toolbar filter-row">
         <input
           className="search"
-          placeholder="Code, name, serial, who has it"
+          type="search"
+          placeholder="Search code, name, serial or employee"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -1195,6 +1271,14 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
             <option value="">All companies</option>
             {choices.companies.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        )}
+        {choices.branches.length > 1 && (
+          <select value={pick.branch_id} onChange={(e) => setPick({ ...pick, branch_id: e.target.value })}>
+            <option value="">All branches</option>
+            {choices.branches.map((b) => (
+              <option key={b.id} value={b.id}>{b.name}</option>
             ))}
           </select>
         )}
@@ -1208,7 +1292,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
         )}
         {choices.kinds.length > 1 && (
           <select value={pick.kind} onChange={(e) => setPick({ ...pick, kind: e.target.value })}>
-            <option value="">All kinds</option>
+            <option value="">All asset types</option>
             {choices.kinds.map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
@@ -1225,12 +1309,30 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
             onChange={(e) => setPick({ ...pick, employee_id: e.target.value })}
             title="Only what this person is holding now"
           >
-            <option value="">Anybody’s</option>
+            <option value="">Any employee / custodian</option>
             {holders.map((h) => (
               <option key={h.id} value={h.id}>{h.name} ({h.count})</option>
             ))}
           </select>
         )}
+        {(q || Object.values(pick).some(Boolean) || filter !== 'all' || group || nature) && (
+          <button
+            className="link"
+            onClick={() => {
+              setQuery('');
+              setPick({ company_id: '', branch_id: '', department: '', kind: '', employee_id: '' });
+              setFilter('all');
+              setGroup('');
+              setNature('');
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+        <span className="muted small filter-count">{shown.length} shown</span>
+        </div>
+      </div>
+      <div className="toolbar asset-actions">
         {/* Same weight as on the dashboard, so the way in looks the same on
             both screens. */}
         <button
@@ -1295,6 +1397,41 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
           <details className="menu-more" onClick={(e) => { if (e.target.closest('button')) e.currentTarget.open = false; }}>
             <summary className="ghost">More actions ▾</summary>
             <div className="menu-more-list" role="menu">
+              {/*
+                * WITH THE TICKED ROWS (v2.56.0). Bulk actions act on what was
+                * TICKED, never on "everything on screen" - one stray press on
+                * a thousand rows is not undone by a confirmation nobody read.
+                * Each opens a check of what it would do before it does it.
+                * The server decides who may; the menu only says so first.
+                */}
+              {!STANDALONE && (
+                <>
+                  <div className="menu-more-head" role="presentation">
+                    {ticked.size ? `With the ${tickedRows.length} ticked` : 'Tick rows for the bulk actions'}
+                  </div>
+                  <button
+                    role="menuitem"
+                    disabled={!tickedRows.length || !can('destroy')}
+                    title={can('destroy') ? 'Set the same values on every ticked asset' : 'Needs an HR, Accounts, Manager or Admin login'}
+                    onClick={() => setBulk('update')}
+                  >
+                    Bulk update…
+                  </button>
+                  <button role="menuitem" disabled={!tickedRows.length || !can('write')} onClick={() => setBulk('assign')}>
+                    Bulk assign to somebody…
+                  </button>
+                  <button role="menuitem" disabled={!tickedRows.length || !can('write')} onClick={() => setBulk('transfer')}>
+                    Bulk transfer to a branch…
+                  </button>
+                  <button role="menuitem" disabled={!tickedRows.length || !can('write')} onClick={() => setBulk('verify')}>
+                    Bulk verification…
+                  </button>
+                  <button role="menuitem" disabled={!tickedRows.length} onClick={() => { setExportTicked(true); setExporting(true); }}>
+                    Export the ticked ({tickedRows.length})
+                  </button>
+                  <div className="menu-more-head" role="presentation">Everything on screen</div>
+                </>
+              )}
               <button role="menuitem" onClick={printRegister} disabled={!shown.length}>
                 Print the register ({shown.length})
               </button>
@@ -1315,6 +1452,17 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
               <button role="menuitem" onClick={() => download('/people/assets/handovers.csv', 'asset-handovers.csv').catch((err) => setSaid(err.message))}>
                 Handovers (CSV)
               </button>
+              {!STANDALONE && (
+                <>
+                  <div className="menu-more-head" role="presentation">Importing</div>
+                  <button role="menuitem" onClick={() => download('/people/assets/import/template.xlsx', 'asset-import-template.xlsx').catch((err) => setSaid(err.message))}>
+                    Download the import template
+                  </button>
+                  <button role="menuitem" onClick={() => setImportLog(true)}>
+                    Import history
+                  </button>
+                </>
+              )}
             </div>
           </details>
         </span>
@@ -1322,12 +1470,31 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
 
       {exporting && (
         <AssetExport
-          shown={shown}
+          shown={exportTicked && tickedRows.length ? tickedRows : shown}
+          shownLabel={exportTicked && tickedRows.length ? 'The ticked rows' : 'What is on screen'}
           total={assets.length}
           onError={(err) => setSaid(err.message)}
-          onDone={() => setExporting(false)}
+          onDone={() => { setExporting(false); setExportTicked(false); }}
         />
       )}
+
+      {bulk && (
+        <AssetBulk
+          mode={bulk}
+          assets={tickedRows}
+          employees={employees}
+          branches={allBranches}
+          onClose={() => setBulk('')}
+          onError={onError}
+          onDone={(what) => {
+            setSaid(`Bulk ${bulk}: ${what}.`);
+            setTicked(new Set());
+            load();
+          }}
+        />
+      )}
+
+      {importLog && <ImportHistory onClose={() => setImportLog(false)} onError={onError} />}
 
       {codes && (
         <div className="card">
@@ -1362,7 +1529,7 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
       {assets.length > 0 && (
         <div className="sub-tabs toolbar group-chips nature-chips">
           <button className={nature ? undefined : 'active'} onClick={() => setNature('')}>
-            Fixed and movable
+            Fixed and movable <span className="chip-n">{natures.fixed + natures.movable + natures.unsaid}</span>
           </button>
           {NATURES.map(([key, label, why]) => (
             <button
@@ -1371,18 +1538,16 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
               onClick={() => setNature(nature === key ? '' : key)}
               title={why}
             >
-              {label} <span className="muted">{natures[key]}</span>
+              {label} <span className="chip-n">{natures[key]}</span>
             </button>
           ))}
-          {natures.unsaid > 0 && (
-            <button
-              className={nature === 'unsaid' ? 'active' : undefined}
-              onClick={() => setNature(nature === 'unsaid' ? '' : 'unsaid')}
-              title="Nobody has said, and the kind does not say either"
-            >
-              Not said <span className="muted">{natures.unsaid}</span>
-            </button>
-          )}
+          <button
+            className={nature === 'unsaid' ? 'active' : undefined}
+            onClick={() => setNature(nature === 'unsaid' ? '' : 'unsaid')}
+            title="Nobody has said, and the kind does not say either"
+          >
+            Not specified <span className="chip-n">{natures.unsaid}</span>
+          </button>
           {/* The bulk answer, only once the list has been narrowed to
               something - marking the whole register in one press is never
               what anybody means. */}
@@ -1403,28 +1568,49 @@ export default function Assets({ employees, companies, scanned, onScanned, onErr
         </p>
       ) : null}
 
-      {groups.length > 1 && (
+      {assets.length > 0 && (
         <div className="sub-tabs toolbar group-chips">
           <button className={group ? undefined : 'active'} onClick={() => setGroup('')}>
-            All groups
+            All groups <span className="chip-n">{groups.reduce((n, g) => n + g.count, 0)}</span>
           </button>
           {groups.map((g) => (
             <button
               key={g.group}
-              className={group === g.group ? 'active' : undefined}
+              className={`${group === g.group ? 'active' : ''}${groupActive(g.group) ? '' : ' chip-off'}`.trim() || undefined}
               onClick={() => setGroup(group === g.group ? '' : g.group)}
-              title={g.kinds.join(', ')}
+              title={`${g.kinds.join(', ')}${groupActive(g.group) ? '' : ' — switched off: kept for these assets, not offered for new ones'}`}
             >
-              {g.label} <span className="muted">{g.count}</span>
+              {g.label} <span className="chip-n">{g.count}</span>
             </button>
           ))}
           {/*
-            * THE WAY IN, where somebody is already looking at the groups.
-            * Dinesh asked where a new group is added; the answer is Lists →
-            * Categories, which nothing on this strip said.
+            * + ADD GROUP, right where the groups are (v2.56.0). It used to be
+            * a link to Lists → Categories; a new group is now one box away,
+            * and it is the same Category record that page manages, so there
+            * is still one list of groups. Renaming, switching off and the
+            * types under each stay on Settings → Lists, which is where the
+            * link beside it goes.
             */}
-          <button className="link" onClick={() => setView('masters')} title="Groups come from Lists → Categories">
-            + group
+          {!STANDALONE && can('write') && (newGroup === null ? (
+            <button className="link" onClick={() => setNewGroup('')}>+ Add group</button>
+          ) : (
+            <span className="add-group">
+              <input
+                autoFocus
+                value={newGroup}
+                placeholder="New group, e.g. Kitchen"
+                onChange={(e) => setNewGroup(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') addGroup();
+                  if (e.key === 'Escape') setNewGroup(null);
+                }}
+              />
+              <button className="primary" disabled={!newGroup.trim()} onClick={addGroup}>Add</button>
+              <button className="link" onClick={() => setNewGroup(null)}>cancel</button>
+            </span>
+          ))}
+          <button className="link" onClick={() => setView('masters')} title="Rename, switch off, and the types under each group">
+            manage groups
           </button>
         </div>
       )}

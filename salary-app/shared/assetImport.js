@@ -55,6 +55,32 @@ export const ASSET_COLUMNS = [
 ];
 
 /*
+ * THE BLANK TEMPLATE (v2.56.0).
+ *
+ * "Download Asset Template" was asked for. Its headings are chosen from the
+ * names ASSET_COLUMNS already recognises, so a template filled in and handed
+ * back is read by the same importer without any mapping - and there is a
+ * test that it is. No example row: one would be imported as a real asset.
+ */
+export const ASSET_TEMPLATE_HEADINGS = [
+  'Asset name', 'Asset type', 'Asset code', 'Serial no', 'Model', 'Company', 'Location', 'Room',
+  'Condition', 'Status', 'Purchase cost', 'Purchase date', 'Vendor', 'Invoice no',
+  'Warranty until', 'Assigned to', 'Remarks',
+];
+
+export const ASSET_TEMPLATE_NOTES = [
+  ['Asset name', 'The only column that must be filled in. One row per asset.'],
+  ['Asset type', 'Laptop, Chair, AC… It decides the group (Computer, Furniture…).'],
+  ['Asset code', 'Leave blank for a new asset: the app gives it the next code in its company series. If you type your old sticker code, it is kept as the old code.'],
+  ['Serial no', 'An IMEI or serial. Type it as text (start with an apostrophe) or Excel will turn a long number into 8.6E+14.'],
+  ['Company', 'As it is named in the app. Blank takes the company picked on the import screen.'],
+  ['Status', 'Blank for normal. "Repair", "Damaged" or "Missing" are read.'],
+  ['Purchase date / Warranty until', 'A date, or DD-MM-YYYY.'],
+  ['Assigned to', 'The employee\'s name exactly as it is on the staff list. A name that matches nobody is reported, never guessed.'],
+  ['Importing', 'Assets → Asset Register → Import from Excel. It shows what it WOULD do first; nothing is written until you press Import.'],
+];
+
+/*
  * A DASH IS NOT A VALUE.
  *
  * This office fills every empty cell with "-", and a few with "0", rather

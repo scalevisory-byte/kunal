@@ -471,7 +471,10 @@ test('all four asset lists are behind a picker', () => {
    * rule this stands for is that a change on the Lists tab reaches the
    * register's own copy WITHOUT a reload, and that is what is checked.
    */
-  assert.match(a, /<AssetMasters[\s\S]{0,400}onChanged=\{\(list\) => \{[\s\S]{0,400}setMasters\(list \|\| \[\]\);/);
+  // v2.56.0: the callback is the one `takeMasters`, which both the first
+  // load and the Lists tab hand their lists to.
+  assert.match(a, /<AssetMasters[\s\S]{0,400}onChanged=\{takeMasters\}/);
+  assert.match(a, /const takeMasters = \(list\) => \{[\s\S]{0,300}setMasters\(list \|\| \[\]\);/);
   assert.match(src('components/people/AssetMasters.jsx'), /onChanged\?\.\(masters\)/);
 
   // The chip counts had no space before them - "Categories2" - because .chip
@@ -498,7 +501,9 @@ test('the register agrees with the dashboard that opens it', () => {
   //    v2.36.0, rewritten to state the rule: the chip is "off the register" -
   //    written off OR disposed - because a disposed laptop had been sitting
   //    under "in the office".
-  assert.match(a, /filter === 'gone' && onRegister\(a\)/);
+  // v2.56.0: one chip test, and Written off and Disposed are chips of their own.
+  assert.match(a, /if \(f === 'gone'\) return !onRegister\(a\);/);
+  assert.match(a, /f\.status === 'written_off' \|\| f\.status === 'disposed' \? f\.status/);
 
   // 2. 'available' mapped to 'in', which no filter knows about.
   assert.match(a, /f\.status === 'available' \? 'office'/);
@@ -507,7 +512,9 @@ test('the register agrees with the dashboard that opens it', () => {
   // 3. "Under maintenance" had no filter at all and fell through to Everything.
   //    v2.36.0: one rule for the three stored states, so Damaged and Missing
   //    are chips too.
-  assert.match(a, /\['maintenance', 'damaged', 'missing'\]\.includes\(filter\) && assetStatus\(a\) !== filter/);
+  // Every stored state is its own chip: the chip test ends `return s === f`.
+  assert.match(a, /return s === f;/);
+  assert.match(a, /\['damaged', 'Damaged'\]/);
   assert.match(a, /\['maintenance', 'Being repaired'\]/);
 
   // ...and Registered counts what is ON the register. "Bought, in all" still
@@ -2425,13 +2432,13 @@ test('a Category added under Lists becomes a group, in the browser and on the se
   assert.match(assets, /setOwnGroups\(/);
   // Both places the lists arrive: the first load, and an add on the Lists tab.
   assert.equal(assets.match(/setOwnGroups\(/g).length, 2);
-  // The buttons are redrawn when the categories change.
-  // (`nature` joined the list in v2.31: the Fixed / Movable chip narrows
-  // what the group buttons count, so it has to redraw them too.)
-  assert.match(assets, /\[assets, filter, query, narrowed, masters, nature\]/);
-  // And the way in sits where somebody is already looking at the groups.
-  assert.match(assets, /\+ group/);
-  assert.match(assets, /Groups come from Lists → Categories/);
+  // The buttons are redrawn when the categories change (v2.56.0: and with
+  // every other filter, since the counts now follow them all).
+  assert.match(assets, /\[everything, filter, q, narrowed, masters, nature, pick, dateFocus\]/);
+  // And the way in sits where somebody is already looking at the groups -
+  // v2.56.0 adds one right there, and still links to the full list.
+  assert.match(assets, /\+ Add group/);
+  assert.match(assets, /manage groups/);
 
   // The Lists panel says what a Category is for, instead of "broad groups".
   assert.match(src('components/people/AssetMasters.jsx'), /These ARE the register’s groups/);
@@ -3967,11 +3974,15 @@ test('the in/out register fills the page and is allowed to scroll sideways', () 
   const css = src('styles.css');
   assert.match(css, /\.report-body table\.sheet\.inout\s*\{[^}]*width:\s*auto/, 'it may exceed the panel');
   assert.match(css, /\.report-body table\.sheet\.inout\s*\{[^}]*min-width:\s*100%/, 'and still fill it');
-  assert.match(
-    css,
-    /table\.sheet\.inout \.ts-lunch-len\.punches\s*\{[^}]*white-space:\s*nowrap/,
-    'a day of punches stays on one line here, whatever the Time tab does'
-  );
+  /*
+   * v2.56.0, rewritten to state the rule: one unwrapped line was right for
+   * six or eight punches, but his door-lock readers record fifteen or twenty,
+   * and that one line stretched the Out column across the screen ("out ka
+   * column itna width aa raha he"). The punches wrap inside a BOUNDED width:
+   * never squashed to a sliver, never wider than 15rem.
+   */
+  assert.match(css, /table\.sheet\.inout \.ts-lunch-len\.punches\s*\{[^}]*white-space:\s*normal/);
+  assert.match(css, /table\.sheet\.inout \.ts-lunch-len\.punches\s*\{[^}]*max-width:\s*15rem/);
 
   const panel = src('components/InOutRegister.jsx');
   // The payroll arrives as { period, rows }; taking it as a list threw

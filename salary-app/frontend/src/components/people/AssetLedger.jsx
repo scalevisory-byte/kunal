@@ -366,18 +366,34 @@ export default function AssetLedger({ employeeId, name, onClose, onError, onRelo
         >
           Next ›
         </button>
+        {/*
+          * A box to TYPE in, not a dropdown of eighty names (v2.56.0, "ledger
+          * search ka option nahi he"). The same people the dropdown offered;
+          * picking one from the suggestions, or typing a whole name, opens it.
+          */}
         {neighbours.all.length > 1 && (
-          <select
-            value={employeeId}
-            onChange={(e) => onOpenEmployee?.(neighbours.all.find((h) => String(h.id) === e.target.value))}
-            title="Somebody else holding something"
-          >
-            {neighbours.all.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
+          <>
+            <input
+              className="search ledger-jump"
+              type="search"
+              list={`ledger-people-${employeeId}`}
+              placeholder="Go to somebody else's ledger…"
+              title="Somebody else holding something — type a name"
+              onChange={(e) => {
+                const typed = e.target.value.trim().toLowerCase();
+                const hit = neighbours.all.find((h) => String(h.name || '').trim().toLowerCase() === typed);
+                if (hit && String(hit.id) !== String(employeeId)) {
+                  e.target.value = '';
+                  onOpenEmployee?.(hit);
+                }
+              }}
+            />
+            <datalist id={`ledger-people-${employeeId}`}>
+              {neighbours.all.map((h) => (
+                <option key={h.id} value={h.name} />
+              ))}
+            </datalist>
+          </>
         )}
         <span className="push-right">
           {totals.out > 0 && (

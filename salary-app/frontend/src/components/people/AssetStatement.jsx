@@ -29,6 +29,8 @@ export default function AssetStatement({ companies = [], onError }) {
   const [by, setBy] = useState('company');
   const [companyId, setCompanyId] = useState('');
   const [full, setFull] = useState(false);
+  /* Finding one person's block, and their ledger, among eighty (v2.56.0). */
+  const [find, setFind] = useState('');
   /* Bumped when the ledger changes something under us, so the register is
      re-read rather than left showing what somebody held a minute ago. */
   const [tick, setTick] = useState(0);
@@ -74,6 +76,15 @@ export default function AssetStatement({ companies = [], onError }) {
   if (!statement) return <p className="muted small">Adding up the register…</p>;
 
   const { blocks, totals, written_off: gone, missing } = statement;
+  /* The search narrows which blocks are listed, never the totals above them. */
+  const needle = find.trim().toLowerCase();
+  const shownBlocks = !needle
+    ? blocks
+    : blocks.filter(
+        (b) =>
+          String(b.name || '').toLowerCase().includes(needle) ||
+          (b.rows || []).some((r) => [r.code, r.label, r.identifier].filter(Boolean).some((v) => String(v).toLowerCase().includes(needle)))
+      );
 
   /**
    * THE REGISTER AS A DOCUMENT, built - not the screen with its buttons off.
@@ -185,6 +196,13 @@ export default function AssetStatement({ companies = [], onError }) {
             ))}
           </select>
         )}
+        <input
+          className="search"
+          type="search"
+          placeholder={by === 'person' ? 'Find a person or an asset' : 'Find a group, company or asset'}
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+        />
         <label className="check">
           <input type="checkbox" checked={full} onChange={(e) => setFull(e.target.checked)} />
           List every asset
@@ -233,7 +251,8 @@ export default function AssetStatement({ companies = [], onError }) {
           </div>
         </div>
 
-        {blocks.map((block) => (
+        {find.trim() && !shownBlocks.length ? <p className="muted small">Nothing matches “{find.trim()}”.</p> : null}
+        {shownBlocks.map((block) => (
           <div key={block.name} className="statement-block" style={{ marginTop: '1rem' }}>
             <h4>
               {/*

@@ -45,7 +45,7 @@ import {
 } from '../../shared/licenses.js';
 import { STAGE_STEPS, categoryOf, cleanDocKind, docKindLabel, dueReminders, stageProblem } from '../../shared/renewals.js';
 import { STATE_KEYS, allocationProblem } from '../../shared/assetStatus.js';
-import { setOwnGroups } from '../../shared/assetGroups.js';
+import { groupOf, setOwnGroups } from '../../shared/assetGroups.js';
 import { CLEARANCE_STEPS, cleanState, exitClearance } from '../../shared/exitClearance.js';
 import {
   instalmentOf,
@@ -603,7 +603,9 @@ export function createMaster(input = {}) {
   const parentId = kind === 'type' ? Number(input.parent_id) || null : null;
   if (kind === 'type' && !parentId) throw new Error('which category is this a type of?');
   const twin = db
-    .prepare(`SELECT id FROM asset_masters WHERE kind = ? AND COALESCE(parent_id, 0) = ? AND name = ?`)
+    // Case-insensitive: "Furniture" and "FURNITURE" are one group, and two
+    // buttons for it would split its count in half (v2.56.0).
+    .prepare(`SELECT id FROM asset_masters WHERE kind = ? AND COALESCE(parent_id, 0) = ? AND name = ? COLLATE NOCASE`)
     .get(kind, parentId || 0, name);
   if (twin) throw new Error(`${name} is already on the list`);
   const info = db
@@ -632,6 +634,13 @@ export function createMaster(input = {}) {
 export function updateMaster(id, patch = {}) {
   const row = db.prepare(`SELECT * FROM asset_masters WHERE id = ?`).get(id);
   if (!row) throw new Error('not found');
+  const renamed = 'name' in patch && String(patch.name || '').trim() && String(patch.name).trim() !== row.name;
+  if (renamed) {
+    const twin = db
+      .prepare(`SELECT id FROM asset_masters WHERE kind = ? AND COALESCE(parent_id, 0) = ? AND name = ? COLLATE NOCASE AND id <> ?`)
+      .get(row.kind, row.parent_id || 0, String(patch.name).trim(), id);
+    if (twin) throw new Error(`${String(patch.name).trim()} is already on the list`);
+  }
   const next = {
     name: 'name' in patch ? String(patch.name || '').trim() || row.name : row.name,
     note: 'note' in patch ? patch.note || null : row.note,
@@ -650,6 +659,40 @@ export function updateMaster(id, patch = {}) {
        address = @address, gstin = @gstin
      WHERE id = @id`
   ).run({ ...next, id });
+  /*
+   * RENAMING A TYPE TAKES ITS ASSETS WITH IT (v2.56.0).
+   *
+   * An asset stores its type as text, so renaming "Laptop" to "Notebook" on
+   * the list alone would leave every laptop carrying a type the list no
+   * longer has - and falling out of its group. The screen says how many will
+   * move before it is pressed; the trail records it.
+   */
+  if (renamed && row.kind === 'type') {
+    const moved = db
+      .prepare(`UPDATE assets SET kind = ? WHERE kind = ? COLLATE NOCASE`)
+      .run(next.name, row.name).changes;
+    if (moved) {
+      audit({
+        who: patch.by || null,
+        action: 'renamed',
+        entity: 'asset_masters',
+        entity_id: id,
+        label: `${moved} asset${moved === 1 ? '' : 's'}`,
+        field: 'asset type',
+        from_value: row.name,
+        to_value: next.name,
+      });
+    }
+  }
+  if ('active' in patch && Boolean(patch.active) !== Boolean(row.active)) {
+    audit({
+      who: patch.by || null,
+      action: next.active ? 'switched on' : 'switched off',
+      entity: 'asset_masters',
+      entity_id: id,
+      label: `${row.kind} ${next.name}`,
+    });
+  }
   // Renaming a Category renames a group, which the reports read by name.
   refreshOwnGroups();
   return db.prepare(`SELECT * FROM asset_masters WHERE id = ?`).get(id);
@@ -662,7 +705,54 @@ export function updateMaster(id, patch = {}) {
  * after Dell comes off the vendor list. That is the point: a master is a
  * convenience for typing, not a foreign key that can rewrite history.
  */
+/**
+ * How many assets - on the register or ever, written off included - carry
+ * each name on the lists (v2.56.0). A category counts the assets in its
+ * GROUP, worked out exactly as the register's group buttons are; a type,
+ * brand or vendor counts the assets whose text says it.
+ */
+export function masterUsage() {
+  const assets = db.prepare(`SELECT kind, label, brand, vendor FROM assets`).all();
+  const groups = new Map();
+  const of = { type: new Map(), brand: new Map(), vendor: new Map() };
+  const bump = (map, key) => key && map.set(key, (map.get(key) || 0) + 1);
+  for (const a of assets) {
+    bump(groups, groupOf(a.kind, a.label));
+    bump(of.type, String(a.kind || '').trim().toLowerCase());
+    bump(of.brand, String(a.brand || '').trim().toLowerCase());
+    bump(of.vendor, String(a.vendor || '').trim().toLowerCase());
+  }
+  return (row) =>
+    row.kind === 'category'
+      ? groups.get(`own:${String(row.name).trim().toLowerCase()}`) || 0
+      : of[row.kind]?.get(String(row.name).trim().toLowerCase()) || 0;
+}
+
+/*
+ * A GROUP WITH HISTORY IS SWITCHED OFF, NEVER DELETED (v2.56.0).
+ *
+ * The brief: "Do not allow deletion of groups containing historical asset
+ * records. Use inactive status instead." Deleting a Category that assets
+ * fall under would quietly re-file them under Other; deleting a Type would
+ * do the same to every asset of that kind. So a category or a type that any
+ * asset - written off ones included - carries is refused, by count, and
+ * pointed at the switch. Brands and vendors are only typing help (an asset
+ * keeps the text either way), so they come off the list as they always did.
+ */
 export const deleteMaster = (id) => {
+  const row = db.prepare(`SELECT * FROM asset_masters WHERE id = ?`).get(id);
+  if (row && (row.kind === 'category' || row.kind === 'type')) {
+    const used = masterUsage()(row);
+    if (used) {
+      throw new Error(
+        `${used} asset${used === 1 ? '' : 's'} ${row.kind === 'category' ? 'fall under' : 'carry'} ${row.name} - switch it off instead, so they keep their group`
+      );
+    }
+    if (row.kind === 'category') {
+      const types = db.prepare(`SELECT COUNT(*) AS n FROM asset_masters WHERE parent_id = ?`).get(id).n;
+      if (types) throw new Error(`${row.name} still has ${types} type${types === 1 ? '' : 's'} under it - move or remove those first`);
+    }
+  }
   const gone = db.prepare(`DELETE FROM asset_masters WHERE id = ?`).run(id).changes > 0;
   /*
    * A deleted Category stops being a group, and its assets fall back to

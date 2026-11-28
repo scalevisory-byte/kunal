@@ -13,8 +13,18 @@ import AssetLedger from './AssetLedger.jsx';
  * undertaking above the signature, because the point of signing is agreeing to
  * something specific.
  */
-export default function HandoverSlips({ onError }) {
+export default function HandoverSlips({ onError, employees = [] }) {
   const [out, setOut] = useState([]);
+  /*
+   * LEDGER SEARCH (v2.56.0). Dinesh: *"yaha pe ledger search ka option nahi
+   * he"*. Eighty people holding something sat in one long list with no way
+   * to find one, and somebody who had handed everything BACK was not on it
+   * at all - so their ledger, which still holds every issue and return,
+   * could not be opened from here. The box narrows the list by the person
+   * (name or employee code) or by what they hold (asset code or name), and
+   * offers anybody on the staff list whose name matches, holding or not.
+   */
+  const [find, setFind] = useState('');
   const [signed, setSigned] = useState(new Set());
   const [slip, setSlip] = useState(null);
   const [ledger, setLedger] = useState(null);
@@ -62,6 +72,28 @@ export default function HandoverSlips({ onError }) {
     }
     return [...by.values()].sort((a, b) => b.worth - a.worth);
   }, [out, signed]);
+
+  const q = find.trim().toLowerCase();
+  const shownPeople = useMemo(() => {
+    if (!q) return people;
+    const codeOf = new Map(employees.map((e) => [Number(e.id), String(e.code || '').toLowerCase()]));
+    return people.filter(
+      (p) =>
+        String(p.name || '').toLowerCase().includes(q) ||
+        (codeOf.get(Number(p.id)) || '').includes(q) ||
+        p.items.some((i) => [i.code, i.old_code, i.label, i.identifier].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)))
+    );
+  }, [people, q, employees]);
+  /* Anybody else on the staff list whose name or code matches - their
+     ledger opens even with nothing out, because it still has the history. */
+  const others = useMemo(() => {
+    if (q.length < 2) return [];
+    const holding = new Set(people.map((p) => Number(p.id)));
+    return employees
+      .filter((e) => !holding.has(Number(e.id)))
+      .filter((e) => [e.name, e.code].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)))
+      .slice(0, 8);
+  }, [employees, people, q]);
 
   const open = async (person) => {
     try {
@@ -214,8 +246,40 @@ export default function HandoverSlips({ onError }) {
           Every issue and return in the log. The list below is who holds something <strong>now</strong>.
         </span>
       </div>
+      <div className="toolbar ledger-find">
+        <input
+          className="search"
+          type="search"
+          placeholder="Find a ledger — name, employee code, asset code or name"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          aria-label="Find a person's asset ledger"
+        />
+        {q ? (
+          <span className="muted small">
+            {shownPeople.length} of {people.length} holding something
+            {' '}
+            <button className="link" onClick={() => setFind('')}>clear</button>
+          </span>
+        ) : null}
+      </div>
+      {others.length > 0 && (
+        <p className="small ledger-others">
+          <span className="muted">Holding nothing now — open their ledger for the history: </span>
+          {others.map((e, i) => (
+            <span key={e.id}>
+              {i ? ' · ' : ''}
+              <button className="link" onClick={() => setLedger({ id: e.id, name: e.name })}>
+                {e.name}{e.code ? ` (${e.code})` : ''}
+              </button>
+            </span>
+          ))}
+        </p>
+      )}
       {!people.length ? (
         <p className="muted small">Nothing is out with anybody.</p>
+      ) : q && !shownPeople.length ? (
+        <p className="muted small">Nobody holding something matches “{find.trim()}”.</p>
       ) : (
         <ScrollFrame>
               <table className="sheet">
@@ -230,7 +294,7 @@ export default function HandoverSlips({ onError }) {
             </tr>
           </thead>
           <tbody>
-            {people.map((person) => (
+            {shownPeople.map((person) => (
               <tr key={person.id}>
                 {/*
                   * THE NAME IS THE WAY IN, as Dinesh asked: clicking a person

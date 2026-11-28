@@ -44,6 +44,8 @@ const remembered = (key, fallback) => {
 export default function AssetExport({
   shown = [],
   total = 0,
+  /* What the first choice is called: "What is on screen", or the ticked rows (v2.56.0). */
+  shownLabel = 'What is on screen',
   onError,
   onDone,
   groups: given,
@@ -140,7 +142,7 @@ export default function AssetExport({
 
       <div className="sub-tabs toolbar">
         <button className={scope === 'shown' ? 'active' : undefined} onClick={() => setScope('shown')}>
-          What is on screen ({shown.length})
+          {shownLabel} ({shown.length})
         </button>
         <button className={scope === 'all' ? 'active' : undefined} onClick={() => setScope('all')}>
           Everything{total ? ` (${total})` : ''}

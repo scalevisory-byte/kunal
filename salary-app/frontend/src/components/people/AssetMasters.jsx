@@ -38,7 +38,7 @@ const LISTS = [
   ['vendor', 'Vendors', 'Who it was bought from'],
 ];
 
-export default function AssetMasters({ onError, onChanged }) {
+export default function AssetMasters({ onError, onChanged, onListGroup }) {
   const [kind, setKind] = useState('category');
   const [rows, setRows] = useState([]);
   const [name, setName] = useState('');
@@ -101,6 +101,62 @@ export default function AssetMasters({ onError, onChanged }) {
       onError(err);
     }
   };
+
+  /*
+   * RENAME, SWITCH OFF, SUBGROUPS (v2.56.0 - "Asset Register, complete
+   * options": create, edit, rename, activate/deactivate, subgroups, a
+   * group-wise list, and never delete a group that has history).
+   *
+   * A group is a Category; its subgroups are the Types under it. Renaming a
+   * Type renames it on every asset that carries it (the server does that and
+   * the confirmation says how many). Switching off keeps every old asset in
+   * its group and only stops the name being offered for a new one - which is
+   * why a group with assets is switched off rather than deleted.
+   */
+  const rename = async (row) => {
+    const next = window.prompt(
+      row.kind === 'type' && row.assets
+        ? `Rename ${row.name}?\n\n${row.assets} asset${row.assets === 1 ? '' : 's'} carry this type and will be renamed with it.`
+        : `Rename ${row.name} to:`,
+      row.name
+    );
+    if (!next || next.trim() === row.name) return;
+    try {
+      await api.patch(`/people/asset-masters/${row.id}`, { name: next.trim() });
+      await load();
+    } catch (err) {
+      onError(err);
+    }
+  };
+  const toggle = async (row) => {
+    const on = !Number(row.active);
+    if (
+      !on &&
+      !window.confirm(
+        `Switch ${row.name} off?\n\nThe ${row.assets || 0} asset${row.assets === 1 ? '' : 's'} already under it keep it. It just stops being offered for a new one. You can switch it back on any time.`
+      )
+    )
+      return;
+    try {
+      await api.patch(`/people/asset-masters/${row.id}`, { active: on });
+      await load();
+    } catch (err) {
+      onError(err);
+    }
+  };
+  const [sub, setSub] = useState({});
+  const addSub = async (category) => {
+    const name = String(sub[category.id] || '').trim();
+    if (!name) return;
+    try {
+      await api.post('/people/asset-masters', { kind: 'type', name, parent_id: category.id });
+      setSub((s) => ({ ...s, [category.id]: '' }));
+      await load();
+    } catch (err) {
+      onError(err);
+    }
+  };
+  const hasHistory = (row) => (row.kind === 'category' || row.kind === 'type') && row.assets > 0;
 
   const remove = async (row) => {
     if (
@@ -183,7 +239,7 @@ export default function AssetMasters({ onError, onChanged }) {
           <p className="muted small">Nothing on this list yet.</p>
         ) : (
           shown.map((row) => (
-            <div key={row.id} className="master-row">
+            <div key={row.id} className={`master-row${Number(row.active) === 0 ? ' master-off' : ''}`}>
               <span className="what">
                 {kind === 'vendor' ? (
                   <button className="link" onClick={() => setOpen(open === row.id ? null : row.id)}>
@@ -200,7 +256,46 @@ export default function AssetMasters({ onError, onChanged }) {
                   </span>
                 ) : null}
               </span>
-              <button className="link" onClick={() => remove(row)}>remove</button>
+              <span className="muted small master-count">
+                {row.assets || 0} asset{row.assets === 1 ? '' : 's'}
+                {Number(row.active) === 0 ? <span className="pill">switched off</span> : null}
+              </span>
+              <span className="master-acts">
+                {kind === 'category' && onListGroup && row.assets > 0 ? (
+                  <button className="link" onClick={() => onListGroup(`own:${row.name.trim().toLowerCase()}`)}>list them</button>
+                ) : null}
+                <button className="link" onClick={() => rename(row)}>rename</button>
+                {(kind === 'category' || kind === 'type') && (
+                  <button className="link" onClick={() => toggle(row)}>{Number(row.active) === 0 ? 'switch on' : 'switch off'}</button>
+                )}
+                <button
+                  className="link"
+                  disabled={hasHistory(row)}
+                  title={hasHistory(row) ? `${row.assets} asset${row.assets === 1 ? '' : 's'} carry it — switch it off instead, so they keep their group` : undefined}
+                  onClick={() => remove(row)}
+                >
+                  remove
+                </button>
+              </span>
+              {kind === 'category' ? (
+                <div className="master-subs">
+                  <span className="muted small">Subgroups (types):</span>{' '}
+                  {rows
+                    .filter((t) => t.kind === 'type' && t.parent_id === row.id)
+                    .map((t) => (
+                      <span key={t.id} className={`chip${Number(t.active) === 0 ? ' chip-off' : ''}`} title={`${t.assets || 0} assets`}>
+                        {t.name} <span className="chip-n">{t.assets || 0}</span>
+                      </span>
+                    ))}
+                  <input
+                    className="master-sub-input"
+                    value={sub[row.id] || ''}
+                    placeholder="+ subgroup, e.g. Laptop"
+                    onChange={(e) => setSub((s) => ({ ...s, [row.id]: e.target.value }))}
+                    onKeyDown={(e) => e.key === 'Enter' && addSub(row)}
+                  />
+                </div>
+              ) : null}
               {kind === 'vendor' && open === row.id ? (
                 <div className="grid master-contact">
                   {VENDOR_BOXES.map(([key, label, placeholder]) => (

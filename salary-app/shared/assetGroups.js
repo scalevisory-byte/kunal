@@ -119,6 +119,12 @@ export const GROUP_LABELS = new Map([
 /** category key -> label, and kind (normalised) -> category key. */
 let CUSTOM_LABELS = new Map();
 let CUSTOM_OF = new Map();
+/*
+ * Groups switched off (v2.56.0). A switched-off Category STILL files its
+ * assets - that is the point of switching off rather than deleting, so an
+ * old asset keeps its group - but it is no longer offered for a new one.
+ */
+let INACTIVE = new Set();
 
 const keyOf = (name) => `own:${String(name).trim().toLowerCase()}`;
 
@@ -131,9 +137,11 @@ const keyOf = (name) => `own:${String(name).trim().toLowerCase()}`;
 export function setOwnGroups(categories = [], types = []) {
   CUSTOM_LABELS = new Map();
   CUSTOM_OF = new Map();
+  INACTIVE = new Set();
   for (const category of categories) {
     const name = String(category?.name || '').trim();
     if (name) CUSTOM_LABELS.set(keyOf(name), name);
+    if (name && category.active !== undefined && !Number(category.active) && category.active !== true) INACTIVE.add(keyOf(name));
   }
   for (const type of types) {
     const kind = String(type?.name || '').trim();
@@ -147,6 +155,9 @@ export function setOwnGroups(categories = [], types = []) {
 
 /** For a test, and for the standalone build starting from nothing. */
 export const clearOwnGroups = () => setOwnGroups([], []);
+
+/** False for a Category somebody has switched off. Built-in groups are always on. */
+export const groupActive = (key) => !INACTIVE.has(key);
 
 export const groupLabel = (key) => CUSTOM_LABELS.get(key) || GROUP_LABELS.get(key) || 'Other';
 

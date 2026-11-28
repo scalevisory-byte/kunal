@@ -2251,6 +2251,55 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The Asset Register's complete options, and ledger search (v2.56.0)
+
+Dinesh's "ASSET REGISTER – COMPLETE OPTIONS & FUNCTIONALITY" brief, with *"inspect first,
+reuse, implement only what is missing"*. Most of it existed (status chips, search, company/
+department/type/person filters, Fixed/Movable chips, group chips, Export, QR labels, import,
+generate codes, scan). What was built:
+
+- **ONE FILTER.** `passes(a, skip)` in `Assets.jsx` replaces three hand-written copies (the list,
+  the group counts, the nature counts) that had drifted — the counts ignored the company,
+  department, type and person boxes, so a group chip could read 369 above a list of 40. Every
+  count is `passes` with only its own part skipped, so a chip's number is exactly what pressing it
+  lists. `statusPasses` / `STATUS_CHIPS` / `GONE_FILTERS` are module-level.
+- **The whole register is fetched once** (`?written_off=true` into `everything`) so Written off and
+  Disposed can carry counts; `assets` is derived exactly as before (written-off rows only on a gone
+  view), so every other consumer is unchanged. **Written off and Disposed are two chips**; `gone`
+  is still understood; the dashboard now opens the specific one. Branch filter, Clear filters,
+  "N shown". "Not specified" always shown.
+- **Bulk actions on the TICKED rows only** (`shared/assetBulk.js` rules, `backend/src/assetBulk.js`
+  writes, `AssetBulk.jsx`): update / assign / verify, each `dry_run` first — the plan IS the
+  confirmation — then one transaction through the existing `updateAsset` / `issueAsset` /
+  `verifyAsset`. **A blank box blanks nothing.** Holder, code, serial, company, branch/location,
+  state and write-off are NOT bulk-settable — each has its own recorded path (`NOT_IN_BULK` says
+  so on screen). Assign follows the one-at-a-time rule: only an available asset goes out, one with
+  somebody else is skipped by name. **Bulk update needs `destroy`** (an Operator may dry-run but gets
+  403); assign/verify need `write`, as their single versions do. Bulk transfer opens the existing
+  `AssetTransfers` form with `preset` (no second way to move things). Each bulk-updated field is an
+  audit line `bulk updated`.
+- **Import template** (`ASSET_TEMPLATE_HEADINGS` in `shared/assetImport.js`, chosen from aliases the
+  importer already reads; headings only, no example row — tested round-trip) at
+  `GET /assets/import/template.xlsx`. **Import history**: `asset_imports` table, one row per REAL
+  import (a look is not logged), failures kept as JSON.
+- **Groups:** a group is a Category, its subgroups are the Types under it. `masterUsage()` counts
+  assets per master (written off included); **a category or type with assets cannot be deleted —
+  switch it off** (`active` existed and was never offered). Switched off still files its assets
+  (`groupActive()`), only stops being offered in the What picker. **Renaming a type renames it on
+  its assets** (or they would fall out of their group), confirmed with the count, audited. Twins
+  are case-insensitive. Brands/vendors delete as before (typing help only). `+ Add group` inline on
+  the register; `manage groups` → Settings → Lists, which now shows counts, rename, switch, a list
+  them link, and the subgroups under each category.
+- UI: `.asset-filters` — navy selected, white with `#d6dbe4` borders, compact, counts in `.chip-n`.
+  Menu section headings are `<div class="menu-more-head">`, NOT spans: a test slices the toolbar
+  group to its first `</span>` and a span heading closed it early.
+- **Ledger search** (*"yaha pe ledger search ka option nahi he"*, mid-brief): Assignments has a box
+  finding a person by name, employee code, or what they hold, and offers anybody on the staff list
+  holding nothing now (their ledger still has history); inside a ledger the person dropdown became a
+  type-ahead (`datalist`); Reports → By person narrows its blocks (never the totals).
+- Five old tests pinned the three filter copies and were rewritten to state the one-function rule.
+- **The in/out register's Out column** (*"out ka column itna width aa raha he"*): the day's punches under the out time were `white-space: nowrap`, and his door-lock readers record 15–20 a day, so one line stretched the column across a 1920px screen. They wrap inside `max-width: 15rem` now; the test that pinned nowrap was rewritten to state the bounded-width rule.
+
 ### Printing the month-by-month leave (v2.55.7)
 
 Dinesh: *"monthwise leave ka print bhi chahiye"*. The office's **Print this view** already printed

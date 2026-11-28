@@ -20,10 +20,25 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.55.7';
+export const VERSION = '2.56.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.56.0',
+    date: '29 Nov 2026',
+    title: 'Asset register: every option, with counts — and a search for the ledger',
+    items: [
+      'The status chips are now **On the register · Out with staff · In the office · Being repaired · Damaged · Written off · Disposed**, each with its count. Written off and Disposed are two chips (they used to share one).',
+      'Every count — status, Fixed / Movable / **Not specified**, and every group — follows the other filters, company and branch included. They used to ignore the company, department, type and person boxes, so a group could read 369 above a list of 40.',
+      'A **Branch** filter, **Clear filters**, and a count of what is shown.',
+      '**More actions** gained, for the ticked rows: **Bulk update**, **Bulk assign**, **Bulk transfer** (the ordinary transfer slip), **Bulk verification** and **Export the ticked** — each showing what it would do before it does it. Plus **Download the import template** and **Import history**.',
+      '**+ Add group** on the register; **manage groups** to rename, switch off, and add subgroups. A group or type with assets under it cannot be deleted — switch it off and they keep their group. Renaming a type renames it on its assets too.',
+      'Selected chips are navy, the rest white, smaller and in one line.',
+      '**Reports → Working hours — every in and out:** the Out column no longer stretches across the screen. Every punch of a day is still listed under the out time, now wrapped in a short block instead of one line fifteen punches long.',
+      '**Ledger search** (Assets → Assignments): find a person by name, code, or what they hold — including somebody holding nothing now, whose ledger still has the history. Inside a ledger, type a name to jump to another; Reports → By person has a search too.',
+    ],
+  },
   {
     version: '2.55.7',
     date: '29 Nov 2026',
