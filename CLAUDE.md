@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The leave register shows the days away (v2.51.2) — `daysAwayInYear` in db.js
+
+Dinesh, with the grid full of A/UL/HF beside a Balances page of zeroes: *"attendance me itni
+sari absent and leave he, leave report me aa hi nahi raha"*. The yearly register (v2.38) read
+only CL/SL — the two that make the 20. `GET /api/leave` now adds `yearly.off` {A, AD, UL, HF}
+(days MARKED, every month of the year, not only unpaid-rule months) and `yearly.away` =
+CL + SL + UL + A + AD + HF/2. **Only CL+SL count towards the limit** — whether absences or UL
+should eat into the 20 was put to Dinesh, not assumed.
+
 ### The dashboard, laid out for management (v2.51.0) — `shared/actionCenter.js`
 
 Dinesh sent an "HRMS Dashboard UI/UX Improvement" brief with a mock-up. **Measured first:**

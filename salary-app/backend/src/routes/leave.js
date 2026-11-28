@@ -1,7 +1,7 @@
 import { NOTICE_KEY, noticeRule } from '../attendanceSelf.js';
 import { normaliseNoticeRule } from '../../../shared/leaveNotice.js';
 import { Router } from 'express';
-import { leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
+import { daysAwayInYear, leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
 import { yearlyLeave } from '../../../shared/leavePolicy.js';
 import { applyAutoDouble, autoDoubleRule, autoDoubledIn, missingOutSetting, setAutoDoubleRule, setMissingOutSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
@@ -53,9 +53,16 @@ leaveRouter.get('/', (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
   const policy = leavePolicy();
   const used = unpaidLeaveUsed(year);
+  const away = daysAwayInYear(year);
   const rows = leaveSummary(year).map((row) => {
     const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
-    return { ...row, yearly: { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: line.CL + line.SL }) } };
+    const off = away.get(row.employee_id) || { A: 0, AD: 0, UL: 0, HF: 0 };
+    // Days away altogether: the leave, the absences, half a day for a half day.
+    const total = line.CL + line.SL + off.UL + off.A + off.AD + off.HF / 2;
+    return {
+      ...row,
+      yearly: { ...line, ...yearlyLeave({ limit: policy.yearly_limit, used: line.CL + line.SL }), off, away: total },
+    };
   });
   res.json({ year, rows, policy });
 });

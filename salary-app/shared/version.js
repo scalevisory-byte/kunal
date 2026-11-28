@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.51.1';
+export const VERSION = '2.51.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.51.2',
+    date: '28 Nov 2026',
+    title: 'The leave register shows absences and unpaid leave too',
+    items: [
+      'Leave \u2192 Balances read only casual and sick leave, so a month full of **A**, **UL**, **AD** and **HF** on the grid read as nil there. It now has columns for **unpaid leave, absent, absent without approval and half days**, plus **Days away** in all, counted straight off the attendance grid for the whole year.',
+      'Only casual and sick leave still count towards the yearly limit of 20 \u2014 the new columns are shown beside it, not inside it. A tick shows only the people with days away; the printed register carries the same columns.',
+    ],
+  },
   {
     version: '2.51.1',
     date: '28 Nov 2026',

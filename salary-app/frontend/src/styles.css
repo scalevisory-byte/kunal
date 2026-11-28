@@ -6649,8 +6649,10 @@ button.time-pick-btn:hover, .time-pick:focus-within button.time-pick-btn { opaci
 button.time-pick-btn:disabled { display: none; }
 
 /* v2.38.0 — the year's leave against one limit. */
-table.sheet.leave-yearly th.num, table.sheet.leave-yearly td.num { width: 9%; }
-table.sheet.leave-yearly .leave-bar-col { width: 16%; }
+table.sheet.leave-yearly th.num, table.sheet.leave-yearly td.num { width: 6.5%; }
+table.sheet.leave-yearly .leave-bar-col { width: 10%; }
+/* The days away beside the leave: a line between, so the two halves read apart. */
+table.sheet.leave-yearly .ly-away { border-left: 2px solid var(--line); }
 .leave-bar { display: block; height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; min-width: 80px; }
 .leave-bar i { display: block; height: 100%; background: var(--brand); }
 .leave-bar i.near { background: #f5a623; }

@@ -2612,6 +2612,35 @@ export function ensureLeavePolicy({ today = todayIso() } = {}) {
  * counted ONLY on months that charge it - a CL on October's grid was paid
  * leave under the old rule and is not part of this year's twenty.
  */
+/**
+ * The OTHER days away in a calendar year (v2.51.2): absent, absent without
+ * approval, unpaid leave and half days, counted off the same grid the salary
+ * is paid from. Dinesh: *"attendance me itni sari absent and leave he, leave
+ * report me aa hi nahi raha"* - the register only read CL and SL, the two
+ * that make the yearly limit, so a month full of A and UL read as nil.
+ *
+ * Every month of the year, not only the ones on the unpaid-leave rule: an
+ * absence is an absence whatever the leave rule was. Counted as DAYS MARKED
+ * (an AD is one day away, even though it is docked two).
+ */
+export function daysAwayInYear(year) {
+  const rows = db
+    .prepare(
+      `SELECT a.employee_id, a.code, COUNT(*) AS days
+         FROM attendance a JOIN periods p ON p.id = a.period_id
+        WHERE p.year = ? AND a.code IN ('A', 'AD', 'UL', 'HF')
+        GROUP BY a.employee_id, a.code`
+    )
+    .all(Number(year));
+  const out = new Map();
+  for (const r of rows) {
+    const line = out.get(r.employee_id) || { A: 0, AD: 0, UL: 0, HF: 0 };
+    line[r.code] = r.days;
+    out.set(r.employee_id, line);
+  }
+  return out;
+}
+
 export function unpaidLeaveUsed(year, employeeId = null) {
   const params = [Number(year)];
   let filter = '';
