@@ -1558,6 +1558,81 @@ export default function Dashboard({
         ))}
       </div>
 
+      <div className={`dash-3${departments.length > 1 ? '' : ' two'}`}>
+        <div className="pcard">
+          <div className="pcard-head">
+            <Glyph name="chart" size={16} />
+            Attendance trend
+            <span className="spacer" />
+            {[['daily', 'Daily'], ['monthly', 'Monthly'], ['company', 'Company']].map(([key, label]) => (
+              <button
+                key={key}
+                className={trendBy === key ? 'on' : undefined}
+                onClick={() => setTrendBy(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="pcard-body">
+            {/*
+              * Three readings of one figure, never three figures. Daily is
+              * this month day by day, monthly is the last few months, and
+              * company is each company's own rate - all from
+              * `attendancePercent`, so no two of them can disagree.
+              */}
+            <LineChart
+              points={trendPoints}
+              onPoint={(p) => {
+                if (trendBy === 'daily' && p.day) setDay(p.day);
+                if (trendBy === 'monthly' && p.periodId && onPeriod) onPeriod(p.periodId);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="pcard">
+          <div className="pcard-head">
+            <Glyph name="people" size={16} />
+            Company wise attendance
+          </div>
+          <div className="pcard-body">
+            <Donut
+              slices={companies.map((c, i) => ({
+                label: c.name,
+                /* Sized by HEADCOUNT, labelled with its own rate - a company
+                   of four and a company of forty are not the same slice. */
+                weight: c.totals.count,
+                text: presentRate(c.rows),
+                colour: `var(--viz-s${(i % 4) + 1})`,
+              }))}
+              middle={attendedRate === '-' ? '—' : attendedRate}
+              caption="overall"
+            />
+          </div>
+        </div>
+
+        {departments.length > 1 && (
+          <div className="pcard">
+            <div className="pcard-head">
+              <Glyph name="building" size={16} />
+              By department
+            </div>
+            <div className="pcard-body">
+              <BarRows
+                rows={departments.map((d) => ({
+                  label: d.name,
+                  value: d.count,
+                  text: `${d.count}`,
+                  rate: d.rate,
+                }))}
+                note={(r) => `${r.rate} attendance`}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       <ActionCenter groups={actionGroups} onGo={onGo} narrowed={Boolean(dept || companyId)} />
 
 
@@ -2206,81 +2281,6 @@ export default function Dashboard({
           </p>
         )}
           </>
-        )}
-      </div>
-
-      <div className={`dash-3${departments.length > 1 ? '' : ' two'}`}>
-        <div className="pcard">
-          <div className="pcard-head">
-            <Glyph name="chart" size={16} />
-            Attendance trend
-            <span className="spacer" />
-            {[['daily', 'Daily'], ['monthly', 'Monthly'], ['company', 'Company']].map(([key, label]) => (
-              <button
-                key={key}
-                className={trendBy === key ? 'on' : undefined}
-                onClick={() => setTrendBy(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="pcard-body">
-            {/*
-              * Three readings of one figure, never three figures. Daily is
-              * this month day by day, monthly is the last few months, and
-              * company is each company's own rate - all from
-              * `attendancePercent`, so no two of them can disagree.
-              */}
-            <LineChart
-              points={trendPoints}
-              onPoint={(p) => {
-                if (trendBy === 'daily' && p.day) setDay(p.day);
-                if (trendBy === 'monthly' && p.periodId && onPeriod) onPeriod(p.periodId);
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="pcard">
-          <div className="pcard-head">
-            <Glyph name="people" size={16} />
-            Company wise attendance
-          </div>
-          <div className="pcard-body">
-            <Donut
-              slices={companies.map((c, i) => ({
-                label: c.name,
-                /* Sized by HEADCOUNT, labelled with its own rate - a company
-                   of four and a company of forty are not the same slice. */
-                weight: c.totals.count,
-                text: presentRate(c.rows),
-                colour: `var(--viz-s${(i % 4) + 1})`,
-              }))}
-              middle={attendedRate === '-' ? '—' : attendedRate}
-              caption="overall"
-            />
-          </div>
-        </div>
-
-        {departments.length > 1 && (
-          <div className="pcard">
-            <div className="pcard-head">
-              <Glyph name="building" size={16} />
-              By department
-            </div>
-            <div className="pcard-body">
-              <BarRows
-                rows={departments.map((d) => ({
-                  label: d.name,
-                  value: d.count,
-                  text: `${d.count}`,
-                  rate: d.rate,
-                }))}
-                note={(r) => `${r.rate} attendance`}
-              />
-            </div>
-          </div>
         )}
       </div>
 

@@ -2259,8 +2259,9 @@ listing ten of the same lines twice, today's figures printed three times (tiles,
 the roll call's own 12), two daily charts of the same days, the month across six cards, no
 department filter. After: ~3,300 px, Action Center at 352 px.
 
-- **Order:** filter strip (day + **Department**) → nine tiles → Priority Action Center →
-  roll call ("Today's attendance") → trend + company donut + by department → **Monthly
+- **Order:** filter strip (day + **Department**) → nine tiles → trend + company donut + by
+  department (moved second in v2.51.1, Dinesh: *"chart wala boxes k bad second me rakho"*) →
+  Priority Action Center → roll call ("Today's attendance") → **Monthly
   summary** (one card, the old month/attendance/hours/Sunday/statutory/by-company cards
   behind *show the detail*) → who stands out → upcoming (dates + Filing) → asset alerts →
   front desk + WhatsApp message.

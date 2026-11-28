@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.51.0';
+export const VERSION = '2.51.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.51.1',
+    date: '28 Nov 2026',
+    title: 'Dashboard: the charts come straight after the tiles',
+    items: [
+      'The attendance trend, company and department charts now sit **second**, directly under the nine tiles, with the Priority Action Center after them.',
+    ],
+  },
   {
     version: '2.51.0',
     date: '28 Nov 2026',

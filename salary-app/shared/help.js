@@ -152,7 +152,7 @@ export const HELP = [
     tab: 'dashboard',
     keywords: ['dashboard', 'kpi', 'action center', 'pending', 'urgent', 'department filter', 'monthly summary', 'upcoming', 'asset alerts', 'kya pending hai'],
     lines: [
-      'Top to bottom: the **filters** (month and company in the strip, **Department** on the dashboard), **nine tiles for the day**, the **Priority Action Center**, **today\u2019s attendance**, the trends, the **monthly summary**, who stands out, **upcoming** dates and filing, **asset alerts**, then the front desk and the WhatsApp message.',
+      'Top to bottom: the **filters** (month and company in the strip, **Department** on the dashboard), **nine tiles for the day**, the **trend charts**, the **Priority Action Center**, **today\u2019s attendance**, the **monthly summary**, who stands out, **upcoming** dates and filing, **asset alerts**, then the front desk and the WhatsApp message.',
       '**Every figure follows the filters.** Choosing a department narrows the tiles, the roll call, the trend and the month together. Approvals and renewals are for the whole office, and the Action Center says so when a filter is on.',
       '**The Action Center is every pending thing, once**, in six piles: Urgent, Attendance, Payroll & payments, Employee, Assets & warranty, Compliance & documents. Each line shows how many records, its priority, a due date where the line names one, and who acts \u2014 then **Open** goes to the screen that can do it.',
       'The **monthly summary** is one card; **show the detail** opens the month card, the hours, Sunday duty, statutory and the by-company table underneath it.',
