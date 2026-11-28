@@ -152,7 +152,7 @@ punchRouter.post('/:token/requests', rateLimit(10, 'requests'), (req, res) => {
   try {
     // The employee id comes from the token, never from the body - otherwise a
     // punch link could raise a request in somebody else's name.
-    res.status(201).json(createRequest({ ...(req.body || {}), employee_id: employee.id }));
+    res.status(201).json(createRequest({ ...(req.body || {}), employee_id: employee.id }, { byEmployee: true }));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

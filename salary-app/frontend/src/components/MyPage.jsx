@@ -19,6 +19,8 @@ import { Avatar } from './EmployeePhoto.jsx';
 import Help from './Help.jsx';
 import MyDashboard from './my/MyDashboard.jsx';
 import { WEEKDAYS, monthWeeks } from '../../../shared/monthGrid.js';
+import { noticeCheck, workingDayFor } from '../../../shared/leaveNotice.js';
+import { todayIso } from '../../../shared/today.js';
 import MyHolidays from './my/MyHolidays.jsx';
 import MyDocuments from './my/MyDocuments.jsx';
 import MyAssets from './my/MyAssets.jsx';
@@ -886,6 +888,8 @@ function MyLeave({ onError }) {
   const remote = form.code === 'WH';
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
+  const [noticeRule, setNoticeRule] = useState(null);
+  const [weeklyOff, setWeeklyOff] = useState({});
 
   const load = async () => {
     try {
@@ -896,6 +900,8 @@ function MyLeave({ onError }) {
       ]);
       setLeave(l);
       setRequests(r.requests || []);
+      setNoticeRule(r.notice_rule || null);
+      setWeeklyOff(r.weekly_off || {});
       setMonths(m.months || []);
       // Default to the month that is still open, which is the one anybody is
       // applying for.
@@ -932,6 +938,19 @@ useEffect(() => {
   }, []);
 
   const chosen = months.find((m) => String(m.period_id) === String(form.period_id)) || null;
+  /* The contract's notice timeline, said BEFORE it is sent. The server works
+     the same sum out again from when the request was raised. */
+  const notice =
+    !hours && !remote && noticeRule && chosen && form.day
+      ? noticeCheck({
+          appliedOn: todayIso(),
+          startIso: dayDate(chosen, form.day),
+          endIso: dayDate(chosen, form.to_day || form.day),
+          code: form.code,
+          isWorking: workingDayFor(weeklyOff),
+          rule: noticeRule,
+        })
+      : null;
 
   const apply = async () => {
     setSaid('');
@@ -1124,6 +1143,13 @@ useEffect(() => {
           >
             Send it
           </button>
+          {notice ? (
+            <span className={`small ${notice.short ? 'warn-text' : 'muted'}`}>
+              {notice.short
+                ? `Short notice — ${notice.days} day${notice.days === 1 ? '' : 's'} off should be asked for ${notice.needed} working days ahead, and this gives ${notice.given}.${noticeRule?.mode === 'refuse' ? ' The office has set this to be refused.' : ' You can still send it; the office sees it.'}`
+                : notice.words}
+            </span>
+          ) : null}
           <span className="muted small">
             {said ||
               (remote
@@ -1147,6 +1173,7 @@ useEffect(() => {
                     : ATTENDANCE_CODES[r.code]?.label || r.kind}{' '}
                   · {r.to_day ? `${r.day}–${r.to_day}` : r.day}
                   <span className="muted small"> {r.reason}</span>
+                  {r.notice?.short ? <span className="small warn-text"> · {r.notice.words}</span> : null}
                   {r.cancelled_at ? (
                     <span className="muted small"> · cancelled{r.cancel_reason ? ` — ${r.cancel_reason}` : ''}</span>
                   ) : r.cancel_requested_at ? (
@@ -1332,6 +1359,7 @@ function MyTeam({ onError }) {
                     {kindLabel(r.kind)} · {describeRequest(r)}
                   </div>
                   {r.reason ? <div className="small">“{r.reason}”</div> : null}
+                  {r.notice ? <div className={`small ${r.notice.short ? 'warn-text' : 'muted'}`}>{r.notice.words}</div> : null}
                   {/* Their balance, before the button: sparing somebody for
                       five days who has two is a different decision. */}
                   {balanceLine(r.leave_balance) ? (

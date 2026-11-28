@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.49.1';
+export const VERSION = '2.50.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.50.0',
+    date: '28 Nov 2026',
+    title: 'Leave notice, from the employment contract',
+    items: [
+      'The contract\u2019s **leave request timeline** is checked on every leave application: 1 day off asked for **2 working days ahead**, 2 days **3 ahead**, 3 or more **7 ahead**.',
+      'Counted in working days from the day it was asked up to the day before the leave \u2014 asking on Monday for Wednesday is 2. The person\u2019s weekly off counts as neither notice nor leave.',
+      'The leave form says **short notice** before it is sent, and the office queue, the manager\u2019s team page and the employee\u2019s own list say it beside the request.',
+      'By default it is a **flag, not a refusal**. Leave \u2192 Notice can switch it to refuse when an employee applies themselves; the office recording a leave somebody rang about is never refused, and sick leave needs no notice.',
+    ],
+  },
   {
     version: '2.49.1',
     date: '28 Nov 2026',

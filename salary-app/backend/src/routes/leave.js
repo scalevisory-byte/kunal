@@ -1,3 +1,5 @@
+import { NOTICE_KEY, noticeRule } from '../attendanceSelf.js';
+import { normaliseNoticeRule } from '../../../shared/leaveNotice.js';
 import { Router } from 'express';
 import { leavePolicy, setLeavePolicy, unpaidLeaveUsed } from '../db.js';
 import { yearlyLeave } from '../../../shared/leavePolicy.js';
@@ -477,6 +479,16 @@ leaveRouter.put('/auto-double', requireAbility('approve'), (req, res) => {
  * people who can approve a day's marks. Reading it is open to anybody with the
  * attendance screen, because the grid shows the reason on a day.
  */
+/* The contract's leave-notice timeline (shared/leaveNotice.js). Reading is
+   for anybody with Leave; changing it, like every rule that decides what
+   happens to somebody's application, needs the approve ability. */
+leaveRouter.get('/notice', (_req, res) => res.json({ rule: noticeRule() }));
+
+leaveRouter.put('/notice', requireAbility('approve'), (req, res) => {
+  setSetting(NOTICE_KEY, normaliseNoticeRule(req.body || {}), req.actor?.name || 'office');
+  res.json({ rule: noticeRule() });
+});
+
 leaveRouter.get('/missing-out', (_req, res) => res.json({ rule: missingOutSetting() }));
 
 leaveRouter.put('/missing-out', requireAbility('approve'), (req, res) => {

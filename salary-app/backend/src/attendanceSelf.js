@@ -3,6 +3,7 @@ import {
   db,
   getEmployee,
   getPeriod,
+  getSetting,
   leavePolicy,
   listEmployees,
   setAttendance,
@@ -11,6 +12,8 @@ import {
 import { RETIRED_LEAVE_CODES, leaveIsUnpaid } from '../../shared/calc.js';
 import { LIMITED_LEAVE, leaveLimitProblem } from '../../shared/leavePolicy.js';
 import { config } from './config.js';
+import { isoOf } from '../../shared/today.js';
+import { noticeCheck, normaliseNoticeRule, requestSpan, workingDayFor } from '../../shared/leaveNotice.js';
 import { log } from './logger.js';
 import { judgePunch, localStamp, punchAllowed, punchesToDay } from '../../shared/punchClock.js';
 import {
@@ -290,6 +293,7 @@ export const listRequests = ({ status, employee_id, period_id } = {}) => {
     .prepare(
       `SELECT r.*, e.name AS employee_name, e.code AS employee_code, c.name AS company_name,
               e.department, e.reports_to_id, e.company_id,
+              e.weekly_off, c.weekly_off AS company_weekly_off,
               p.label AS period_label, p.year, p.month, p.leave_unpaid
        FROM attendance_requests r
        JOIN employees e ON e.id = r.employee_id
@@ -298,8 +302,54 @@ export const listRequests = ({ status, employee_id, period_id } = {}) => {
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY (r.status != 'pending'), r.created_at ASC`
     )
-    .all(params);
+    .all(params)
+    .map(withNoticeUsing(noticeRule()));
 };
+
+/* ---------------- leave notice (shared/leaveNotice.js) ---------------- */
+
+export const NOTICE_KEY = 'leave_notice';
+export const noticeRule = () => normaliseNoticeRule(getSetting(NOTICE_KEY, null) || {});
+
+/** The local date a stored UTC stamp falls on. */
+const localDayOf = (stamp) => (stamp ? isoOf(new Date(`${String(stamp).replace(' ', 'T')}Z`)) : '');
+
+/**
+ * A leave application, judged against the contract's notice timeline.
+ * Worked out on every read from when it was raised - never stored, so it
+ * cannot drift. Only a `leave` request is judged: a day at home, a few hours
+ * off or a field day are not leave.
+ */
+export function noticeFor(request, { rule = noticeRule(), appliedOn } = {}) {
+  if (request?.kind !== 'leave') return null;
+  let row = request;
+  if (!row.year || !row.month) {
+    const period = getPeriod(Number(row.period_id));
+    if (!period) return null;
+    row = { ...row, year: period.year, month: period.month };
+  }
+  if (row.weekly_off === undefined && row.employee_id) {
+    const e = getEmployee(Number(row.employee_id));
+    const c = e ? db.prepare('SELECT weekly_off FROM companies WHERE id = ?').get(e.company_id) : null;
+    row = { ...row, weekly_off: e?.weekly_off ?? null, company_weekly_off: c?.weekly_off ?? null };
+  }
+  const span = requestSpan(row);
+  if (!span) return null;
+  return noticeCheck({
+    appliedOn: appliedOn || localDayOf(row.created_at),
+    startIso: span.start,
+    endIso: span.end,
+    code: row.code,
+    isWorking: workingDayFor(row),
+    rule,
+  });
+}
+
+const withNoticeUsing = (rule) => (row) => {
+  const notice = row ? noticeFor(row, { rule }) : null;
+  return notice ? { ...row, notice } : row;
+};
+const withNotice = (row) => withNoticeUsing(noticeRule())(row);
 
 /**
  * The reporting manager, and whether they are able to decide anything.
@@ -370,7 +420,12 @@ export function leaveLimitFor(request, { raising = false, excludeId = null } = {
   });
 }
 
-export function createRequest(body) {
+/**
+ * @param byEmployee the employee raising it themselves (their login or their
+ *   punch link). Only then can the notice rule REFUSE: the office typing in a
+ *   leave somebody rang about is recording it, not asking.
+ */
+export function createRequest(body, { byEmployee = false } = {}) {
   // The month's own hours decide what counts as "a whole day or more", so a
   // nine-hour office and an eight-hour one draw the line in different places.
   const hoursPerDay = Number(getPeriod(Number(body.period_id))?.hours_per_day) || 9;
@@ -378,6 +433,13 @@ export function createRequest(body) {
   if (!ok) throw new Error(problems.join('; '));
   const limitProblem = leaveLimitFor(body, { raising: true });
   if (limitProblem) throw new Error(limitProblem);
+  if (byEmployee && body.kind === 'leave') {
+    const rule = noticeRule();
+    const notice = rule.mode === 'refuse' ? noticeFor(body, { rule, appliedOn: isoOf(new Date()) }) : null;
+    if (notice?.short) {
+      throw new Error(`${notice.words.replace(/^short notice/, 'Too short notice')} — a ${notice.days}-day leave must be asked for ${notice.needed} working days ahead. Ask the office.`);
+    }
+  }
   const id = db
     .prepare(
       `INSERT INTO attendance_requests
@@ -404,7 +466,7 @@ export function createRequest(body) {
           ? null
           : Math.abs(Math.round(Number(body.minutes))),
     }).lastInsertRowid;
-  return getRequest(id);
+  return withNotice(getRequest(id));
 }
 
 /**

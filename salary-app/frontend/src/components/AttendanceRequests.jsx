@@ -186,6 +186,10 @@ export default function AttendanceRequests({ period, onReload, onError }) {
                           {balanceLine(r.leave_balance).text}
                         </div>
                       ) : null}
+                      {/* The contract's notice timeline, worked out from when it was raised. */}
+                      {r.notice ? (
+                        <div className={`small ${r.notice.short ? 'warn-text' : 'muted'}`}>{r.notice.words}</div>
+                      ) : null}
                     </td>
                     <td className="small">{r.reason}</td>
                     <td className="small muted">{when(r.created_at)}</td>

@@ -2251,6 +2251,27 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leave notice, from the employment contract (v2.50.0) — `shared/leaveNotice.js`
+
+Dinesh: *"Leave request notice wala bhi bana do"* — the contract's timeline: 1 day off asked
+for 2 working days ahead, 2 days for 3, 3+ for 7.
+
+- **Counted in working days from the day it was raised up to the day before the leave** —
+  Monday for Wednesday is 2. The person's weekly off (`workingDayFor`, their policy else the
+  company's) is neither notice nor leave, so Fri–Mon over a Sunday is a 3-day leave.
+- **DERIVED ON READ, NEVER STORED.** `listRequests` attaches `notice` (days, needed, given,
+  short, exempt, words) from `created_at`'s local date, so it cannot drift. Only `kind:
+  'leave'` is judged — WH, OD and short leave are not leave.
+- **A FLAG, NOT A REFUSAL, by default** (`settings.leave_notice`, mode `warn`). `refuse` turns
+  away only an EMPLOYEE applying (`createRequest(body, { byEmployee: true })` from `/api/me`
+  and the punch link); the office recording a leave somebody rang about is never refused, and
+  an approval is never blocked. **Sick leave is exempt by default** — nobody gives notice of a
+  fever.
+- Shown on the employee's form before sending (`/me/requests` returns `notice_rule` and the
+  weekly-off policies so the browser runs the same `noticeCheck`), their own list, the
+  manager's team page and the office queue. Rule panel: Leave → **Notice** (PUT behind
+  `approve`). `.warn` has no generic rule — the flag uses `warn-text`.
+
 ### Only the contract's bonus, and the leave bonus register (v2.49.0)
 
 Dinesh: *"Apply only leave bonus formula and nake leave bonus register"*. Asked which reading,

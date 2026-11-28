@@ -753,6 +753,20 @@ export const HELP = [
     note: 'NOTHING MARKED IS NOT A YEAR WITH NO LEAVE. Somebody with no marks at all is held, never paid \u2014 and leave in months the app does not hold is uncounted, so pay once the year is in. Working it out pays nobody: the money goes on only through the Pay button, which names the month, as an addition with a note on the payslip.'
   },
   {
+    id: 'leave-notice',
+    staff: true,
+    title: 'How much notice a leave needs',
+    tab: 'leave',
+    keywords: ['notice', 'advance', 'short notice', 'pehle batana', 'kitne din pehle', 'leave timeline', 'contract'],
+    lines: [
+      'From the employment contract: **1 day** off is asked for **2 working days** ahead, **2 days** for **3**, **3 or more** for **7**.',
+      'Counted from the day you ask up to the day before the leave. Asking on Monday for Wednesday is 2 working days. A weekly off counts as neither.',
+      'The leave form says "short notice" before you send it; whoever decides sees the same words beside your request.',
+      'Leave → **Notice** sets the rule. By default short notice is flagged and still sent; it can be set to refuse an employee applying themselves.',
+    ],
+    note: 'A FLAG, NOT A REFUSAL, unless the office chooses otherwise. Sick leave needs no notice, and the office recording a leave somebody rang about is never refused — the rule is about asking, not about being ill.',
+  },
+  {
     id: 'leave-cancel',
     staff: true,
     title: 'Cancelling a leave that was already approved',

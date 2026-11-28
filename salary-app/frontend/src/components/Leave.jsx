@@ -11,6 +11,7 @@ import SandwichLeave from './SandwichLeave.jsx';
 import UnapprovedLeave from './UnapprovedLeave.jsx';
 import WeeklyOff from './WeeklyOff.jsx';
 import LeaveYearly from './LeaveYearly.jsx';
+import LeaveNotice from './LeaveNotice.jsx';
 
 /**
  * The leave register for a calendar year.
@@ -306,6 +307,15 @@ export default function Leave({
     );
   }
 
+  if (view === 'notice') {
+    return (
+      <section className="stack">
+        <LeaveTabs view={view} setView={setView} />
+        <LeaveNotice />
+      </section>
+    );
+  }
+
   if (view === 'sandwich') {
     return (
       <section className="stack">
@@ -558,6 +568,7 @@ function LeaveTabs({ view, setView }) {
         ['weekly', 'The day off'],
         ['unapproved', 'Without approval'],
         ['sandwich', 'Sandwich leave'],
+        ['notice', 'Notice'],
       ].map(([key, label]) => (
         <button key={key} className={view === key ? 'active' : undefined} onClick={() => setView(key)}>
           {label}

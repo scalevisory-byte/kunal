@@ -6,6 +6,7 @@ import { logoDataUri } from '../companyLogos.js';
 import fs from 'node:fs';
 import {
   addDocument,
+  db,
   deleteDocument,
   getDocument,
   getEmployee,
@@ -27,6 +28,7 @@ import {
   getRequest,
   listPunches,
   listRequests,
+  noticeRule,
   recordPunch,
   selfServiceConfig,
   askToCancel,
@@ -307,9 +309,22 @@ meRouter.get('/report', (req, res) => {
 
 /* ---------------- the things they can raise ---------------- */
 
+const weeklyOffOf = (employeeId) => {
+  const row = db
+    .prepare('SELECT e.weekly_off, c.weekly_off AS company_weekly_off FROM employees e JOIN companies c ON c.id = e.company_id WHERE e.id = ?')
+    .get(Number(employeeId));
+  return { weekly_off: row?.weekly_off ?? null, company_weekly_off: row?.company_weekly_off ?? null };
+};
+
 meRouter.get('/requests', (req, res) =>
   // With whose move it is, so "waiting" can say WHO it is waiting on.
-  res.json({ requests: withLeaveContext(listRequests({ employee_id: req.employeeId })) })
+  res.json({
+    requests: withLeaveContext(listRequests({ employee_id: req.employeeId })),
+    // So the leave form can say "short notice" BEFORE it is sent: the rule,
+    // and the two weekly-off policies that decide which days are working days.
+    notice_rule: noticeRule(),
+    weekly_off: weeklyOffOf(req.employeeId),
+  })
 );
 
 /**
@@ -328,7 +343,7 @@ meRouter.post('/requests', (req, res) => {
         ...req.body,
         // From the LOGIN, never the body.
         employee_id: req.employeeId,
-      })
+      }, { byEmployee: true })
     );
   } catch (err) {
     res.status(400).json({ error: err.message });
