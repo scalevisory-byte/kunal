@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { LEAVE_TYPES, calculateRow } from '../../../shared/calc.js';
 import { leaveRegister, leaveRegisterCsv, lopRegister, lopRegisterCsv } from '../../../shared/leaveRegister.js';
 import { rupees } from '../format.js';
+import { todayIso } from '../../../shared/today.js';
 import { col, num, printReport } from '../printReport.js';
 
 /**
@@ -161,13 +162,13 @@ function LopRegister({ payroll }) {
 }
 
 function MonthRegister({ payroll }) {
-  const { lines, totals } = useMemo(() => {
+  const { lines, totals, left_off: leftOff = [] } = useMemo(() => {
     if (!payroll) return { lines: [], totals: null };
     const rows = (payroll.rows || []).map((row) => ({
       ...row,
       ...calculateRow(row, payroll.period, row.attendance),
     }));
-    return leaveRegister(rows, payroll.period);
+    return leaveRegister(rows, payroll.period, { today: todayIso() });
   }, [payroll]);
 
   const save = () => {
@@ -175,7 +176,7 @@ function MonthRegister({ payroll }) {
       ...row,
       ...calculateRow(row, payroll.period, row.attendance),
     }));
-    const blob = new Blob([leaveRegisterCsv(rows, payroll.period)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([leaveRegisterCsv(rows, payroll.period, { today: todayIso() })], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -218,6 +219,14 @@ function MonthRegister({ payroll }) {
           </button>
         )}
       </div>
+
+      {leftOff.length ? (
+        <p className="muted small" title={leftOff.join(', ')}>
+          <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>{' '}
+          — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Their pay is untouched;
+          the Unpaid leave / LOP report still shows anything docked from them.
+        </p>
+      ) : null}
 
       {!lines.length ? (
         <p className="muted small">Nobody took leave or was absent this month.</p>

@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the monthly leave register (v2.57.10)
+
+Dinesh: *"monthly leave register me bhi left wale hata do"*. `hasLeft` moved into
+`shared/leaveRegister.js` (re-exported from `leaveReports.js`, which imports `leaveLine` from there —
+the other way round would be a circular import). `leaveRegister(rows, period, { today })` drops
+leavers and returns `left_off` **only when `today` is passed**, so every older caller is unchanged;
+`MonthRegister` passes `todayIso()` for the screen and the CSV and names who was left out. The LOP
+report deliberately still carries leavers.
+
 ### Leavers off the department-wise leave report (v2.57.9)
 
 Dinesh: *"department wise leave report me bhi left wale hata do"*. The report is built off the month's

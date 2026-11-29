@@ -155,7 +155,25 @@ export function lopRegisterCsv(rows = [], period = null) {
   return `\ufeff${[head.map(esc).join(','), ...body, foot].join('\n')}\n`;
 }
 
-export function leaveRegister(rows = [], period = null) {
+/*
+ * Somebody who has LEFT (v2.57.9, moved here in v2.57.10 so leaveReports.js
+ * can import it without a circle): `active` explicitly 0/false/'0', or a
+ * leaving date before today. A row with no `active` field is NOT a leaver, and
+ * somebody serving notice is still here until their date passes.
+ */
+export const hasLeft = (row = {}, today = '') =>
+  row.active === 0 || row.active === false || row.active === '0' ||
+  Boolean(row.left_on && today && String(row.left_on).slice(0, 10) < today);
+
+/*
+ * v2.57.10, "monthly leave register me bhi left wale hata do": given `today`,
+ * people who have left are taken off the register and NAMED in `left_off`.
+ * Without `today` nothing is dropped, so every older caller is unchanged.
+ * Their pay is untouched; the LOP report still carries them.
+ */
+export function leaveRegister(allRows = [], period = null, { today = '' } = {}) {
+  const left_off = today ? allRows.filter((r) => hasLeft(r, today)).map((r) => r.employee_name || r.name || '') : [];
+  const rows = today ? allRows.filter((r) => !hasLeft(r, today)) : allRows;
   const lines = rows
     .map((row) => leaveLine(row, period))
     // Only people who took leave or were absent. A register of eighty-five
@@ -193,7 +211,7 @@ export function leaveRegister(rows = [], period = null) {
       totals.by_kind[kind.code].amount += kind.amount;
     }
   }
-  return { lines, totals };
+  return { lines, totals, left_off };
 }
 
 const esc = (v) => {
@@ -201,8 +219,8 @@ const esc = (v) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-export function leaveRegisterCsv(rows = [], period = null) {
-  const { lines, totals } = leaveRegister(rows, period);
+export function leaveRegisterCsv(rows = [], period = null, opts = {}) {
+  const { lines, totals } = leaveRegister(rows, period, opts);
   const head = [
     'Employee code', 'Employee', 'Company', 'Per day',
     ...LEAVE_TYPES.flatMap((k) => [`${k.label} days`, `${k.label} ₹`]),

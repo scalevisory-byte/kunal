@@ -193,3 +193,23 @@ test('Reports sends the LOP report to its own view', () => {
   const reports = fs.readFileSync(new URL('../../frontend/src/components/Reports.jsx', import.meta.url), 'utf8');
   assert.match(reports, /'leave-lop':[^\n]*<LeaveRegister payroll=\{shown\} lop \/>/);
 });
+
+test('the monthly leave register leaves out people who have left, and names them', () => {
+  const rule = { ...period, leave_unpaid: 1 };
+  const on = (id, name, extra, attendance) => {
+    const row = { employee_id: id, employee_name: name, salary: 26000, pf: 0, esi: 0, attendance, ...extra };
+    return { ...row, ...calculateRow(row, rule, attendance) };
+  };
+  const rows = [
+    on(901, 'STILL HERE', { active: 1 }, { 2: 'CL' }),
+    on(902, 'MARKED LEFT', { active: 0 }, { 2: 'A' }),
+    on(903, 'DATE PASSED', { active: 1, left_on: '2026-11-10' }, { 20: 'A' }),
+    on(904, 'ON NOTICE', { active: 1, left_on: '2026-12-15' }, { 3: 'SL' }),
+  ];
+  const out = leaveRegister(rows, rule, { today: '2026-11-29' });
+  assert.deepEqual(out.left_off, ['MARKED LEFT', 'DATE PASSED']);
+  assert.deepEqual(out.lines.map((l) => l.employee_name).sort(), ['ON NOTICE', 'STILL HERE']);
+  // Without a today nothing is dropped - every older caller is unchanged.
+  assert.equal(leaveRegister(rows, rule).lines.length, 4);
+  assert.doesNotMatch(leaveRegisterCsv(rows, rule, { today: '2026-11-29' }), /MARKED LEFT/);
+});

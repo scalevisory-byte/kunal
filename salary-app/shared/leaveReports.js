@@ -19,7 +19,7 @@
  */
 
 import { isOpen, kindLabel } from './attendanceRequests.js';
-import { leaveLine } from './leaveRegister.js';
+import { hasLeft, leaveLine } from './leaveRegister.js';
 import { todayIso } from './today.js';
 
 const NO_DEPARTMENT = 'No department set';
@@ -49,9 +49,7 @@ export const SUMMARY_CODES = ['CL', 'SL', 'PL', 'UL'];
  * report - and NAMED in `left_off`, never silently dropped. Their pay is
  * untouched; the monthly register and the LOP report still carry them.
  */
-export const hasLeft = (row = {}, today = '') =>
-  row.active === 0 || row.active === false || row.active === '0' ||
-  Boolean(row.left_on && today && String(row.left_on).slice(0, 10) < today);
+export { hasLeft };
 
 export function leaveByDepartment(allRows = [], period = null, { today = '' } = {}) {
   const left_off = allRows.filter((r) => hasLeft(r, today)).map((r) => r.employee_name || r.name || '');
