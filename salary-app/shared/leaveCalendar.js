@@ -21,6 +21,7 @@
 
 import { isWeeklyOff, policyFor } from './weeklyOff.js';
 import { COUNTS_TOWARDS_LIMIT, LIMIT_WEIGHT } from './leavePolicy.js';
+import { hasLeft } from './leaveRegister.js';
 
 /*
  * v2.57.4 - "leave calendar report me bhi same karo". The calendar showed
@@ -40,7 +41,15 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
  * @param requests  open attendance requests, as the queue holds them
  * @param holidays  the month's holidays
  */
-export function leaveCalendar({ rows = [], period = {}, requests = [], holidays = [] } = {}) {
+export function leaveCalendar({ rows: allRows = [], period = {}, requests: allRequests = [], holidays = [], today = '' } = {}) {
+  /* v2.57.12, "leave calendar report me bhi left wale hata do": the same rule
+     as the leave registers - given `today`, somebody who has left is off the
+     calendar (their marks AND anything they had waiting) and named in
+     `left_off`. Without `today` nothing is dropped. */
+  const gone = today ? allRows.filter((r) => hasLeft(r, today)) : [];
+  const goneIds = new Set(gone.map((r) => Number(r.employee_id)));
+  const rows = allRows.filter((r) => !goneIds.has(Number(r.employee_id)));
+  const requests = allRequests.filter((r) => !goneIds.has(Number(r.employee_id)));
   const year = Number(period.year);
   const month = Number(period.month);
   const total = year && month ? daysIn(year, month) : 0;
@@ -108,6 +117,7 @@ export function leaveCalendar({ rows = [], period = {}, requests = [], holidays 
 
   return {
     period: { year, month, label: period.label || '', days: total, rule },
+    left_off: gone.map((r) => r.employee_name || r.name || ''),
     days,
     summary: {
       /* Days of leave taken, not people - one person off for five days is

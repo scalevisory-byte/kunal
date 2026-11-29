@@ -272,6 +272,7 @@ leaveRouter.get('/calendar/:periodId', (req, res) => {
       period: payroll.period,
       requests: listRequests({ period_id: period.id }),
       holidays: listHolidays(period.id),
+      today: todayIso(),
     })
   );
 });

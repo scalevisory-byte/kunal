@@ -178,3 +178,20 @@ test('the leave calendar shows absences and counts the month as the Leave tab do
   const old = leaveCalendar({ rows: [{ employee_id: 1, employee_name: 'Amit', attendance }], period: { year: 2026, month: 10 } });
   assert.equal(old.summary.counted, null);
 });
+
+test('the leave calendar leaves out people who have left - their marks and their waiting applications', async () => {
+  const { leaveCalendar } = await import('../../shared/leaveCalendar.js');
+  const period = { year: 2026, month: 11, leave_unpaid: 1, label: 'November 2026' };
+  const rows = [
+    { employee_id: 1, employee_name: 'STILL HERE', active: 1, attendance: { 3: 'CL' } },
+    { employee_id: 2, employee_name: 'GONE', active: 0, attendance: { 3: 'A', 4: 'A' } },
+    { employee_id: 3, employee_name: 'DATE PASSED', active: 1, left_on: '2026-11-10', attendance: { 5: 'SL' } },
+  ];
+  const requests = [{ id: 9, employee_id: 2, employee_name: 'GONE', status: 'pending', kind: 'leave', code: 'CL', day: 20 }];
+  const out = leaveCalendar({ rows, period, requests, today: '2026-11-29' });
+  assert.deepEqual(out.left_off, ['GONE', 'DATE PASSED']);
+  assert.equal(out.summary.leave_days, 1);
+  assert.equal(out.summary.pending_days, 0, 'a leaver’s waiting application is not on the calendar either');
+  const all = leaveCalendar({ rows, period, requests });
+  assert.equal(all.summary.leave_days, 4, 'without today nothing is dropped');
+});

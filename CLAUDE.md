@@ -2251,6 +2251,13 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave calendar (v2.57.12)
+
+Dinesh: *"leave calendar report me bhi left wale hata do"*. `leaveCalendar({ ..., today })` uses the same
+`hasLeft` (imported from `shared/leaveRegister.js`) and drops a leaver's rows **and their pending
+requests**, returning `left_off`; only when `today` is passed. The route passes `todayIso()`;
+`LeaveCalendar.jsx` names who was left out. Serves Leave → Calendar and Reports → Leave calendar alike.
+
 ### Leavers off the LOP report (v2.57.11)
 
 Dinesh: *"LOP report me bhi left wale hata do"*. `lopRegister(rows, period, { today })` /

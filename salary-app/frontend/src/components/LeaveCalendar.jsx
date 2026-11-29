@@ -44,8 +44,16 @@ export default function LeaveCalendar({ period, companyId, onGo, onError }) {
 
   const s = data.summary;
 
+  const leftOff = data.left_off || [];
+
   return (
     <div className="stack">
+      {leftOff.length ? (
+        <p className="muted small" title={leftOff.join(', ')}>
+          <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not shown</strong>{' '}
+          — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Their pay is untouched.
+        </p>
+      ) : null}
       <div className="stat-row">
         <Fig label="Days away" value={s.leave_days} />
         {data.period.rule ? <Fig label="Counted towards the limit" value={s.counted} /> : null}
