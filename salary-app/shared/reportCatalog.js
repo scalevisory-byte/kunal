@@ -277,7 +277,7 @@ export const ABOUT = {
   'leave-month': 'Leave taken this month by each person, by type.',
   'leave-balance': 'What each person is entitled to, has taken and has left this year.',
   'leave-status': 'Every leave application, whose move it is now, and for how long.',
-  'leave-lop': 'Unpaid leave and loss of pay for the month, per person.',
+  'leave-lop': 'Who lost pay this month for leave or absence, counted as on the Leave tab, with the days and rupees the sheet docked.',
   'leave-by-department': 'Leave taken this month, added up by department, against the headcount.',
   'pf-register': 'EPF wages, employee and employer shares and EPS, for everybody PF is deducted for.',
   'esi-register': 'ESI wages and both shares, for everybody under the ESI limit.',

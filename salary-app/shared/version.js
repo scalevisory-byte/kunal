@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.7';
+export const VERSION = '2.57.8';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.8',
+    date: '29 Nov 2026',
+    title: 'Unpaid leave / LOP reads the Leave tab way',
+    items: [
+      '**Reports → Unpaid leave / LOP** is its own report now — before, it showed the same full leave register as the monthly one. It lists only the people who **lost pay** this month, with CL / SL / UL / Absent / No approval / Half day as the Leave tab counts them, **Counted** towards the yearly limit, and the salary sheet\u2019s own **days lost** and **pay lost** (a half day half, an absence without approval two).',
+      'Print and CSV. Nothing in it changes anybody\u2019s pay — every rupee was already docked on the salary sheet.',
+    ],
+  },
   {
     version: '2.57.7',
     date: '29 Nov 2026',

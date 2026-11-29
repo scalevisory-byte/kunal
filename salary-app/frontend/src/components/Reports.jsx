@@ -365,7 +365,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
       />
     ),
     'leave-month': () => (shown ? <LeaveRegister payroll={shown} /> : null),
-    'leave-lop': () => (shown ? <LeaveRegister payroll={shown} /> : null),
+    'leave-lop': () => (shown ? <LeaveRegister payroll={shown} lop /> : null),
     'employee-documents': () => (
       <DocumentRegister
         startOn={docsOnly}

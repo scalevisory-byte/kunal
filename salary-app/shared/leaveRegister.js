@@ -96,7 +96,63 @@ export function leaveLine(row = {}, period = null) {
     counted: period?.leave_unpaid ? usedOf(counts) : null,
     // What the sheet docked for every day away (its own AN column), never re-priced here.
     pay_lost: Math.round(Number(row.absent_salary) || 0),
+    // Days of pay the sheet docked (its own absent_days, override honoured).
+    lop_days: Math.round((Number(row.absent_days) || 0) * 100) / 100,
   };
+}
+
+/*
+ * UNPAID LEAVE / LOP (v2.57.8), "unpaid leave LOP report me bhi same karo".
+ * The monthly register lists everybody away; this one lists only those who
+ * LOST PAY, counted the Leave tab's way (days marked per kind, Counted on a
+ * rule month) beside the sheet's own days docked and rupees docked. It
+ * assembles off leaveLine - never re-prices a day - so it cannot disagree
+ * with the payslip or with the monthly register.
+ */
+export function lopRegister(rows = [], period = null) {
+  const lines = rows
+    .map((row) => leaveLine(row, period))
+    .filter((l) => l.pay_lost > 0 || l.lop_days > 0)
+    .sort((a, b) => b.pay_lost - a.pay_lost || String(a.employee_name || '').localeCompare(String(b.employee_name || '')));
+  const totals = {
+    people: lines.length,
+    lop_days: 0,
+    pay_lost: 0,
+    counted: 0,
+    marks: { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 },
+  };
+  for (const l of lines) {
+    totals.lop_days += l.lop_days;
+    totals.pay_lost += l.pay_lost;
+    totals.counted += l.counted || 0;
+    for (const code of Object.keys(totals.marks)) totals.marks[code] += l.marks[code];
+  }
+  totals.lop_days = Math.round(totals.lop_days * 100) / 100;
+  return { lines, totals, rule: Boolean(period?.leave_unpaid) };
+}
+
+export function lopRegisterCsv(rows = [], period = null) {
+  const { lines, totals, rule } = lopRegister(rows, period);
+  const head = [
+    'Employee code', 'Employee', 'Company', 'Department', 'CL', 'SL', 'UL', 'Absent (A)',
+    'No approval (AD)', 'Half day', ...(rule ? ['Counted towards the yearly limit'] : []),
+    'Days of pay lost', 'Per day', 'Pay lost',
+  ];
+  const body = lines.map((l) =>
+    [
+      l.employee_code, l.employee_name, l.company_name, l.department,
+      l.marks.CL, l.marks.SL, l.marks.UL, l.marks.A, l.marks.AD, l.marks.HF,
+      ...(rule ? [l.counted ?? 0] : []),
+      l.lop_days, l.per_day, l.pay_lost,
+    ].map(esc).join(',')
+  );
+  const foot = [
+    '', 'TOTAL', '', '',
+    totals.marks.CL, totals.marks.SL, totals.marks.UL, totals.marks.A, totals.marks.AD, totals.marks.HF,
+    ...(rule ? [totals.counted] : []),
+    totals.lop_days, '', totals.pay_lost,
+  ].map(esc).join(',');
+  return `\ufeff${[head.map(esc).join(','), ...body, foot].join('\n')}\n`;
 }
 
 export function leaveRegister(rows = [], period = null) {

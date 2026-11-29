@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { calculateRow } from '../../shared/calc.js';
 import { leaveRegister, leaveRegisterCsv } from '../../shared/leaveRegister.js';
 
@@ -158,4 +159,37 @@ test('a sticky table header keeps its corner cell above the scrolling names', as
   assert.ok(m, 'rule present');
   // The body's sticky names sit at 3; the corner must be above them.
   assert.ok(Number(m[1]) > 3);
+});
+
+test('Unpaid leave / LOP lists only who lost pay, counted the Leave tab way, with the sheet own docking', async () => {
+  const { lopRegister, lopRegisterCsv } = await import('../../shared/leaveRegister.js');
+  const rule = { ...period, leave_unpaid: 1 };
+  const on = (name, salary, attendance) => {
+    const row = { employee_id: name.length * 7, employee_name: name, salary, pf: 0, esi: 0, attendance };
+    return { ...row, ...calculateRow(row, rule, attendance) };
+  };
+  const rows = [
+    on('MIXED', 26000, { 2: 'CL', 3: 'SL', 4: 'A', 5: 'AD', 6: 'HF' }),
+    on('ONLY PRESENT', 26000, { 2: 'P', 3: 'P' }),
+  ];
+  const { lines, totals, rule: isRule } = lopRegister(rows, rule);
+  assert.equal(isRule, true);
+  assert.deepEqual(lines.map((l) => l.employee_name), ['MIXED'], 'only who lost pay');
+  const l = lines[0];
+  assert.deepEqual(l.marks, { CL: 1, SL: 1, UL: 0, A: 1, AD: 1, HF: 1 });
+  assert.equal(l.counted, 5, 'CL 1 + SL 1 + A 1 + AD 2; the half day is not counted');
+  assert.equal(l.lop_days, rows[0].absent_days, "days lost are the sheet's own");
+  assert.equal(l.pay_lost, Math.round(rows[0].absent_salary), "pay lost is the sheet's own");
+  assert.equal(l.lop_days, 5.5, 'CL+SL+A unpaid on a rule month, AD two, HF half');
+  assert.equal(totals.pay_lost, l.pay_lost);
+  const csv = lopRegisterCsv(rows, rule);
+  assert.match(csv, /Counted towards the yearly limit/);
+  assert.doesNotMatch(csv, /ONLY PRESENT/);
+  // Off the rule there is no Counted column.
+  assert.doesNotMatch(lopRegisterCsv([person('UL TWO', 26000, { 5: 'UL', 6: 'UL' })], period), /Counted/);
+});
+
+test('Reports sends the LOP report to its own view', () => {
+  const reports = fs.readFileSync(new URL('../../frontend/src/components/Reports.jsx', import.meta.url), 'utf8');
+  assert.match(reports, /'leave-lop':[^\n]*<LeaveRegister payroll=\{shown\} lop \/>/);
 });

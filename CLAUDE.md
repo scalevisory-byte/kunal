@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Unpaid leave / LOP is its own report (v2.57.8)
+
+Dinesh: *"unpaid leave LOP report me bhi same karo"*. `leave-lop` rendered the same `LeaveRegister` as
+`leave-month` (the old note said it "does not narrow to LOP"). Now `<LeaveRegister lop />` renders
+`LopRegister`: `lopRegister()` in `shared/leaveRegister.js` keeps only lines with `pay_lost > 0` or
+`lop_days > 0` (new on `leaveLine`: the sheet's own `absent_days`, override honoured), shows the Leave
+tab marks, Counted (rule month only), Days lost, Per day, Pay lost; Print and `lopRegisterCsv`. It
+assembles off `leaveLine`, so it cannot disagree with the monthly register or the payslip.
+
 ### Year end the Leave tab way, and leavers off the bonus register (v2.57.7)
 
 Dinesh: *"leave encashment report me bhi same karo"* — there is no encashment report; asked, he chose

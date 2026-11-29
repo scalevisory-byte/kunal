@@ -734,9 +734,11 @@ thead .sticky-name, tfoot .sticky-name { z-index: 4; background: var(--line-soft
    header's name cell sat UNDER the body's sticky names (z-index 3) and a row
    scrolling up showed through it - "Hiral Khatri" where "Employee" belonged.
    The corner cells must be on top of both the header row and the name column. */
+table.sheet.lop th { white-space: normal; }
 table.sheet thead th.sticky-name, table.sheet thead th.row-no { z-index: 5; background: var(--line-soft); }
 table.sheet tfoot td.sticky-name, table.sheet tfoot td.row-no { z-index: 5; }
 table.sheet.leave-month td.sticky-name, table.sheet.leave-month th.sticky-name { min-width: 12rem; }
+table.sheet.leave-month.lop td.sticky-name, table.sheet.leave-month.lop th.sticky-name { min-width: 9rem; }
 
 tr.company-row td {
   background: color-mix(in srgb, var(--brand) 7%, transparent);

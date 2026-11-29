@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { LEAVE_TYPES, calculateRow } from '../../../shared/calc.js';
-import { leaveRegister, leaveRegisterCsv } from '../../../shared/leaveRegister.js';
+import { leaveRegister, leaveRegisterCsv, lopRegister, lopRegisterCsv } from '../../../shared/leaveRegister.js';
 import { rupees } from '../format.js';
+import { col, num, printReport } from '../printReport.js';
 
 /**
  * The leave register — paid and unpaid, counted apart from the salary.
@@ -16,7 +17,150 @@ import { rupees } from '../format.js';
  * deducted. The register assembles; it never re-prices a day, so it and the
  * payslip cannot disagree.
  */
-export default function LeaveRegister({ payroll }) {
+export default function LeaveRegister({ payroll, lop = false }) {
+  if (lop) return <LopRegister payroll={payroll} />;
+  return <MonthRegister payroll={payroll} />;
+}
+
+const calculated = (payroll) =>
+  (payroll?.rows || []).map((row) => ({ ...row, ...calculateRow(row, payroll.period, row.attendance) }));
+
+/**
+ * Reports -> Unpaid leave / LOP (v2.57.8): only the people who lost pay this
+ * month, counted the Leave tab's way, beside the days and rupees the salary
+ * sheet already docked. It moves no money.
+ */
+function LopRegister({ payroll }) {
+  const { lines, totals, rule } = useMemo(
+    () => (payroll ? lopRegister(calculated(payroll), payroll.period) : { lines: [], totals: null, rule: false }),
+    [payroll]
+  );
+  if (!payroll) return null;
+  const label = payroll.period?.label || `${payroll.period?.month}/${payroll.period?.year}`;
+  const save = () => {
+    const blob = new Blob([lopRegisterCsv(calculated(payroll), payroll.period)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'unpaid-leave-lop.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const print = () =>
+    printReport({
+      title: `Unpaid leave / LOP — ${label}`,
+      meta: [`${totals.people} people`, `${totals.lop_days} day(s) of pay lost`, `${rupees(totals.pay_lost)} docked`],
+      landscape: true,
+      columns: [
+        col('Code', (r) => r.employee_code || '', '9%'),
+        col('Name', (r) => r.employee_name, '20%'),
+        num('CL', (r) => r.marks.CL || '', '5%'),
+        num('SL', (r) => r.marks.SL || '', '5%'),
+        num('UL', (r) => r.marks.UL || '', '5%'),
+        num('Absent', (r) => r.marks.A || '', '6%'),
+        num('No appr.', (r) => r.marks.AD || '', '6%'),
+        num('Half day', (r) => r.marks.HF || '', '6%'),
+        ...(rule ? [num('Counted', (r) => r.counted || 0, '6%')] : []),
+        num('Days lost', (r) => r.lop_days, '7%'),
+        num('Per day', (r) => rupees(r.per_day), '8%'),
+        num('Pay lost', (r) => rupees(r.pay_lost), '9%'),
+      ],
+      rows: lines,
+      totals: { 'Days lost': totals.lop_days, 'Pay lost': rupees(totals.pay_lost) },
+      footer:
+        'Days marked as on the Leave tab. Days lost and pay lost are what the salary sheet already docked: ' +
+        'a half day is half a day, an absence without approval two' + (rule ? ', and casual and sick leave are unpaid on this month.' : '.'),
+    });
+  return (
+    <div className="card">
+      <div className="late-head">
+        <div>
+          <h2>Unpaid leave / LOP — {label}</h2>
+          <p className="muted small">
+            Everybody who <strong>lost pay</strong> this month, with the days marked counted the same way as the{' '}
+            <strong>Leave</strong> tab{rule ? ' — on this month casual and sick leave are unpaid too, and Counted is what the month adds towards the yearly limit' : ''}.{' '}
+            <strong>Days lost</strong> and <strong>Pay lost</strong> are the salary sheet&apos;s own figures: a half day
+            costs half a day, an absence without approval costs two. Nothing here changes anybody&apos;s pay.
+          </p>
+        </div>
+        {lines.length > 0 && (
+          <span className="row">
+            <button onClick={print}>Print</button>
+            <button className="ghost" onClick={save}>CSV</button>
+          </span>
+        )}
+      </div>
+      {!lines.length ? (
+        <p className="muted small">Nobody lost pay for leave or absence this month.</p>
+      ) : (
+        <>
+          <div className="figures">
+            <div className="figure"><span className="n">{totals.people}</span><span className="k">People who lost pay</span></div>
+            <div className="figure"><span className="n">{totals.lop_days}</span><span className="k">Days of pay lost</span></div>
+            {rule ? <div className="figure"><span className="n">{totals.counted}</span><span className="k">Counted towards the limit</span></div> : null}
+            <div className="figure"><span className="n">{rupees(totals.pay_lost)}</span><span className="k">Pay lost (already docked)</span></div>
+          </div>
+          <div className="table-wrap">
+            <table className="sheet numbered leave-month lop">
+              <thead>
+                <tr>
+                  <th className="row-no">#</th>
+                  <th className="sticky-name">Employee</th>
+                  <th className="num" title="Casual leave">CL</th>
+                  <th className="num" title="Sick leave">SL</th>
+                  <th className="num" title="Unpaid leave">UL</th>
+                  <th className="num">Absent</th>
+                  <th className="num" title="Absent without approval - two days docked">No approval</th>
+                  <th className="num" title="Shown, not counted towards the limit">Half day</th>
+                  {rule ? <th className="num" title="What this month adds towards the yearly limit">Counted</th> : null}
+                  <th className="num" title="Days of pay the salary sheet docked">Days lost</th>
+                  <th className="num">Pay lost ₹</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => (
+                  <tr key={l.employee_id}>
+                    <td className="row-no">{i + 1}</td>
+                    <td className="sticky-name" title={l.employee_code || ''}>
+                      {l.employee_name}
+                      <div className="muted small">{l.department || l.company_name || ''}</div>
+                    </td>
+                    <td className="num">{dash(l.marks.CL)}</td>
+                    <td className="num">{dash(l.marks.SL)}</td>
+                    <td className="num">{dash(l.marks.UL)}</td>
+                    <td className="num">{dash(l.marks.A)}</td>
+                    <td className="num">{dash(l.marks.AD)}</td>
+                    <td className="num">{dash(l.marks.HF)}</td>
+                    {rule ? <td className="num strong">{l.counted || 0}</td> : null}
+                    <td className="num strong">{l.lop_days}</td>
+                    <td className="num deduct" title={`${rupees(l.per_day)} a day`}>{rupees(l.pay_lost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td className="row-no" />
+                  <td className="sticky-name"><strong>Total</strong> — {totals.people}</td>
+                  <td className="num">{totals.marks.CL || '—'}</td>
+                  <td className="num">{totals.marks.SL || '—'}</td>
+                  <td className="num">{totals.marks.UL || '—'}</td>
+                  <td className="num">{totals.marks.A || '—'}</td>
+                  <td className="num">{totals.marks.AD || '—'}</td>
+                  <td className="num">{totals.marks.HF || '—'}</td>
+                  {rule ? <td className="num">{totals.counted}</td> : null}
+                  <td className="num">{totals.lop_days}</td>
+                  <td className="num deduct">{rupees(totals.pay_lost)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function MonthRegister({ payroll }) {
   const { lines, totals } = useMemo(() => {
     if (!payroll) return { lines: [], totals: null };
     const rows = (payroll.rows || []).map((row) => ({
