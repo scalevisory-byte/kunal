@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.16';
+export const VERSION = '2.57.17';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.17',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the leave year end report',
+    items: [
+      '**Leave → Year end** and **Reports → Carry forward and lapsed leave** no longer list anybody marked as left, or whose leaving date has passed. A line above the table names who was left out.',
+      'The old carry-forward leaves them out too, on its preview and when it posts: nothing is carried into a year they will not work. Leave owed to a leaver is settled with their exit (People → Exits).',
+    ],
+  },
   {
     version: '2.57.16',
     date: '29 Nov 2026',

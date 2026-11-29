@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave year end report (v2.57.17)
+
+Dinesh: *"leave year end report me bhi left wale hata do"*. The rule view (`RuleYearEnd`) already read
+`yearlyLeaveRegister`, so its rows had no leavers; it now gets `left_off` from `/leave?year=` (narrowed by
+company) and shows `LeftOffNote`. The old per-type carry-forward: `GET /leave/year-end/:year` drops
+`hasLeft` people through `splitLeavers` (in `routes/leave.js`) and returns `left_off`; the **POST drops
+them too**, so nothing is carried into a year a leaver will not work - their unused leave is the exit's
+business. `CarryForward` shows the note above its figures.
+
 ### Leavers off the leave application status report (v2.57.16)
 
 Dinesh: *"leave application status report me bhi left wale hata do"*. `GET /leave/applications` now drops

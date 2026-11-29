@@ -312,6 +312,18 @@ const ledgersOf = (employees, year) => {
   }));
 };
 
+/** Leavers apart from everybody else, named the way every leave report names them. */
+function splitLeavers(list) {
+  const today = todayIso();
+  const employees = [];
+  const left_off = [];
+  for (const e of list) {
+    if (hasLeft(e, today)) left_off.push({ name: e.name, company_id: e.company_id, department: e.department || '' });
+    else employees.push(e);
+  }
+  return { employees, left_off };
+}
+
 /** The rules the year-end tool starts from. Shown, and changeable per run. */
 leaveRouter.get('/year-end/rules', (_req, res) => res.json({ rules: DEFAULT_RULES }));
 
@@ -325,17 +337,19 @@ leaveRouter.get('/year-end/rules', (_req, res) => res.json({ rules: DEFAULT_RULE
 leaveRouter.get('/year-end/:year', (req, res) => {
   const year = Number(req.params.year);
   if (!year) return res.status(400).json({ error: 'which year?' });
-  const employees = listEmployees({
-    active: true,
-    company_id: Number(req.query.company_id) || undefined,
-  });
+  /* Somebody who has left carries nothing into a year they will not work,
+     so they are off the plan and NAMED - what they are owed for leave not
+     taken is the exit's business (People -> Exits), not the year end's. */
+  const { employees, left_off } = splitLeavers(
+    listEmployees({ active: true, company_id: Number(req.query.company_id) || undefined })
+  );
   let rules = {};
   try {
     rules = req.query.rules ? JSON.parse(req.query.rules) : {};
   } catch {
     return res.status(400).json({ error: 'the rules are not readable' });
   }
-  res.json(yearEndPlan(ledgersOf(employees, year), { year, rules }));
+  res.json({ ...yearEndPlan(ledgersOf(employees, year), { year, rules }), left_off });
 });
 
 /**
@@ -349,10 +363,10 @@ leaveRouter.get('/year-end/:year', (req, res) => {
 leaveRouter.post('/year-end/:year', (req, res) => {
   const year = Number(req.params.year);
   if (!year) return res.status(400).json({ error: 'which year?' });
-  const employees = listEmployees({
-    active: true,
-    company_id: Number(req.body?.company_id) || undefined,
-  });
+  /* The same people the preview showed - a leaver is not posted to. */
+  const { employees } = splitLeavers(
+    listEmployees({ active: true, company_id: Number(req.body?.company_id) || undefined })
+  );
   const plan = yearEndPlan(ledgersOf(employees, year), { year, rules: req.body?.rules || {} });
 
   /* ALREADY DONE is refused rather than doubled. A second run would carry

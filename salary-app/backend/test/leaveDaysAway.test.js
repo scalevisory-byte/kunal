@@ -320,3 +320,26 @@ test('an application from somebody who has left is off the application status re
   const queue = (await call('GET', `/api/attendance/requests?period_id=${period}`)).body;
   assert.ok((queue.requests || queue).some((r) => r.employee_id === gone.id));
 });
+
+test('the year end leaves out anybody who has left - on the preview, on the post and on the rule screen - and names them', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF Year End Gone' })).body;
+  const stays = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Carries On', monthly_salary: 20000, joined_on: '2019-01-01', pl_quota: 12,
+  })).body;
+  const gone = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Gone Before Year End', monthly_salary: 20000, joined_on: '2019-01-01', pl_quota: 12,
+  })).body;
+  assert.equal((await call('PATCH', `/api/employees/${gone.id}`, { left_on: '2026-11-20', active: 1 })).status, 200);
+
+  const plan = (await call('GET', `/api/leave/year-end/2026?company_id=${company.id}`)).body;
+  assert.ok(!plan.rows.some((r) => r.employee_id === gone.id), 'a leaver is not on the plan');
+  assert.ok(plan.rows.some((r) => r.employee_id === stays.id), 'somebody still here is');
+  assert.deepEqual(plan.left_off.map((p) => p.name), ['Gone Before Year End']);
+
+  const posted = (await call('POST', '/api/leave/year-end/2026', { company_id: company.id })).body;
+  assert.ok(!posted.plan.rows.some((r) => r.employee_id === gone.id), 'nothing is posted to a leaver');
+
+  const screen = fs.readFileSync(new URL('../../frontend/src/components/LeaveYearEnd.jsx', import.meta.url), 'utf8');
+  assert.match(screen, /<LeftOffNote people=\{leftOff\} \/>/, 'the rule screen names them');
+  assert.match(screen, /<LeftOffNote people=\{plan\.left_off\} \/>/, 'the carry-forward plan names them');
+});

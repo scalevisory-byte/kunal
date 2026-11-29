@@ -4,6 +4,7 @@ import { DEFAULT_RULES } from '../../../shared/leaveYearEnd.js';
 import { days } from '../format.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
+import { LeftOffNote } from './LeaveYearly.jsx';
 
 /**
  * THE END OF A LEAVE YEAR: what carries, what lapses.
@@ -46,10 +47,11 @@ export default function LeaveYearEnd(props) {
   }, [year]);
   if (!register) return <p className="muted small">Loading…</p>;
   if (!register.policy?.on) return <CarryForward {...props} />;
-  const rows = (register.rows || []).filter((r) => !companyId || Number(r.company_id) === Number(companyId));
+  const mine = (r) => !companyId || Number(r.company_id) === Number(companyId);
+  const rows = (register.rows || []).filter(mine);
   return (
     <div className="stack">
-      <RuleYearEnd year={year} rows={rows} limit={register.policy.yearly_limit} />
+      <RuleYearEnd year={year} rows={rows} limit={register.policy.yearly_limit} leftOff={(register.left_off || []).filter(mine)} />
       <details className="card fold">
         <summary>The old per-type carry-forward (CL / SL / PL quotas, for months before the rule)</summary>
         <CarryForward {...props} />
@@ -78,7 +80,7 @@ export function ruleYearEndRows(rows) {
   });
 }
 
-function RuleYearEnd({ year, rows, limit }) {
+function RuleYearEnd({ year, rows, limit, leftOff }) {
   const lines = ruleYearEndRows(rows);
   const lapsing = lines.reduce((t, l) => t + l.lapses, 0);
   const over = lines.filter((l) => l.left < 0).length;
@@ -123,6 +125,7 @@ function RuleYearEnd({ year, rows, limit }) {
         {limit}. Leave not taken is rewarded by the yearly <strong>leave bonus</strong> (Leave → Bonus), not paid out
         here. Nothing on this screen posts anything.
       </p>
+      <LeftOffNote people={leftOff} />
       <div className="late-figs">
         <span><b>{lines.length}</b><em>people</em></span>
         <span><b>{days(lapsing)}</b><em>days lapse</em></span>
@@ -319,6 +322,7 @@ function CarryForward({ year, companyId, onDone, onError }) {
             <span className="grow" />
             <button onClick={print}>Print</button>
           </div>
+          <LeftOffNote people={plan.left_off} />
           <div className="stat-row">
             <div className="stat plain"><span className="value">{plan.totals.people}</span><span className="label">People</span></div>
             <div className="stat plain"><span className="value">{days(plan.totals.carried)}</span><span className="label">Days carried</span></div>
