@@ -2251,6 +2251,12 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The printed bonus register names its leavers (v2.57.19)
+
+Dinesh: *"leave bonus register me bhi left wale hata do"* - asked again after v2.57.13 had done it (checked
+live: `left_off` names them, none listed). Only the print was silent; `printRegister` in `LeaveBonus.jsx`
+now carries `leftOffMeta(data.left_off)`.
+
 ### The leave register names its leavers on paper too (v2.57.18)
 
 Dinesh: *"leave register report me bhi left wale hata do"*. The data was already filtered everywhere

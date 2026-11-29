@@ -353,6 +353,7 @@ test('every leave register says on screen AND on paper who has left and is not l
   assert.match(leave, /<LeftOffNote people=\{leftOff\} \/>/, 'the older per-type register names them too');
   assert.match(leave, /leftOffMeta\(leftOff\)/, 'and its print says so');
   assert.match(read('LeaveRegister.jsx'), /leftOffMeta\(leftOff\)/, 'the LOP print says so');
+  assert.match(read('LeaveBonus.jsx'), /leftOffMeta\(data\.left_off\)/, 'the printed bonus register says so');
   assert.doesNotMatch(read('LeaveReports.jsx'), /monthly leave register and the LOP report still show them/,
     'a stale sentence - both have left leavers out since v2.57.10/11');
 });

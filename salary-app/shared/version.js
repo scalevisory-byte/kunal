@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.18';
+export const VERSION = '2.57.19';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.19',
+    date: '29 Nov 2026',
+    title: 'The printed leave bonus register says who has left',
+    items: [
+      'People who have left have been off the **leave bonus register** since 2.57.13, with their names above it on screen. The printed register now says on the page how many were left out too.',
+    ],
+  },
   {
     version: '2.57.18',
     date: '29 Nov 2026',

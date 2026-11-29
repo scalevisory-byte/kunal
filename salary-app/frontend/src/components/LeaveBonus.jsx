@@ -6,6 +6,7 @@ import { ATTENDANCE_CODES } from '../../../shared/calc.js';
 import { rupees } from '../format.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
+import { leftOffMeta } from './LeaveYearly.jsx';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -447,6 +448,7 @@ export function printRegister(data, year) {
       (data.months_on_record || []).length < 12
         ? `Months in the app: ${(data.months_on_record || []).map((m) => MONTHS[m - 1]).join(', ') || 'none'}`
         : null,
+      leftOffMeta(data.left_off),
     ].filter(Boolean),
     landscape: true,
     compact: true,
