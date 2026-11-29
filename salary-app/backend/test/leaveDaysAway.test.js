@@ -110,7 +110,8 @@ test("the leave balance file is the Leave tab's register, figure for figure", as
   const emp = (await call('POST', '/api/employees', { company_id: company.id, name: 'File Person', monthly_salary: 26000 })).body;
   await call('POST', '/api/employees', { company_id: other.id, name: 'Not In This Company', monthly_salary: 20000 });
   await call('PUT', '/api/leave/policy', { on: true, from: '2026-11', yearly_limit: 20 });
-  const periods = (await call('GET', '/api/periods')).body;
+  const got = (await call('GET', '/api/periods')).body;
+  const periods = Array.isArray(got) ? got : got.periods;
   const list = periods.periods || periods;
   const period = (list.find((p) => p.year === 2026 && p.month === 11) || (await call('POST', '/api/periods', { year: 2026, month: 11 })).body).id;
   await call('GET', `/api/periods/${period}/payroll`);
@@ -178,4 +179,44 @@ test('the application status report shows the same yearly balance the approval q
   const home = report.lines.find((l) => l.employee_id === emp.id && l.mark !== 'CL');
   assert.equal(home.left_now, null);
   assert.equal(home.left_after, null);
+});
+
+test('the leave bonus register carries the Leave tab figure beside the bonus count, and the bonus does not move', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF Bonus' })).body;
+  const emp = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Kiran Bonus', monthly_salary: 30000, joined_on: '2020-01-01',
+  })).body;
+  const got = (await call('GET', '/api/periods')).body;
+  const periods = Array.isArray(got) ? got : got.periods;
+  const period = (periods.find((p) => p.year === 2026 && p.month === 11) || {}).id;
+  assert.ok(period, 'the November month from the first test');
+  await call('GET', `/api/periods/${period}/payroll`);
+  await call('POST', `/api/periods/${period}/attendance`, {
+    entries: [
+      { employee_id: emp.id, day: 2, code: 'CL' },
+      { employee_id: emp.id, day: 3, code: 'SL' },
+      { employee_id: emp.id, day: 4, code: 'AD' },
+      { employee_id: emp.id, day: 5, code: 'HF' },
+      { employee_id: emp.id, day: 6, code: 'P' },
+    ],
+  });
+  const bonus = await call('GET', '/api/leave/bonus-year/2026');
+  assert.equal(bonus.status, 200);
+  const line = bonus.body.lines.find((l) => l.employee_id === emp.id);
+  // The contract's count: CL 1 + SL 1 + AD 2 + HF 1/2 = 4.5 - unchanged by this release.
+  assert.equal(line.leaves, 4.5);
+  assert.equal(line.amount, Math.round((20 * 30000) / 30));
+  // The Leave tab's own figure: CL 1 + SL 1 + AD 2, the half day shown and not counted.
+  const reg = (await call('GET', '/api/leave?year=2026')).body.rows.find((r) => r.employee_id === emp.id);
+  assert.deepEqual(line.leave_tab, {
+    CL: 1, SL: 1, UL: 0, A: 0, AD: 1, HF: 1, used: reg.yearly.used, left: reg.yearly.left, limit: 20,
+  });
+  assert.equal(line.leave_tab.used, 4);
+});
+
+test('the register screen shows the Leave tab column and says why the two counts differ', () => {
+  const screen = fs.readFileSync(new URL('../../frontend/src/components/LeaveBonus.jsx', import.meta.url), 'utf8');
+  assert.match(screen, /Leave tab<\/th>/);
+  assert.match(screen, /They answer different questions/);
+  assert.match(screen, /'Leave tab Used', 'tab_used'/);
 });

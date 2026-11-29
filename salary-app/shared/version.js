@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.5';
+export const VERSION = '2.57.6';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.6',
+    date: '29 Nov 2026',
+    title: 'The leave bonus register shows the Leave tab figure too',
+    items: [
+      '**Leave → Bonus** and **Reports → Leave bonus register** gain a **Leave tab** column: used of the yearly limit, with the CL / SL / UL / A / AD / HF behind it — the same figure the Leave tab shows.',
+      '**No bonus amount moved.** The bonus is still worked out on **Total**, the contract\'s count (the whole calendar year, a half day as half, paid leave included, a day without approval as two). A line above the register says why the two figures can differ.',
+      'The CSV carries the Leave tab figures as their own columns, and the print as one column.',
+    ],
+  },
   {
     version: '2.57.5',
     date: '29 Nov 2026',

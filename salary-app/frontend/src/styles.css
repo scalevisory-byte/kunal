@@ -7250,6 +7250,10 @@ table.sheet.lby-table tr.lby-held td { color: var(--muted); }
 .lby-register table.sheet.wide th:nth-child(2),
 .lby-register table.sheet.wide td.lby-name { width: 22%; }
 .lby-register table.sheet th.lby-total { width: 3.2rem; }
+.lby-register table.sheet th.lby-tab { width: 5.6rem; }
+.lby-register table.sheet td.lby-tab { white-space: normal; }
+.lby-register .lby-tab-parts { font-size: 0.7rem; line-height: 1.25; }
+.lby-tab-note { max-width: 70rem; margin: 0 0 0.4rem; }
 .lby-register table.sheet th.lby-bonus { width: 5.8rem; }
 
 /* The reason has its own column where there is room; on a narrow screen it

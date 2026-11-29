@@ -633,7 +633,23 @@ leaveRouter.get('/bonus-year/:year', (req, res) => {
     line.paid_in = p ? p.period_label : null;
     line.paid_amount = p ? p.amount : null;
   }
-  res.json({ saved_rule: stored, payments, ...run });
+  /*
+   * v2.57.6, "leave bonus register me bhi same karo": the Leave tab's own
+   * figures ride BESIDE the bonus count, never into it. The bonus is the
+   * contract's count (whole year, half day 1/2, PL counts, AD two); the Leave
+   * tab counts only the months on the 20-a-year rule and shows a half day
+   * without counting it. Two questions, so two figures - and the screen says
+   * why they differ. Off the rule there is no Leave tab figure: null.
+   */
+  const register = yearlyLeaveRegister(year);
+  const tab = new Map(register.rows.map((r) => [Number(r.employee_id), r.yearly]));
+  for (const line of run.lines) {
+    const y = register.policy?.on ? tab.get(Number(line.employee_id)) : null;
+    line.leave_tab = y
+      ? { CL: y.CL || 0, SL: y.SL || 0, UL: y.off.UL, A: y.off.A, AD: y.off.AD, HF: y.off.HF, used: y.used, left: y.left, limit: y.limit }
+      : null;
+  }
+  res.json({ saved_rule: stored, payments, leave_policy: register.policy, ...run });
 });
 
 /**

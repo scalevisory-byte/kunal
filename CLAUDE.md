@@ -2251,6 +2251,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The leave bonus register shows the Leave tab figure beside its own (v2.57.6)
+
+Dinesh: *"leave bonus register me bhi same karo"*. Asked which reading, he chose **"Keep bonus count,
+add columns"** — the contract's count stays the basis of every amount. `GET /leave/bonus-year/:year`
+now attaches `leave_tab` {CL, SL, UL, A, AD, HF, used, left, limit} to each line off
+`yearlyLeaveRegister` (null when the 20-a-year rule is off) and returns `leave_policy`.
+`LeaveBonusRegister` adds a **Leave tab** column (used of N, breakdown under it) and a line saying why
+it differs from **Total** (whole year vs rule months only; HF ½ vs not counted; PL counts vs not).
+CSV gets `tab_*` columns, print one column. A test pins the amount unchanged and `used` = the Leave
+tab's figure.
+
 ### The leave calendar counts the way the Leave tab does (v2.57.5)
 
 Dinesh: *"leave calendar report me bhi same karo"*. `shared/leaveCalendar.js` showed only

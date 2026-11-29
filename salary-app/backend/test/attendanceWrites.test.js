@@ -336,7 +336,11 @@ test('a GPS punch marks the day, instead of leaving a blank that is paid in full
   const today = new Date().getDate();
   const entry = await dayOf(who, today);
   assert.ok(entry, 'the punch reached the grid');
-  assert.equal(entry.code, 'P', 'and it is marked, not left blank');
+  // Marked, not left blank. On a Sunday - the weekly off - an arrival with no
+  // departure is the off day (v2.30.0: SP only once six hours are done), so
+  // the mark is S there and P on any working day. Found on a Sunday run.
+  const offToday = new Date().getDay() === 0;
+  assert.equal(entry.code, offToday ? 'S' : 'P', 'and it is marked, not left blank');
   assert.ok(entry.in_time, 'with the time on it');
 });
 

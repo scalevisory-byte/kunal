@@ -278,6 +278,7 @@ export function LeaveBonusRegister({ data, year }) {
   const shown = new Set(data.months_on_record || []);
   const lines = data.lines || [];
   const total = lines.reduce((t, l) => t + (l.eligible ? l.amount : 0), 0);
+  const onTab = lines.some((l) => l.leave_tab);
   /*
    * COMPACT ON PURPOSE (v2.49.1): "Why column ko wrap karo, scroll na karna
    * pade". Twelve month columns leave no room for five more, so the joining
@@ -286,6 +287,16 @@ export function LeaveBonusRegister({ data, year }) {
    * whole register fits the screen with no sideways scroll.
    */
   return (
+    <>
+    {onTab ? (
+      <p className="muted small lby-tab-note">
+        <b>Leave tab</b> is the Leave tab's own figure — used of the yearly limit, counted only over the months on
+        the {data.leave_policy?.yearly_limit || 20}-a-year rule, a half day shown and not counted. <b>Total</b> is the
+        bonus count from the contract — the whole calendar year, a half day as half, paid leave included, a day
+        without approval as two. They answer different questions, so they can differ; the bonus is worked out on
+        Total only.
+      </p>
+    ) : null}
     <div className="table-wrap lby-register">
       <table className="sheet wide">
         <thead>
@@ -296,6 +307,7 @@ export function LeaveBonusRegister({ data, year }) {
               <th key={m} className={`num lby-m${shown.has(m) ? '' : ' lby-none'}`}>{MONTHS[m - 1]}</th>
             ))}
             <th className="num lby-total">Total</th>
+            {onTab ? <th className="num lby-tab" title="Used of the yearly limit, as on the Leave tab">Leave tab</th> : null}
             <th className="num lby-bonus">Bonus</th>
             <th className="lby-why">Why</th>
           </tr>
@@ -321,6 +333,7 @@ export function LeaveBonusRegister({ data, year }) {
                 <b>{l.held && !l.leaves ? '—' : l.leaves}</b>
                 {l.held ? null : <div className="muted small">{l.pct}%</div>}
               </td>
+              {onTab ? <td className="num lby-tab">{leaveTabCell(l.leave_tab)}</td> : null}
               <td className="num">
                 <b>{l.amount ? rupees(l.amount) : '—'}</b>
                 {l.paid_in ? <div className="muted small">paid {l.paid_in}</div> : l.eligible ? <div className="muted small">not paid yet</div> : null}
@@ -329,7 +342,7 @@ export function LeaveBonusRegister({ data, year }) {
             </tr>
           ))}
           {!lines.length && (
-            <tr><td colSpan={17} className="empty">Nobody on the payroll in {year}.</td></tr>
+            <tr><td colSpan={onTab ? 18 : 17} className="empty">Nobody on the payroll in {year}.</td></tr>
           )}
         </tbody>
         {lines.length ? (
@@ -339,6 +352,7 @@ export function LeaveBonusRegister({ data, year }) {
               <td><b>{lines.filter((l) => l.eligible).length} qualify</b></td>
               {MONTH_KEYS.map((m) => <td key={m} />)}
               <td />
+              {onTab ? <td /> : null}
               <td className="num"><b>{rupees(total)}</b></td>
               <td />
             </tr>
@@ -346,6 +360,27 @@ export function LeaveBonusRegister({ data, year }) {
         ) : null}
       </table>
     </div>
+    </>
+  );
+}
+
+/** The Leave tab's breakdown in words, only the marks that are there. */
+export const leaveTabParts = (t) =>
+  t
+    ? [['CL', t.CL], ['SL', t.SL], ['UL', t.UL], ['A', t.A], ['AD', t.AD], ['HF', t.HF]]
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${k} ${v}`)
+        .join(' · ')
+    : '';
+
+function leaveTabCell(t) {
+  if (!t) return <span className="muted">—</span>;
+  return (
+    <>
+      <b className={t.left < 0 ? 'deduct' : undefined}>{t.used}</b>
+      <span className="muted small"> of {t.limit}</span>
+      {leaveTabParts(t) ? <div className="muted small lby-tab-parts">{leaveTabParts(t)}</div> : null}
+    </>
   );
 }
 
@@ -364,6 +399,14 @@ const registerRows = (data) =>
       amount: l.amount || 0,
       paid_in: l.paid_in || '',
       why: l.why,
+      tab_CL: l.leave_tab ? l.leave_tab.CL : '',
+      tab_SL: l.leave_tab ? l.leave_tab.SL : '',
+      tab_UL: l.leave_tab ? l.leave_tab.UL : '',
+      tab_A: l.leave_tab ? l.leave_tab.A : '',
+      tab_AD: l.leave_tab ? l.leave_tab.AD : '',
+      tab_HF: l.leave_tab ? l.leave_tab.HF : '',
+      tab_used: l.leave_tab ? l.leave_tab.used : '',
+      tab_left: l.leave_tab ? l.leave_tab.left : '',
     };
     for (const m of MONTH_KEYS) row[`m${m}`] = l.months?.[m] ?? '';
     return row;
@@ -375,6 +418,13 @@ export function registerCsv(data, year) {
     ...MONTH_KEYS.map((m) => [MONTHS[m - 1], `m${m}`]),
     ['Leaves in year', 'leaves'], ['Slab', 'band'], ['Percent', 'pct'], ['Share of year', 'share'],
     ['Bonus', 'amount'], ['Paid in', 'paid_in'], ['Why', 'why'],
+    ...((data.lines || []).some((l) => l.leave_tab)
+      ? [
+          ['Leave tab CL', 'tab_CL'], ['Leave tab SL', 'tab_SL'], ['Leave tab UL', 'tab_UL'],
+          ['Leave tab Absent', 'tab_A'], ['Leave tab No approval (AD counts 2)', 'tab_AD'],
+          ['Leave tab Half day (not counted)', 'tab_HF'], ['Leave tab Used', 'tab_used'], ['Leave tab Left', 'tab_left'],
+        ]
+      : []),
   ];
   saveCsv(`Leave-bonus-register-${year}.csv`, columns, registerRows(data));
 }
@@ -398,6 +448,9 @@ export function printRegister(data, year) {
       col('Name', (r) => r.name, '13%'),
       ...MONTH_KEYS.map((m) => num(MONTHS[m - 1], (r) => fig(r.months?.[m]), '3.6%')),
       num('Total', (r) => (r.held && !r.leaves ? '' : r.leaves), '5%'),
+      ...((data.lines || []).some((l) => l.leave_tab)
+        ? [col('Leave tab', (r) => (r.leave_tab ? `${r.leave_tab.used} of ${r.leave_tab.limit}${leaveTabParts(r.leave_tab) ? ` (${leaveTabParts(r.leave_tab)})` : ''}` : ''), '9%')]
+        : []),
       col('Slab', (r) => (r.held ? '' : `${r.pct}%`), '5%'),
       num('Bonus', (r) => (r.amount ? rupees(r.amount) : ''), '8%'),
       col('Paid', (r) => r.paid_in || '', '9%'),
@@ -406,7 +459,10 @@ export function printRegister(data, year) {
     rows: data.lines,
     totals: { label: `${t.eligible} qualify`, Bonus: rupees((data.lines || []).reduce((s, l) => s + (l.eligible ? l.amount : 0), 0)) },
     empty: 'Nobody in this year.',
-    footer: 'Leaves are counted off the attendance marks the salary sheet is paid from; a half day counts half and an absence without approval counts two. A dash is a month with nothing marked.',
+    footer: 'Leaves are counted off the attendance marks the salary sheet is paid from; a half day counts half and an absence without approval counts two. A dash is a month with nothing marked.' +
+      ((data.lines || []).some((l) => l.leave_tab)
+        ? ' Leave tab is the Leave tab\'s own figure - used of the yearly limit over the months on that rule only, a half day shown and not counted; the bonus is worked out on Total only.'
+        : ''),
   });
 }
 
