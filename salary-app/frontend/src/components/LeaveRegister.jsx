@@ -32,14 +32,14 @@ const calculated = (payroll) =>
  * sheet already docked. It moves no money.
  */
 function LopRegister({ payroll }) {
-  const { lines, totals, rule } = useMemo(
-    () => (payroll ? lopRegister(calculated(payroll), payroll.period) : { lines: [], totals: null, rule: false }),
+  const { lines, totals, rule, left_off: leftOff = [] } = useMemo(
+    () => (payroll ? lopRegister(calculated(payroll), payroll.period, { today: todayIso() }) : { lines: [], totals: null, rule: false }),
     [payroll]
   );
   if (!payroll) return null;
   const label = payroll.period?.label || `${payroll.period?.month}/${payroll.period?.year}`;
   const save = () => {
-    const blob = new Blob([lopRegisterCsv(calculated(payroll), payroll.period)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([lopRegisterCsv(calculated(payroll), payroll.period, { today: todayIso() })], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -91,6 +91,13 @@ function LopRegister({ payroll }) {
           </span>
         )}
       </div>
+      {leftOff.length ? (
+        <p className="muted small" title={leftOff.join(', ')}>
+          <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>{' '}
+          — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Nothing about their pay
+          changes; what was docked from them is still on the salary sheet and their payslip.
+        </p>
+      ) : null}
       {!lines.length ? (
         <p className="muted small">Nobody lost pay for leave or absence this month.</p>
       ) : (
@@ -224,7 +231,7 @@ function MonthRegister({ payroll }) {
         <p className="muted small" title={leftOff.join(', ')}>
           <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>{' '}
           — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Their pay is untouched;
-          the Unpaid leave / LOP report still shows anything docked from them.
+          what was docked from them is still on the salary sheet and their payslip.
         </p>
       ) : null}
 

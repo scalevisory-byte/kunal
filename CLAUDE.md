@@ -2251,14 +2251,22 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the LOP report (v2.57.11)
+
+Dinesh: *"LOP report me bhi left wale hata do"*. `lopRegister(rows, period, { today })` /
+`lopRegisterCsv(..., opts)` follow the v2.57.10 rule exactly (drop and name only when `today` is
+passed); `LopRegister` passes `todayIso()`. The monthly register's note no longer points at the LOP
+report as the place leavers still show — it says the docking is on the salary sheet and payslip.
+Leavers are now off all three leave reports (monthly, LOP, department); pay is untouched everywhere.
+
 ### Leavers off the monthly leave register (v2.57.10)
 
 Dinesh: *"monthly leave register me bhi left wale hata do"*. `hasLeft` moved into
 `shared/leaveRegister.js` (re-exported from `leaveReports.js`, which imports `leaveLine` from there —
 the other way round would be a circular import). `leaveRegister(rows, period, { today })` drops
 leavers and returns `left_off` **only when `today` is passed**, so every older caller is unchanged;
-`MonthRegister` passes `todayIso()` for the screen and the CSV and names who was left out. The LOP
-report deliberately still carries leavers.
+`MonthRegister` passes `todayIso()` for the screen and the CSV and names who was left out. (v2.57.11
+took them off the LOP report too, at his request.)
 
 ### Leavers off the department-wise leave report (v2.57.9)
 

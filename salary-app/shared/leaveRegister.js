@@ -109,7 +109,11 @@ export function leaveLine(row = {}, period = null) {
  * assembles off leaveLine - never re-prices a day - so it cannot disagree
  * with the payslip or with the monthly register.
  */
-export function lopRegister(rows = [], period = null) {
+export function lopRegister(allRows = [], period = null, { today = '' } = {}) {
+  // v2.57.11, "LOP report me bhi left wale hata do": the same rule as the
+  // monthly register - only when `today` is passed, and the leavers are named.
+  const left_off = today ? allRows.filter((r) => hasLeft(r, today)).map((r) => r.employee_name || r.name || '') : [];
+  const rows = today ? allRows.filter((r) => !hasLeft(r, today)) : allRows;
   const lines = rows
     .map((row) => leaveLine(row, period))
     .filter((l) => l.pay_lost > 0 || l.lop_days > 0)
@@ -128,11 +132,11 @@ export function lopRegister(rows = [], period = null) {
     for (const code of Object.keys(totals.marks)) totals.marks[code] += l.marks[code];
   }
   totals.lop_days = Math.round(totals.lop_days * 100) / 100;
-  return { lines, totals, rule: Boolean(period?.leave_unpaid) };
+  return { lines, totals, rule: Boolean(period?.leave_unpaid), left_off };
 }
 
-export function lopRegisterCsv(rows = [], period = null) {
-  const { lines, totals, rule } = lopRegister(rows, period);
+export function lopRegisterCsv(rows = [], period = null, opts = {}) {
+  const { lines, totals, rule } = lopRegister(rows, period, opts);
   const head = [
     'Employee code', 'Employee', 'Company', 'Department', 'CL', 'SL', 'UL', 'Absent (A)',
     'No approval (AD)', 'Half day', ...(rule ? ['Counted towards the yearly limit'] : []),

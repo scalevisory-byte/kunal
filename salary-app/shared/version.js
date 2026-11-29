@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.10';
+export const VERSION = '2.57.11';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.11',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the LOP report too',
+    items: [
+      '**Reports → Unpaid leave / LOP** no longer lists anybody marked as left, or whose leaving date has passed — on screen, in Print and in the CSV. A line above the table names who was left out.',
+      'Nobody\u2019s pay changes: what was docked from a leaver is still on the salary sheet and their payslip. Somebody serving notice is still listed.',
+    ],
+  },
   {
     version: '2.57.10',
     date: '29 Nov 2026',

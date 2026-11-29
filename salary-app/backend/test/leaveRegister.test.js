@@ -213,3 +213,21 @@ test('the monthly leave register leaves out people who have left, and names them
   assert.equal(leaveRegister(rows, rule).lines.length, 4);
   assert.doesNotMatch(leaveRegisterCsv(rows, rule, { today: '2026-11-29' }), /MARKED LEFT/);
 });
+
+test('the LOP report leaves out people who have left too, and names them', async () => {
+  const { lopRegister, lopRegisterCsv } = await import('../../shared/leaveRegister.js');
+  const rule = { ...period, leave_unpaid: 1 };
+  const on = (id, name, extra, attendance) => {
+    const row = { employee_id: id, employee_name: name, salary: 26000, pf: 0, esi: 0, attendance, ...extra };
+    return { ...row, ...calculateRow(row, rule, attendance) };
+  };
+  const rows = [
+    on(911, 'STILL HERE', { active: 1 }, { 2: 'A' }),
+    on(912, 'GONE', { active: 0 }, { 2: 'A' }),
+  ];
+  const out = lopRegister(rows, rule, { today: '2026-11-29' });
+  assert.deepEqual(out.left_off, ['GONE']);
+  assert.deepEqual(out.lines.map((l) => l.employee_name), ['STILL HERE']);
+  assert.equal(lopRegister(rows, rule).lines.length, 2, 'without today nothing is dropped');
+  assert.doesNotMatch(lopRegisterCsv(rows, rule, { today: '2026-11-29' }), /GONE/);
+});
