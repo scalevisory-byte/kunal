@@ -740,6 +740,23 @@ leaveRouter.get('/applications', (req, res) => {
   let requests = listRequests({ period_id });
   const company_id = Number(req.query.company_id) || undefined;
   if (company_id) requests = requests.filter((r) => Number(r.company_id) === company_id);
+  /* v2.57.16, "leave application status report me bhi left wale hata do":
+     an application from somebody who has LEFT (switched off, or a leaving
+     date already past - the same `hasLeft` as every leave report) is off the
+     report, and the people are NAMED in `left_off`, never silently dropped.
+     Their requests are not deleted; the approval queue still has them. */
+  const today = todayIso();
+  const people = new Map(listEmployees({}).map((e) => [Number(e.id), e]));
+  const gone = new Map();
+  requests = requests.filter((r) => {
+    const e = people.get(Number(r.employee_id));
+    if (e && hasLeft(e, today)) {
+      gone.set(Number(e.id), { name: e.name, company_id: e.company_id, department: e.department || '' });
+      return false;
+    }
+    return true;
+  });
+  const left_off = [...gone.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
   /* Whose move it is: a request is with the MANAGER while it is pending and
      that person has one, and with the OFFICE once it has been recommended -
      or straight away if nobody manages them. Worked out here, from
@@ -751,7 +768,7 @@ leaveRouter.get('/applications', (req, res) => {
   /* v2.57.4: the Leave tab's yearly balance beside each application - the
      same `withLeaveContext` the approval queue shows beside its Approve
      button, so the report and the queue cannot give two different "left". */
-  res.json(applicationStatus(withLeaveContext(requests), { managedIds }));
+  res.json({ ...applicationStatus(withLeaveContext(requests), { managedIds }), left_off });
 });
 
 /** Who is on leave on a given day, right now. */

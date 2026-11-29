@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.15';
+export const VERSION = '2.57.16';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.16',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the leave application status report',
+    items: [
+      '**Reports → Leave application status** no longer lists applications from anybody marked as left, or whose leaving date has passed. A line above the figures names who was left out.',
+      'Their applications are not deleted — the approval queue still has them. Nobody\u2019s pay or leave changes.',
+    ],
+  },
   {
     version: '2.57.15',
     date: '29 Nov 2026',

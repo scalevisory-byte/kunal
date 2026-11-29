@@ -296,3 +296,27 @@ test('the leave ledger report offers no leaver among its names, and says who it 
   assert.doesNotMatch(panel, /e\.active !== 0/, 'the old switched-off-only test is gone');
   assert.match(src, /import \{ hasLeft \} from '\.\.\/\.\.\/\.\.\/shared\/leaveRegister\.js'/);
 });
+
+test('an application from somebody who has left is off the application status report, and named', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF-apps-gone' })).body;
+  const stays = (await call('POST', '/api/employees', { company_id: company.id, name: 'Still Applying', monthly_salary: 26000 })).body;
+  const gone = (await call('POST', '/api/employees', { company_id: company.id, name: 'Applied Then Left', monthly_salary: 26000 })).body;
+  const list = (await call('GET', '/api/periods')).body;
+  const period = ((list.periods || list).find((p) => p.year === 2026 && p.month === 11)).id;
+  for (const emp of [stays, gone]) {
+    const asked = await call('POST', '/api/attendance/requests', {
+      employee_id: emp.id, period_id: period, day: 25, kind: 'remote', reason: 'home',
+    });
+    assert.ok(asked.status < 300, JSON.stringify(asked.body));
+  }
+  assert.equal((await call('PATCH', `/api/employees/${gone.id}`, { left_on: '2026-11-20', active: 1 })).status, 200);
+
+  const report = (await call('GET', `/api/leave/applications?period_id=${period}&company_id=${company.id}`)).body;
+  const names = report.lines.map((l) => l.name);
+  assert.ok(names.includes('Still Applying'));
+  assert.ok(!names.includes('Applied Then Left'));
+  assert.deepEqual(report.left_off.map((p) => p.name), ['Applied Then Left']);
+  // The request itself is not deleted: the approval queue still holds it.
+  const queue = (await call('GET', `/api/attendance/requests?period_id=${period}`)).body;
+  assert.ok((queue.requests || queue).some((r) => r.employee_id === gone.id));
+});

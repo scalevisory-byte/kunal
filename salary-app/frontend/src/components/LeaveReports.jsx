@@ -380,6 +380,8 @@ export function LeaveApplications({ period, companyId, onGo }) {
         </button>
       </div>
 
+      <LeftOffNote people={data.left_off} />
+
       <div className="stat-row">
         <Fig label="Waiting" value={t.open} strong />
         <Fig label="With a manager" value={t.with_manager} />

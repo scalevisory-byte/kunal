@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave application status report (v2.57.16)
+
+Dinesh: *"leave application status report me bhi left wale hata do"*. `GET /leave/applications` now drops
+requests whose employee `hasLeft` (looked up off `listEmployees({})`, since request rows do not carry
+`active`/`left_on`) and returns `left_off` as `{name, company_id, department}`; `LeaveApplications`
+shows the shared `LeftOffNote`. Only the REPORT narrows: the approval queue (`/attendance/requests`)
+still holds a leaver's requests, and a test asserts it.
+
 ### Leavers off the leave ledger list (v2.57.15)
 
 Dinesh: *"leave ledger me bhi left wale hata do"*. The ledger itself opens from a name on the balance
