@@ -312,8 +312,8 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
            * v2.57.15, "leave ledger me bhi left wale hata do": the names offered
            * here leave out anybody who has left - switched off, or a leaving date
            * already past - by the same `hasLeft` the leave reports use, and say
-           * who. Somebody picked by name in the Employee box above still opens:
-           * that is a deliberate look at one person's history.
+           * who. Since v2.57.20 the Employee box above leaves them out too: their
+           * unused leave is settled with their exit, which is where to look.
            */
           const today = todayIso();
           const gone = employees.filter((e) => hasLeft(e, today));
@@ -323,7 +323,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
               {gone.length ? (
                 <p className="muted small">
                   <strong>{gone.length} {gone.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>
-                  {' '}— {gone.map((e) => e.name).sort((a, b) => String(a).localeCompare(String(b))).join(', ')}. Their ledger still opens from the Employee box.
+                  {' '}— {gone.map((e) => e.name).sort((a, b) => String(a).localeCompare(String(b))).join(', ')}. Their leave is settled with their exit (People → Exits).
                 </p>
               ) : null}
               <div className="chips">
@@ -507,6 +507,17 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
 
   const open = REPORTS.find((r) => r.id === openId) || null;
   const totals = catalogueTotals();
+
+  /* v2.57.20, "employee box me se bhi left wale hata do": a leave report does
+     not offer anybody who has left in its Employee box (ReportFilters), so a
+     leaver picked on another report is let go on arriving at one - otherwise
+     the box would read "Everyone" while a leaver's ledger sat underneath it. */
+  const leaveReport = open?.category === 'leave';
+  useEffect(() => {
+    if (!leaveReport || !filters.employee_id) return;
+    const picked = employees.find((e) => String(e.id) === String(filters.employee_id));
+    if (picked && hasLeft(picked, todayIso())) setFilters((f) => ({ ...f, employee_id: '' }));
+  }, [leaveReport, filters.employee_id, employees]);
 
   const [shelf, setShelf] = useState('all'); // all | recent | favourites
   const [category, setCategory] = useState(''); // '' = every category

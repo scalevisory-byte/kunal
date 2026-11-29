@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.19';
+export const VERSION = '2.57.20';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.20',
+    date: '29 Nov 2026',
+    title: 'Leave reports do not offer people who have left in the Employee box',
+    items: [
+      'On every **leave report** (ledger, balances, monthly register, calendar and the rest) the **Employee** box in the filter bar no longer lists anybody marked as left, or whose leaving date has passed. Hovering the box says how many were left out.',
+      'Every **other** report still lists them — Full and final settlement exists for people who have left, and their last month is still on the salary sheet, the payslip and the attendance. Their unused leave is settled with their exit (People → Exits).',
+    ],
+  },
   {
     version: '2.57.19',
     date: '29 Nov 2026',

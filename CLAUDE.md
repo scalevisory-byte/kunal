@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leave reports' Employee box drops leavers (v2.57.20)
+
+Dinesh: *"employee box me se bhi left wale hata do"* (after the ledger chips, v2.57.15). The Employee box
+is the ONE shared `ReportFilters.jsx`, so it is narrowed only where `report.category === 'leave'`
+(`dropLeft`, `hasLeft(e, todayIso())`); the count left out is the select's `title`. **Every other report
+keeps leavers on purpose** - settlement (`filters: ['employee']`) exists for them, and payslip/attendance
+still carry their last month. `Reports.jsx` clears `employee_id` on arriving at a leave report with a
+leaver picked, or the box would read "Everyone" over a leaver's ledger. The ledger note now points at
+People → Exits instead of "still opens from the Employee box".
+
 ### The printed bonus register names its leavers (v2.57.19)
 
 Dinesh: *"leave bonus register me bhi left wale hata do"* - asked again after v2.57.13 had done it (checked

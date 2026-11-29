@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { hasLeft } from '../../../shared/leaveRegister.js';
+import { todayIso } from '../../../shared/today.js';
 
 /**
  * The filter bar every report shares.
@@ -26,14 +28,25 @@ export default function ReportFilters({ report, employees = [], companies = [], 
     return [...seen.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [employees]);
 
+  /*
+   * A LEAVE report does not offer anybody who has left (v2.57.20, "employee box
+   * me se bhi left wale hata do"): every leave report leaves them out, so
+   * picking one would only open an empty page. Every OTHER report keeps them -
+   * Full and final settlement exists for leavers, and a leaver's last month is
+   * still on the salary sheet, the payslip and the attendance.
+   */
+  const dropLeft = report?.category === 'leave';
+  const today = todayIso();
+  const leftOut = dropLeft ? employees.filter((e) => hasLeft(e, today)).length : 0;
   const people = useMemo(
     () =>
       employees
+        .filter((e) => !dropLeft || !hasLeft(e, today))
         .filter((e) => !value.company_id || e.company_id === Number(value.company_id))
         .filter((e) => !value.department || String(e.department || '').trim() === value.department)
         .slice()
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))),
-    [employees, value.company_id, value.department]
+    [employees, value.company_id, value.department, dropLeft, today]
   );
 
   const set = (patch) => onChange({ ...value, ...patch });
@@ -81,7 +94,11 @@ export default function ReportFilters({ report, employees = [], companies = [], 
       {show('employee') && (
         <label className="pick">
           Employee
-          <select value={value.employee_id || ''} onChange={(e) => set({ employee_id: e.target.value })}>
+          <select
+            value={value.employee_id || ''}
+            onChange={(e) => set({ employee_id: e.target.value })}
+            title={leftOut ? `${leftOut} who ${leftOut === 1 ? 'has' : 'have'} left not listed` : undefined}
+          >
             <option value="">Everyone</option>
             {people.map((e) => (
               <option key={e.id} value={e.id}>{e.name}</option>

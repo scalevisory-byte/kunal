@@ -357,3 +357,14 @@ test('every leave register says on screen AND on paper who has left and is not l
   assert.doesNotMatch(read('LeaveReports.jsx'), /monthly leave register and the LOP report still show them/,
     'a stale sentence - both have left leavers out since v2.57.10/11');
 });
+
+test('the Employee box offers nobody who has left on a LEAVE report, and keeps them everywhere else', () => {
+  const read = (f) => fs.readFileSync(new URL(`../../frontend/src/components/${f}`, import.meta.url), 'utf8');
+  const box = read('ReportFilters.jsx');
+  assert.match(box, /const dropLeft = report\?\.category === 'leave';/, 'only the leave category drops them');
+  assert.match(box, /\.filter\(\(e\) => !dropLeft \|\| !hasLeft\(e, today\)\)/);
+  const reports = read('Reports.jsx');
+  // A leaver picked on another report is let go on arriving at a leave one.
+  assert.match(reports, /if \(picked && hasLeft\(picked, todayIso\(\)\)\) setFilters/);
+  assert.doesNotMatch(reports, /Their ledger still opens from the Employee box/, 'the old promise is gone');
+});
