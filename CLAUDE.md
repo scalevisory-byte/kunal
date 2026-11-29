@@ -2251,6 +2251,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave balance register (v2.57.14)
+
+Dinesh: *"leave balance report me bhi left wale hata do"*. `leaveSummary` already read only
+`active = 1`, so the leavers on it were people whose `left_on` was typed in advance and has since
+passed (`updateEmployee` only switches `active` off when the date is already past). Now
+`yearlyLeaveRegister` (Leave → Balances, Reports → Employee leave balance, `/leave.csv`) and
+`GET /leave/balances` drop `hasLeft` rows and return `left_off` as `{name, company_id, department}`
+(narrowed by the report's filter bar). `LeftOffNote` in `LeaveYearly.jsx` names them on both screens.
+`leaveSummary` rows gained `left_on`.
+**Worth knowing:** `syncPayrollRows` switches `active` off for every past `left_on` whenever any month's
+payroll is read, so on a live system this catches only the gap before that sweep. Anybody still on
+the register after this has **no leaving date recorded** - the fix there is marking them left in
+Employees, not a rule that guesses.
+
 ### Leavers off the leave bonus register (v2.57.13)
 
 Dinesh: *"leave bonus register me bhi left wale hata do"*. `GET /leave/bonus-year/:year` now drops

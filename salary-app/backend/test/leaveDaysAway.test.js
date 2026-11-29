@@ -257,3 +257,31 @@ test('the year-end report reads the Leave tab register and nothing lapses into a
   assert.equal(reg.policy.on, true);
   for (const r of reg.rows) assert.equal(r.yearly.left, r.yearly.limit - r.yearly.used);
 });
+
+test('somebody whose leaving date has passed is off the leave balance register, and named', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF Balance Gone' })).body;
+  const stays = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Still Here', monthly_salary: 20000, joined_on: '2019-01-01',
+  })).body;
+  const gone = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Left Last Week', monthly_salary: 20000, joined_on: '2019-01-01',
+  })).body;
+  const notice = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Serving Notice', monthly_salary: 20000, joined_on: '2019-01-01',
+  })).body;
+  // The record still reads active - the date passed after it was typed.
+  assert.equal((await call('PATCH', `/api/employees/${gone.id}`, { left_on: '2026-11-20', active: 1 })).status, 200);
+  assert.equal((await call('PATCH', `/api/employees/${notice.id}`, { left_on: '2099-01-31' })).status, 200);
+
+  const reg = (await call('GET', '/api/leave?year=2026')).body;
+  const names = reg.rows.map((r) => r.name);
+  assert.ok(names.includes('Still Here'));
+  assert.ok(names.includes('Serving Notice'), 'a leaving date still to come keeps them on');
+  assert.ok(!names.includes('Left Last Week'));
+  assert.ok(reg.left_off.some((p) => p.name === 'Left Last Week' && p.company_id === company.id));
+
+  const balances = (await call('GET', `/api/leave/balances?year=2026&company_id=${company.id}`)).body;
+  assert.deepEqual(balances.rows.map((r) => r.name).sort(), ['Serving Notice', 'Still Here']);
+  assert.deepEqual(balances.left_off.map((p) => p.name), ['Left Last Week']);
+  assert.ok(stays.id);
+});

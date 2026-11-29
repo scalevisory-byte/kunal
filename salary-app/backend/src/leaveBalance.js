@@ -16,6 +16,8 @@ import { ledgersFor } from '../../shared/leaveLedger.js';
 import { daysAwayInYear, getEmployee, leaveByMonthInYear, leavePolicy, leaveSummary, leaveTaken, listLeaveCredits, unpaidLeaveUsed } from './db.js';
 import { LIMITED_LEAVE, usedOf, yearlyLeave } from '../../shared/leavePolicy.js';
 import { managerOf } from './attendanceSelf.js';
+import { hasLeft } from '../../shared/leaveRegister.js';
+import { todayIso } from '../../shared/today.js';
 import { MANAGER_FIRST_KINDS, daysOf } from '../../shared/attendanceRequests.js';
 
 export const LEAVE_CODES = ['CL', 'SL', 'PL', 'UL'];
@@ -165,7 +167,19 @@ export function yearlyLeaveRegister(year) {
   const used = unpaidLeaveUsed(year);
   const away = daysAwayInYear(year);
   const byMonth = leaveByMonthInYear(year);
-  const rows = leaveSummary(year).map((row) => {
+  /*
+   * v2.57.14, "leave balance report me bhi left wale hata do": somebody whose
+   * leaving date has passed is off the register - the Leave tab's Balances,
+   * Reports -> Employee leave balance and its Download all read this - and is
+   * NAMED in `left_off`, never silently dropped. (A record already switched
+   * off was never on it: `leaveSummary` reads the active staff list.)
+   */
+  const today = todayIso();
+  const everyone = leaveSummary(year);
+  const left_off = everyone
+    .filter((r) => hasLeft(r, today))
+    .map((r) => ({ name: r.name, company_id: r.company_id, department: r.department || '' }));
+  const rows = everyone.filter((r) => !hasLeft(r, today)).map((row) => {
     const line = used.get(row.employee_id) || { CL: 0, SL: 0 };
     const half = (away.get(row.employee_id) || {}).HF || 0;
     // v2.52.0: absences and unpaid leave count towards the limit, so the
@@ -185,5 +199,5 @@ export function yearlyLeaveRegister(year) {
       },
     };
   });
-  return { year, rows, policy };
+  return { year, rows, policy, left_off };
 }

@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { days, rupees } from '../format.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
-import LeaveYearly from './LeaveYearly.jsx';
+import LeaveYearly, { LeftOffNote } from './LeaveYearly.jsx';
 import { DEPARTMENT_COLUMNS, RULE_DEPARTMENT_COLUMNS, STATUS_COLUMNS } from '../../../shared/leaveReports.js';
 
 /**
@@ -544,6 +544,14 @@ export function LeaveBalanceReport({ period, companyId, department }) {
   if (error) return <p className="error">{error}</p>;
   if (!data || !yearly) return <p className="muted small">Loading…</p>;
 
+  /* v2.57.14: the leavers named under the same company / department filter. */
+  const narrow = (list) =>
+    (list || []).filter(
+      (r) =>
+        (!companyId || String(r.company_id) === String(companyId)) &&
+        (!department || String(r.department || '') === String(department))
+    );
+
   if (yearly.policy?.on) {
     const own = (yearly.rows || []).filter(
       (r) =>
@@ -555,7 +563,7 @@ export function LeaveBalanceReport({ period, companyId, department }) {
         <p className="muted small">
           The same register as <strong>Leave → Balances</strong>, and the Download above is the same table as a file.
         </p>
-        <LeaveYearly rows={own} year={year} policy={yearly.policy} loading={false} canChange={false} onPolicy={() => {}} />
+        <LeaveYearly rows={own} year={year} policy={yearly.policy} loading={false} canChange={false} onPolicy={() => {}} leftOff={narrow(yearly.left_off)} />
       </div>
     );
   }
@@ -621,6 +629,7 @@ export function LeaveBalanceReport({ period, companyId, department }) {
           Excel (CSV)
         </button>
       </div>
+      <LeftOffNote people={narrow(data.left_off)} />
 
       {nothingSet ? (
         <p className="banner">

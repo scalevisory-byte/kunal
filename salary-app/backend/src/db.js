@@ -3194,6 +3194,9 @@ export function leaveSummary(year) {
       company_id: emp.company_id,
       company_name: emp.company_name,
       department: emp.department,
+      // v2.57.14: so the yearly register can take off somebody whose leaving
+      // date has passed while the record still reads active.
+      left_on: emp.left_on || null,
       quotas: { CL: emp.cl_quota || 0, SL: emp.sl_quota || 0, PL: emp.pl_quota || 0 },
       taken: { CL: used.CL || 0, SL: used.SL || 0, PL: used.PL || 0, UL: used.UL || 0 },
     };

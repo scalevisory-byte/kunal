@@ -117,7 +117,13 @@ leaveRouter.get('/ledger/:employeeId', (req, res) => {
 leaveRouter.get('/balances', (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
   const company_id = Number(req.query.company_id) || undefined;
-  const employees = listEmployees({ active: true, company_id });
+  // v2.57.14: a leaving date that has passed takes them off, and names them.
+  const today = todayIso();
+  const all = listEmployees({ active: true, company_id });
+  const employees = all.filter((e) => !hasLeft(e, today));
+  const left_off = all
+    .filter((e) => hasLeft(e, today))
+    .map((e) => ({ name: e.name, company_id: e.company_id, department: e.department || '' }));
 
   const credits = listLeaveCredits({ year });
   const taken = leaveTaken({ year, codes: LEAVE_CODES });
@@ -135,6 +141,7 @@ leaveRouter.get('/balances', (req, res) => {
   res.json({
     year,
     types: TYPES,
+    left_off,
     rows: employees.map((employee) =>
       balanceRow({
         employee,

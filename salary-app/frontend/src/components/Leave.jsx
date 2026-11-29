@@ -46,6 +46,7 @@ export default function Leave({
   const [loading, setLoading] = useState(true);
   const [ledgerFor, setLedgerFor] = useState(null);
   const [policy, setPolicy] = useState(null);
+  const [leftOff, setLeftOff] = useState([]);
 
   const years = useMemo(() => {
     const set = new Set(periods.map((p) => p.year));
@@ -57,8 +58,9 @@ export default function Leave({
     setLoading(true);
     setError('');
     try {
-      const { rows: list, policy: rule } = await api.get(`/leave?year=${forYear}`);
+      const { rows: list, policy: rule, left_off: gone } = await api.get(`/leave?year=${forYear}`);
       setRows(list);
+      setLeftOff(gone || []);
       setPolicy(rule || null);
     } catch (err) {
       setError(err.message);
@@ -350,6 +352,7 @@ export default function Leave({
         {error && <p className="error">{error}</p>}
         <LeaveYearly
           rows={rows}
+          leftOff={leftOff}
           year={year}
           policy={policy}
           loading={loading}

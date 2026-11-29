@@ -48,6 +48,8 @@ import { leaveSummary, listAttendance, listDocuments, listEmployees, listHoliday
 import { buildMonthlyPack, packLabel } from '../../../shared/monthlyPack.js';
 import { getPeriod } from '../db.js';
 import { yearlyLeaveRegister } from '../leaveBalance.js';
+import { hasLeft } from '../../../shared/leaveRegister.js';
+import { todayIso } from '../../../shared/today.js';
 
 export const reportsRouter = Router();
 
@@ -899,7 +901,8 @@ reportsRouter.get('/leave.csv', (req, res) => {
       ['Half day (not counted)', (r) => r.yearly.off.HF || 0],
     ], rows);
   }
-  const rows = leaveSummary(year);
+  const today = todayIso();
+  const rows = leaveSummary(year).filter((r) => !hasLeft(r, today));
   sendCsv(res, `leave-${year}.csv`, [
     ['Company', (r) => r.company_name || ''],
     ['Employee', (r) => r.name],

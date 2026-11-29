@@ -20,7 +20,18 @@ const BLANK = { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 };
  * Both kinds are UNPAID: each day already came off that month's salary. The
  * limit is not a quota to be paid out; it is where applications stop.
  */
-export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPolicy, canChange }) {
+/** v2.57.14: who the register left out because they have left - named, never silently dropped. */
+export function LeftOffNote({ people }) {
+  if (!people?.length) return null;
+  return (
+    <p className="muted small">
+      <strong>{people.length} {people.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>
+      {' '}— {people.map((p) => p.name).join(', ')}.
+    </p>
+  );
+}
+
+export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPolicy, canChange, leftOff }) {
   const [query, setQuery] = useState('');
   const [onlyNear, setOnlyNear] = useState(false);
   const [onlyAway, setOnlyAway] = useState(false);
@@ -152,6 +163,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
 
   return (
     <div className="card">
+      <LeftOffNote people={leftOff} />
       <div className="toolbar">
         <input
           className="search"

@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.13';
+export const VERSION = '2.57.14';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.14',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the leave balance register',
+    items: [
+      '**Leave → Balances**, **Reports → Employee leave balance** and its Download no longer list anybody whose leaving date has passed — including somebody whose record still read as working because the date was typed in advance. A line above the register names who was left out.',
+      'Nobody\u2019s pay or leave changes. Somebody serving notice is still listed.',
+    ],
+  },
   {
     version: '2.57.13',
     date: '29 Nov 2026',
