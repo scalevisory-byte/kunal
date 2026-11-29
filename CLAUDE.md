@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave bonus register (v2.57.13)
+
+Dinesh: *"leave bonus register me bhi left wale hata do"*. `GET /leave/bonus-year/:year` now drops
+EVERY leaver with the shared `hasLeft` (imported from `shared/leaveRegister.js`), marks or not, and
+`left_off` is now an array of NAMES (was a count). This overturns v2.57.7, which kept a leaver with
+marks in the year for a part-year share; that money is the exit's business now, and the note says so.
+Paid bonuses are untouched. The test was rewritten to state the new rule.
+
 ### Leavers off the leave calendar (v2.57.12)
 
 Dinesh: *"leave calendar report me bhi left wale hata do"*. `leaveCalendar({ ..., today })` uses the same

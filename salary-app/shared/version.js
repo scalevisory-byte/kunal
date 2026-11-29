@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.12';
+export const VERSION = '2.57.13';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.13',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the leave bonus register',
+    items: [
+      '**Leave → Bonus** and **Reports → Leave bonus register** no longer list anybody marked as left, or whose leaving date has passed — including somebody who left part way through the year, who until now stayed on for a part-year share. A line above the register names who was left out.',
+      'Anything owed to a leaver for part of the year is settled with their exit (People → Exits), not from this screen. A bonus already paid stays paid. Somebody serving notice is still listed.',
+    ],
+  },
   {
     version: '2.57.12',
     date: '29 Nov 2026',

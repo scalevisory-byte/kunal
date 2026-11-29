@@ -288,10 +288,10 @@ export function LeaveBonusRegister({ data, year }) {
    */
   return (
     <>
-    {data.left_off ? (
+    {data.left_off?.length ? (
       <p className="muted small">
-        <strong>{data.left_off} people who have left are not listed</strong> — nothing is marked for them in {year}.
-        Somebody who left during the year and worked part of it stays on, for their part-year share.
+        <strong>{data.left_off.length} {data.left_off.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>
+        {' '}— {data.left_off.join(', ')}. Anything owed to them for part of the year is settled with their exit, not from here.
       </p>
     ) : null}
     {onTab ? (

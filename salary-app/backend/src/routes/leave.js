@@ -32,6 +32,7 @@ import { listHolidays, listPeriods, getPeriod } from '../db.js';
 import { listRequests } from '../attendanceSelf.js';
 import { ATTENDANCE_CODES } from '../../../shared/calc.js';
 import { todayIso } from '../../../shared/today.js';
+import { hasLeft } from '../../../shared/leaveRegister.js';
 import { LEAVE_CODES, TYPES, byCode, quotasOf, withLeaveContext, yearlyLeaveRegister } from '../leaveBalance.js';
 
 export const leaveRouter = Router();
@@ -621,19 +622,19 @@ leaveRouter.get('/bonus-year/:year', (req, res) => {
   const companyId = Number(req.query.company_id) || null;
   const { byId, months } = yearMarks(year);
   /*
-   * v2.57.7, "purane employee bhi show ho rahe he, jo kabse chod k chale
-   * gye he": somebody who has LEFT is on the register only if the year
-   * carries marks for them - they worked part of it and may be owed a
-   * pro-rata bonus. Gone long ago with nothing in the year is not a line
-   * held for want of data; it is nobody's bonus, so they are left off and
-   * COUNTED, never silently dropped.
+   * v2.57.13, "leave bonus register me bhi left wale hata do": somebody who
+   * has LEFT is off the register, whatever the year carries for them - the
+   * same `hasLeft` rule as the monthly, LOP, department and calendar reports.
+   * (v2.57.7 kept a leaver with marks in the year for a part-year share; he
+   * asked for them gone like everywhere else.) Never silently dropped: the
+   * names travel in `left_off`, and a part-year bonus is the exit's business.
    */
-  let leftOff = 0;
+  const today = todayIso();
+  const leftOff = [];
   const people = listEmployees({}).filter((e) => {
     if (!inYear(e, year) || (companyId && Number(e.company_id) !== companyId)) return false;
-    const gone = Number(e.active) === 0 || (e.left_on && String(e.left_on) < todayIso());
-    if (gone && !(byId.get(Number(e.id))?.marked_days > 0)) {
-      leftOff += 1;
+    if (hasLeft(e, today)) {
+      leftOff.push(e.name || '');
       return false;
     }
     return true;

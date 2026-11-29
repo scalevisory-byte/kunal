@@ -221,7 +221,7 @@ test('the register screen shows the Leave tab column and says why the two counts
   assert.match(screen, /'Leave tab Used', 'tab_used'/);
 });
 
-test('somebody who left with nothing marked in the year is off the bonus register, and counted', async () => {
+test('everybody who has left is off the bonus register, marks or not, and named', async () => {
   const company = (await call('POST', '/api/companies', { name: 'BNF Gone' })).body;
   const gone = (await call('POST', '/api/employees', {
     company_id: company.id, name: 'Long Gone', monthly_salary: 20000, joined_on: '2019-01-01',
@@ -242,8 +242,8 @@ test('somebody who left with nothing marked in the year is off the bonus registe
   const bonus = (await call('GET', `/api/leave/bonus-year/2026?company_id=${company.id}`)).body;
   const names = bonus.lines.map((l) => l.name);
   assert.ok(!names.includes('Long Gone'), 'gone long ago, nothing in the year: not listed');
-  assert.ok(names.includes('Left In November'), 'worked part of the year: still listed');
-  assert.equal(bonus.left_off, 1);
+  assert.ok(!names.includes('Left In November'), 'worked part of the year and left: still off');
+  assert.deepEqual([...bonus.left_off].sort(), ['Left In November', 'Long Gone']);
 });
 
 test('the year-end report reads the Leave tab register and nothing lapses into a carry or a payment', async () => {
