@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The leave register names its leavers on paper too (v2.57.18)
+
+Dinesh: *"leave register report me bhi left wale hata do"*. The data was already filtered everywhere
+(`yearlyLeaveRegister`, `/leave.csv`, monthly register, LOP). What was missing: the **older per-type
+view on the Leave tab** showed no `LeftOffNote`, and **no printed register said anybody had been left
+out**. `leftOffMeta(people)` in `LeaveYearly.jsx` (names or `{name}` objects, null when none) is the
+print's one line, added to the three `LeaveYearly` prints, the old Leave tab print and the LOP print.
+Also fixed a stale sentence on the department report claiming the monthly register and LOP still list
+leavers (false since v2.57.10/11).
+
 ### Leavers off the leave year end report (v2.57.17)
 
 Dinesh: *"leave year end report me bhi left wale hata do"*. The rule view (`RuleYearEnd`) already read

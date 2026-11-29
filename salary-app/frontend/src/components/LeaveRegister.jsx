@@ -4,6 +4,7 @@ import { leaveRegister, leaveRegisterCsv, lopRegister, lopRegisterCsv } from '..
 import { rupees } from '../format.js';
 import { todayIso } from '../../../shared/today.js';
 import { col, num, printReport } from '../printReport.js';
+import { leftOffMeta } from './LeaveYearly.jsx';
 
 /**
  * The leave register — paid and unpaid, counted apart from the salary.
@@ -50,7 +51,7 @@ function LopRegister({ payroll }) {
   const print = () =>
     printReport({
       title: `Unpaid leave / LOP — ${label}`,
-      meta: [`${totals.people} people`, `${totals.lop_days} day(s) of pay lost`, `${rupees(totals.pay_lost)} docked`],
+      meta: [`${totals.people} people`, `${totals.lop_days} day(s) of pay lost`, `${rupees(totals.pay_lost)} docked`, leftOffMeta(leftOff)].filter(Boolean),
       landscape: true,
       columns: [
         col('Code', (r) => r.employee_code || '', '9%'),

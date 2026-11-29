@@ -343,3 +343,16 @@ test('the year end leaves out anybody who has left - on the preview, on the post
   assert.match(screen, /<LeftOffNote people=\{leftOff\} \/>/, 'the rule screen names them');
   assert.match(screen, /<LeftOffNote people=\{plan\.left_off\} \/>/, 'the carry-forward plan names them');
 });
+
+test('every leave register says on screen AND on paper who has left and is not listed', () => {
+  const read = (f) => fs.readFileSync(new URL(`../../frontend/src/components/${f}`, import.meta.url), 'utf8');
+  const yearly = read('LeaveYearly.jsx');
+  // All three prints of the Leave tab register (whole year, month by month, one month) carry the count.
+  assert.equal((yearly.match(/leftOffMeta\(leftOff\)/g) || []).length, 3);
+  const leave = read('Leave.jsx');
+  assert.match(leave, /<LeftOffNote people=\{leftOff\} \/>/, 'the older per-type register names them too');
+  assert.match(leave, /leftOffMeta\(leftOff\)/, 'and its print says so');
+  assert.match(read('LeaveRegister.jsx'), /leftOffMeta\(leftOff\)/, 'the LOP print says so');
+  assert.doesNotMatch(read('LeaveReports.jsx'), /monthly leave register and the LOP report still show them/,
+    'a stale sentence - both have left leavers out since v2.57.10/11');
+});

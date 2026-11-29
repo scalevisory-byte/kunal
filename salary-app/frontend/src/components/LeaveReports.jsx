@@ -40,7 +40,7 @@ export function LeaveByDepartment({ period, companyId }) {
         <p className="muted small" title={leftOff.join(', ')}>
           <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not counted</strong>{' '}
           — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Their pay is
-          untouched; the monthly leave register and the LOP report still show them.
+          untouched — what the month docked them is on the salary sheet and their payslip.
         </p>
       ) : null}
       {data.rule ? <RuleDepartments period={period} data={data} /> : <OlderDepartments period={period} data={data} />}

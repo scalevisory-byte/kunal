@@ -10,7 +10,7 @@ import { days } from '../format.js';
 import SandwichLeave from './SandwichLeave.jsx';
 import UnapprovedLeave from './UnapprovedLeave.jsx';
 import WeeklyOff from './WeeklyOff.jsx';
-import LeaveYearly from './LeaveYearly.jsx';
+import LeaveYearly, { LeftOffNote, leftOffMeta } from './LeaveYearly.jsx';
 import LeaveNotice from './LeaveNotice.jsx';
 
 /**
@@ -204,7 +204,8 @@ export default function Leave({
       meta: [
         `${filtered.length} ${filtered.length === 1 ? 'person' : 'people'}`,
         overCount ? `${overCount} over their entitlement` : 'nobody over their entitlement',
-      ],
+        leftOffMeta(leftOff),
+      ].filter(Boolean),
       landscape: true,
       columns: [
         col('#', (_r, i) => i + 1, '3%'),
@@ -416,6 +417,7 @@ export default function Leave({
         </div>
 
         {error && <p className="error">{error}</p>}
+        <LeftOffNote people={leftOff} />
 
         {/*
           * A PAGE OF ZEROS READS AS BROKEN SOFTWARE.

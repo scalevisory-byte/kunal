@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.17';
+export const VERSION = '2.57.18';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.18',
+    date: '29 Nov 2026',
+    title: 'The leave register says who has left, on screen and on paper',
+    items: [
+      'People who have left were already off the leave register; the older per-type view on the **Leave** tab now also names who was left out, as the others do.',
+      'Every printed leave register (whole year, month by month, one month, and Unpaid leave / LOP) now says on the page how many people who have left are not listed, so a shorter list on paper does not read as people missing.',
+    ],
+  },
   {
     version: '2.57.17',
     date: '29 Nov 2026',

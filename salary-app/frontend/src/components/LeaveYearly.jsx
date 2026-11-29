@@ -21,6 +21,17 @@ const BLANK = { CL: 0, SL: 0, UL: 0, A: 0, AD: 0, HF: 0 };
  * limit is not a quota to be paid out; it is where applications stop.
  */
 /** v2.57.14: who the register left out because they have left - named, never silently dropped. */
+/**
+ * The same line for a printed register: paper that quietly lists fewer people
+ * reads as people missing, so the print says how many were left out and why.
+ * Takes names or `{ name }` objects. Null when nobody was left out.
+ */
+export function leftOffMeta(people) {
+  const n = people?.length || 0;
+  if (!n) return null;
+  return `${n} who ${n === 1 ? 'has' : 'have'} left not listed`;
+}
+
 export function LeftOffNote({ people }) {
   if (!people?.length) return null;
   return (
@@ -105,7 +116,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
       ? printReport({
           title: 'Leave register — month by month',
           subtitle: `${year} · days counted towards the ${policy.yearly_limit}-day limit, each month`,
-          meta: [`${filtered.length} people`],
+          meta: [`${filtered.length} people`, leftOffMeta(leftOff)].filter(Boolean),
           columns: [
             col('#', (_r, i) => i + 1, '4%'),
             col('Employee', (r) => r.name),
@@ -121,7 +132,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
         ? printReport({
             title: `Leave register — ${MONTH_LONG[show - 1]} ${year}`,
             subtitle: `casual, sick and unpaid leave and absences in ${MONTH_LONG[show - 1]}`,
-            meta: [`${filtered.length} people`],
+            meta: [`${filtered.length} people`, leftOffMeta(leftOff)].filter(Boolean),
             columns: [
               col('#', (_r, i) => i + 1, '4%'),
               col('Employee', (r) => r.name),
@@ -141,7 +152,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
         : printReport({
       title: 'Leave register',
       subtitle: `${year} · casual, sick and unpaid leave and absences, against ${policy.yearly_limit} days`,
-      meta: [`${filtered.length} people`, `${days(used)} days taken`, `${done} at or past the limit`],
+      meta: [`${filtered.length} people`, `${days(used)} days taken`, `${done} at or past the limit`, leftOffMeta(leftOff)].filter(Boolean),
       columns: [
         col('#', (_r, i) => i + 1, '4%'),
         col('Employee', (r) => r.name),
