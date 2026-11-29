@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the leave ledger list (v2.57.15)
+
+Dinesh: *"leave ledger me bhi left wale hata do"*. The ledger itself opens from a name on the balance
+register (leavers already off since v2.57.14); what still listed them was the **name chips on Reports →
+Leave ledger**, which filtered only `active !== 0`. They now use `hasLeft(e, todayIso())` and name who
+was left out. **The Employee box in the filter bar deliberately still lists everyone** (settlement
+needs leavers, and a picked leaver's ledger is a deliberate look at their history), and the note says so.
+
 ### Leavers off the leave balance register (v2.57.14)
 
 Dinesh: *"leave balance report me bhi left wale hata do"*. `leaveSummary` already read only

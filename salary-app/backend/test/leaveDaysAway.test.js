@@ -285,3 +285,14 @@ test('somebody whose leaving date has passed is off the leave balance register, 
   assert.deepEqual(balances.left_off.map((p) => p.name), ['Left Last Week']);
   assert.ok(stays.id);
 });
+
+test('the leave ledger report offers no leaver among its names, and says who it left out', () => {
+  const src = fs.readFileSync(new URL('../../frontend/src/components/Reports.jsx', import.meta.url), 'utf8');
+  const start = src.indexOf("'leave-ledger': () =>");
+  const panel = src.slice(start, src.indexOf("'leave-year-end'", start));
+  assert.ok(start > 0 && panel.length > 0);
+  assert.match(panel, /\.filter\(\(e\) => !hasLeft\(e, today\)\)/, 'the chips are the people still here');
+  assert.match(panel, /not listed/, 'the leavers are named, not silently dropped');
+  assert.doesNotMatch(panel, /e\.active !== 0/, 'the old switched-off-only test is gone');
+  assert.match(src, /import \{ hasLeft \} from '\.\.\/\.\.\/\.\.\/shared\/leaveRegister\.js'/);
+});

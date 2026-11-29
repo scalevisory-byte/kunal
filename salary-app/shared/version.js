@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.14';
+export const VERSION = '2.57.15';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.15',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the leave ledger list',
+    items: [
+      '**Reports → Leave ledger** no longer offers anybody who has left among the names to click — including somebody whose leaving date has passed while their record still read as working. A line above the names says who was left out.',
+      'A leaver\u2019s ledger still opens if you pick them in the Employee box, for when you need their history. Nobody\u2019s pay or leave changes.',
+    ],
+  },
   {
     version: '2.57.14',
     date: '29 Nov 2026',

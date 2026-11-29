@@ -36,6 +36,8 @@ import ReportFilters from './ReportFilters.jsx';
 import { CATEGORIES, REPORTS, STATUS, aboutOf, catalogueTotals, reportsIn } from '../../../shared/reportCatalog.js';
 import Glyph from '../icons.jsx';
 import { rupees } from '../format.js';
+import { todayIso } from '../../../shared/today.js';
+import { hasLeft } from '../../../shared/leaveRegister.js';
 import { printFromCsv } from '../printCsv.js';
 
 import AttendanceSheet from './AttendanceSheet.jsx';
@@ -305,19 +307,38 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
       pickedPerson ? (
         <LeaveLedger key={pickedPerson.id} employeeId={pickedPerson.id} year={period?.year} onClose={() => setFilters((f) => ({ ...f, employee_id: '' }))} />
       ) : (
-        <div className="report-pick">
-          <p className="muted small">Pick a person in the Employee box above, or click a name:</p>
-          <div className="chips">
-            {employees
-              .filter((e) => e.active !== 0 && e.active !== false)
-              .sort((a, b) => String(a.name).localeCompare(String(b.name)))
-              .map((e) => (
-                <button key={e.id} className="chip" onClick={() => setFilters((f) => ({ ...f, employee_id: String(e.id) }))}>
-                  {e.name}
-                </button>
-              ))}
-          </div>
-        </div>
+        (() => {
+          /*
+           * v2.57.15, "leave ledger me bhi left wale hata do": the names offered
+           * here leave out anybody who has left - switched off, or a leaving date
+           * already past - by the same `hasLeft` the leave reports use, and say
+           * who. Somebody picked by name in the Employee box above still opens:
+           * that is a deliberate look at one person's history.
+           */
+          const today = todayIso();
+          const gone = employees.filter((e) => hasLeft(e, today));
+          return (
+            <div className="report-pick">
+              <p className="muted small">Pick a person in the Employee box above, or click a name:</p>
+              {gone.length ? (
+                <p className="muted small">
+                  <strong>{gone.length} {gone.length === 1 ? 'person who has left is' : 'people who have left are'} not listed</strong>
+                  {' '}— {gone.map((e) => e.name).sort((a, b) => String(a).localeCompare(String(b))).join(', ')}. Their ledger still opens from the Employee box.
+                </p>
+              ) : null}
+              <div className="chips">
+                {employees
+                  .filter((e) => !hasLeft(e, today))
+                  .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+                  .map((e) => (
+                    <button key={e.id} className="chip" onClick={() => setFilters((f) => ({ ...f, employee_id: String(e.id) }))}>
+                      {e.name}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          );
+        })()
       ),
     'leave-year-end': () => (
       <LeaveYearEnd year={period?.year} companyId={filters.company_id || null} onDone={() => onReload?.()} onError={(m) => setError(typeof m === 'string' ? m : m?.message)} />
