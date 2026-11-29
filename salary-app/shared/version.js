@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.8';
+export const VERSION = '2.57.9';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.9',
+    date: '29 Nov 2026',
+    title: 'People who have left are off the department-wise leave report',
+    items: [
+      '**Reports → Department-wise leave summary** no longer counts anybody marked as left, or whose leaving date has passed — not in a department\u2019s headcount and not in its leave or absences. A line above the table names who was left out.',
+      'Nobody\u2019s pay changes. Somebody still serving their notice is counted until their leaving date passes. The monthly leave register and the LOP report still show leavers, because they may still be owed money for the month.',
+    ],
+  },
   {
     version: '2.57.8',
     date: '29 Nov 2026',

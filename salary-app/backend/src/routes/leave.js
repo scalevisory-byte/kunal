@@ -716,7 +716,7 @@ leaveRouter.get('/by-department/:periodId', (req, res) => {
     ...row,
     ...calculateRow(row, payroll.period, row.attendance),
   }));
-  res.json({ period: payroll.period, ...leaveByDepartment(rows, payroll.period) });
+  res.json({ period: payroll.period, ...leaveByDepartment(rows, payroll.period, { today: todayIso() }) });
 });
 
 /**

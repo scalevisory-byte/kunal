@@ -179,3 +179,19 @@ test('a month not on the rule keeps the old department layout', () => {
   const { rule } = leaveByDepartment([{ department: 'X', per_day: 100, attendance: { 2: 'CL' } }], { year: 2026, month: 10 });
   assert.equal(rule, false);
 });
+
+test('department-wise leave leaves out people who have left, and names them', async () => {
+  const { leaveByDepartment, hasLeft } = await import('../../shared/leaveReports.js');
+  const rows = [
+    { employee_id: 1, employee_name: 'STILL HERE', department: 'Sales', active: 1, attendance: { 2: 'CL' }, absent_salary: 0, per_day: 1000 },
+    { employee_id: 2, employee_name: 'MARKED LEFT', department: 'Sales', active: 0, attendance: { 2: 'A' }, absent_salary: 1000, per_day: 1000 },
+    { employee_id: 3, employee_name: 'LEAVING DATE PAST', department: 'Sales', active: 1, left_on: '2026-11-10', attendance: { 20: 'A' }, absent_salary: 1000, per_day: 1000 },
+    { employee_id: 4, employee_name: 'SERVING NOTICE', department: 'Sales', active: 1, left_on: '2026-12-15', attendance: {}, absent_salary: 0, per_day: 1000 },
+  ];
+  const out = leaveByDepartment(rows, { leave_unpaid: 1 }, { today: '2026-11-29' });
+  assert.deepEqual(out.left_off, ['MARKED LEFT', 'LEAVING DATE PAST']);
+  const sales = out.lines.find((l) => l.department === 'Sales');
+  assert.equal(sales.people, 2, 'the one still here and the one serving notice');
+  assert.equal(sales.marked_A, 0, 'a leaver absence is not on the department');
+  assert.equal(hasLeft({ employee_name: 'old fixture, no active field' }, '2026-11-29'), false);
+});

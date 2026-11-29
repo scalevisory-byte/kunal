@@ -41,7 +41,21 @@ export const SUMMARY_CODES = ['CL', 'SL', 'PL', 'UL'];
  * different months and a report that leaves the headcount out cannot tell
  * them apart.
  */
-export function leaveByDepartment(rows = [], period = null) {
+/*
+ * v2.57.9, "department wise leave report me bhi left wale hata do": the month's
+ * payroll keeps somebody who has left while they are still owed money, but a
+ * department's leave is about the people in it. So anybody marked as left
+ * (active explicitly 0) or whose leaving date has passed is taken off this
+ * report - and NAMED in `left_off`, never silently dropped. Their pay is
+ * untouched; the monthly register and the LOP report still carry them.
+ */
+export const hasLeft = (row = {}, today = '') =>
+  row.active === 0 || row.active === false || row.active === '0' ||
+  Boolean(row.left_on && today && String(row.left_on).slice(0, 10) < today);
+
+export function leaveByDepartment(allRows = [], period = null, { today = '' } = {}) {
+  const left_off = allRows.filter((r) => hasLeft(r, today)).map((r) => r.employee_name || r.name || '');
+  const rows = allRows.filter((r) => !hasLeft(r, today));
   /*
    * v2.57.4 - "department wise leave report me bhi same karo". On a month
    * under the twenty-a-year rule the department report reads like the Leave
@@ -150,7 +164,7 @@ export function leaveByDepartment(rows = [], period = null) {
     ? Math.round((totals.total_days / totals.people) * 100) / 100
     : 0;
 
-  return { rule, lines, totals };
+  return { rule, lines, totals, left_off };
 }
 
 /** The same report on a twenty-a-year month: the Leave tab's columns. */

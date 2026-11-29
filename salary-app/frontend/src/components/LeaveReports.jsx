@@ -33,9 +33,23 @@ export function LeaveByDepartment({ period, companyId }) {
   if (!period) return null;
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted small">Loading…</p>;
+  const leftOff = data.left_off || [];
+  return (
+    <>
+      {leftOff.length ? (
+        <p className="muted small" title={leftOff.join(', ')}>
+          <strong>{leftOff.length} {leftOff.length === 1 ? 'person who has left is' : 'people who have left are'} not counted</strong>{' '}
+          — {leftOff.slice(0, 5).join(', ')}{leftOff.length > 5 ? ` and ${leftOff.length - 5} more` : ''}. Their pay is
+          untouched; the monthly leave register and the LOP report still show them.
+        </p>
+      ) : null}
+      {data.rule ? <RuleDepartments period={period} data={data} /> : <OlderDepartments period={period} data={data} />}
+    </>
+  );
+}
 
+function OlderDepartments({ period, data }) {
   const t = data.totals;
-  if (data.rule) return <RuleDepartments period={period} data={data} />;
   const print = () =>
     printReport({
       title: 'Leave by department',

@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the department-wise leave report (v2.57.9)
+
+Dinesh: *"department wise leave report me bhi left wale hata do"*. The report is built off the month's
+payroll, which keeps a leaver while they are owed money. `hasLeft(row, today)` in
+`shared/leaveReports.js` — `active` explicitly 0/false/'0', or a `left_on` before today (a row with no
+`active` field is NOT a leaver, so old fixtures are untouched; serving notice is still counted) — and
+`leaveByDepartment(rows, period, { today })` drops them and returns `left_off` (names), shown as a line
+above the table. The route passes `todayIso()`. Only this report: the monthly register and LOP keep
+leavers because the month may still pay them.
+
 ### Unpaid leave / LOP is its own report (v2.57.8)
 
 Dinesh: *"unpaid leave LOP report me bhi same karo"*. `leave-lop` rendered the same `LeaveRegister` as
