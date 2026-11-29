@@ -618,8 +618,25 @@ leaveRouter.get('/bonus-year/:year', (req, res) => {
     }
   }
   const companyId = Number(req.query.company_id) || null;
-  const people = listEmployees({}).filter((e) => inYear(e, year) && (!companyId || Number(e.company_id) === companyId));
   const { byId, months } = yearMarks(year);
+  /*
+   * v2.57.7, "purane employee bhi show ho rahe he, jo kabse chod k chale
+   * gye he": somebody who has LEFT is on the register only if the year
+   * carries marks for them - they worked part of it and may be owed a
+   * pro-rata bonus. Gone long ago with nothing in the year is not a line
+   * held for want of data; it is nobody's bonus, so they are left off and
+   * COUNTED, never silently dropped.
+   */
+  let leftOff = 0;
+  const people = listEmployees({}).filter((e) => {
+    if (!inYear(e, year) || (companyId && Number(e.company_id) !== companyId)) return false;
+    const gone = Number(e.active) === 0 || (e.left_on && String(e.left_on) < todayIso());
+    if (gone && !(byId.get(Number(e.id))?.marked_days > 0)) {
+      leftOff += 1;
+      return false;
+    }
+    return true;
+  });
   const payments = bonusPaidAnywhere(yearBonusKind(year));
   const run = yearBonusRun(people, byId, rule, {
     year,
@@ -649,7 +666,7 @@ leaveRouter.get('/bonus-year/:year', (req, res) => {
       ? { CL: y.CL || 0, SL: y.SL || 0, UL: y.off.UL, A: y.off.A, AD: y.off.AD, HF: y.off.HF, used: y.used, left: y.left, limit: y.limit }
       : null;
   }
-  res.json({ saved_rule: stored, payments, leave_policy: register.policy, ...run });
+  res.json({ saved_rule: stored, payments, leave_policy: register.policy, left_off: leftOff, ...run });
 });
 
 /**

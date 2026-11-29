@@ -288,6 +288,12 @@ export function LeaveBonusRegister({ data, year }) {
    */
   return (
     <>
+    {data.left_off ? (
+      <p className="muted small">
+        <strong>{data.left_off} people who have left are not listed</strong> — nothing is marked for them in {year}.
+        Somebody who left during the year and worked part of it stays on, for their part-year share.
+      </p>
+    ) : null}
     {onTab ? (
       <p className="muted small lby-tab-note">
         <b>Leave tab</b> is the Leave tab's own figure — used of the yearly limit, counted only over the months on

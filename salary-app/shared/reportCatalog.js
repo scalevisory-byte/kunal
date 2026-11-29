@@ -149,7 +149,7 @@ export const REPORTS = [
       note: 'The contract\u2019s yearly bonus: each person\u2019s leaves month by month, their slab, the bonus and where it was paid. Paid from Leave \u2192 Bonus.' }),
   R('leave-year-end', 'Carry forward and lapsed leave', 'leave', 'ready',
     { filters: ['company'], at: 'panel:leave-year-end',
-      note: 'What carries into next year and what lapses. Preview first; posting writes two entries per carried line. The same screen as Leave → Year end.' }),
+      note: 'Leave encashment and year end: on the 20-a-year rule, each person\u2019s Used and Left the Leave tab\u2019s way, and what lapses (nothing is carried or encashed). The old per-type carry-forward is below it. The same screen as Leave \u2192 Year end.' }),
 
   /* ---- D. Statutory ---- */
   R('pf-register', 'PF register', 'statutory', 'ready', { at: 'panel:statutory' }),

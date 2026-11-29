@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.6';
+export const VERSION = '2.57.7';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.7',
+    date: '29 Nov 2026',
+    title: 'Year end and encashment the Leave tab way; leavers off the bonus register',
+    items: [
+      '**Reports → Carry forward and lapsed leave** (and Leave → Year end) now shows, on the 20-a-year rule, each person\u2019s CL / SL / UL / Absent / No approval / Half day, **Used** and **Left of 20** — the Leave tab\u2019s own figures — and what **lapses** at the end of the year. Nothing is carried and nothing is encashed: casual and sick leave are unpaid, and the yearly leave bonus is what rewards leave not taken. Print and CSV. The old per-type carry-forward is still there, folded, for the months before the rule.',
+      '**The leave bonus register no longer lists people who left long ago.** Somebody who has left is listed only if the year has attendance marked for them (they may be owed a part-year bonus); the rest are left off and counted in a line above the register.',
+    ],
+  },
   {
     version: '2.57.6',
     date: '29 Nov 2026',

@@ -2251,6 +2251,23 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Year end the Leave tab way, and leavers off the bonus register (v2.57.7)
+
+Dinesh: *"leave encashment report me bhi same karo"* — there is no encashment report; asked, he chose
+**"Year end report, Leave tab way"**. `LeaveYearEnd.jsx` now reads `GET /leave?year=` and, while the
+20-a-year rule is on, renders `RuleYearEnd`: CL/SL/UL/Absent/No approval/Half day, Used, Left of N and
+**Lapses** (left, never negative), with **0 carried / 0 encashed** stated — CL/SL are unpaid and the
+yearly leave bonus is what rewards leave not taken. It posts nothing (a test slices the component and
+refuses `api.post`). The old per-type `CarryForward` is kept under a fold. Same component on Leave →
+Year end and Reports → Carry forward and lapsed leave (catalogue note now says "Leave encashment").
+
+Mid-task, off his live Bonus screen: *"purane employee bhi show ho rahe he, jo kabse chod k chale gye
+he"*. `GET /leave/bonus-year/:year` listed `listEmployees({})` — everybody ever. Now somebody who has
+left (`active = 0`, or a past `left_on`) is listed only if `yearMarks` has marks for them that year (a
+part-year bonus may be owed); the rest are dropped and returned as `left_off`, shown as a line above the
+register. The Leave tab itself was already `active: true` only. Test: long gone → off, left in November
+with a mark → on, `left_off === 1`.
+
 ### The leave bonus register shows the Leave tab figure beside its own (v2.57.6)
 
 Dinesh: *"leave bonus register me bhi same karo"*. Asked which reading, he chose **"Keep bonus count,

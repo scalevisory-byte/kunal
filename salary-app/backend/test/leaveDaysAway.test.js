@@ -220,3 +220,40 @@ test('the register screen shows the Leave tab column and says why the two counts
   assert.match(screen, /They answer different questions/);
   assert.match(screen, /'Leave tab Used', 'tab_used'/);
 });
+
+test('somebody who left with nothing marked in the year is off the bonus register, and counted', async () => {
+  const company = (await call('POST', '/api/companies', { name: 'BNF Gone' })).body;
+  const gone = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Long Gone', monthly_salary: 20000, joined_on: '2019-01-01',
+  })).body;
+  const leftMidYear = (await call('POST', '/api/employees', {
+    company_id: company.id, name: 'Left In November', monthly_salary: 20000, joined_on: '2019-01-01',
+  })).body;
+  const got = (await call('GET', '/api/periods')).body;
+  const periods = Array.isArray(got) ? got : got.periods;
+  const period = periods.find((p) => p.year === 2026 && p.month === 11).id;
+  await call('GET', `/api/periods/${period}/payroll`);
+  await call('POST', `/api/periods/${period}/attendance`, {
+    entries: [{ employee_id: leftMidYear.id, day: 2, code: 'P' }],
+  });
+  assert.equal((await call('PATCH', `/api/employees/${gone.id}`, { active: 0 })).status, 200);
+  assert.equal((await call('PATCH', `/api/employees/${leftMidYear.id}`, { active: 0 })).status, 200);
+
+  const bonus = (await call('GET', `/api/leave/bonus-year/2026?company_id=${company.id}`)).body;
+  const names = bonus.lines.map((l) => l.name);
+  assert.ok(!names.includes('Long Gone'), 'gone long ago, nothing in the year: not listed');
+  assert.ok(names.includes('Left In November'), 'worked part of the year: still listed');
+  assert.equal(bonus.left_off, 1);
+});
+
+test('the year-end report reads the Leave tab register and nothing lapses into a carry or a payment', async () => {
+  const screen = fs.readFileSync(new URL('../../frontend/src/components/LeaveYearEnd.jsx', import.meta.url), 'utf8');
+  assert.match(screen, /api\s*\.get\(`\/leave\?year=\$\{year\}`\)/, 'reads the Leave tab register');
+  assert.match(screen, /lapses/);
+  // It posts nothing on the rule path: the only posts are the old carry-forward's.
+  const rulePart = screen.slice(screen.indexOf('function RuleYearEnd'), screen.indexOf('function CarryForward'));
+  assert.doesNotMatch(rulePart, /api\.post/);
+  const reg = (await call('GET', '/api/leave?year=2026')).body;
+  assert.equal(reg.policy.on, true);
+  for (const r of reg.rows) assert.equal(r.yearly.left, r.yearly.limit - r.yearly.used);
+});

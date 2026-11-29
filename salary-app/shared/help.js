@@ -830,6 +830,7 @@ export const HELP = [
     lines: [
       'Open somebody from Leave → **Balances**, pick the kind of leave, and use **Encash days**.',
       'More days than they have is refused, and so is a ledger nobody has started — post the entitlement first with the button the panel offers.',
+      'On the **20-a-year rule** there is nothing to encash: casual and sick leave are unpaid and what is left of the 20 **lapses** on 31 December. Reports → **Carry forward and lapsed leave** (or Leave → Year end) shows each person’s Used and Left the Leave tab’s way; the yearly **leave bonus** is what rewards leave not taken.',
     ],
     note: 'IT PAYS NOBODY. The days come off the ledger here; the money reaches a payslip only as an addition typed on that month’s salary sheet, with a note — the same split as a penalty and its recovery.',
   },
