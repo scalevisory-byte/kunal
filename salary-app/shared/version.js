@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.32';
+export const VERSION = '2.57.33';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.33',
+    date: '30 Nov 2026',
+    title: 'Attach the invoice and photos while adding an asset',
+    items: [
+      '**Assets → Add an asset** now has **Invoice copy** (a PDF or a photo of the bill) and **Photos of it** (one or more) beside the invoice number. They are attached the moment you press **Add it**, into the same place the asset page keeps them.',
+      'If a file does not go through, the asset is still added and a line says which file to attach again from the asset page, so nobody adds the same laptop twice.',
+    ],
+  },
   {
     version: '2.57.32',
     date: '30 Nov 2026',

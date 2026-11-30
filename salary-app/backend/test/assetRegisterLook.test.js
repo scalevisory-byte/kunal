@@ -77,3 +77,15 @@ test('status, fixed or movable and group are dropdowns on the search row, not ch
   assert.match(src, /if \(v === '__add'\) \{ setNewGroup\(''\); return; \}/);
   assert.match(src, /if \(v === '__manage'\) \{ setView\('masters'\); return; \}/);
 });
+
+test('the Add asset form attaches the invoice copy and photos through the asset page routes', () => {
+  const src = read('frontend/src/components/people/Assets.jsx');
+  assert.match(src, /Invoice copy/);
+  assert.match(src, /Photos of it/);
+  assert.match(src, /api\.upload\(`\/people\/assets\/\$\{assetId\}\/documents`/);
+  assert.match(src, /form\.set\('kind', 'invoice'\)/);
+  assert.match(src, /api\.upload\(`\/people\/assets\/\$\{assetId\}\/photos`/);
+  // The asset is saved first; a failed file says so and keeps the asset.
+  assert.match(src, /The asset was added, but/);
+  assert.doesNotMatch(src, /attach the PDF from the register once it is added/);
+});

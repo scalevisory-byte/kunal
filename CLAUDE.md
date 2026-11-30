@@ -2251,6 +2251,18 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Invoice and photos on the Add asset form (v2.57.33)
+
+Dinesh, with the Add asset form open: *"invocie and asset photo attceh karne ka option nahi he"*.
+The routes existed (`POST /people/assets/:id/documents` and `/photos`), reachable only from the
+asset page after saving - the form's own hint said "attach the PDF from the register once it is
+added". **Fifteenth time for "it exists, but not where he is standing."** The form now has an
+**Invoice copy** picker (kind `invoice`, carries the typed invoice number) and a multiple
+**Photos of it** picker, uploaded right after `POST /people/assets` returns the id, through the
+SAME two routes - no second store. The asset is saved first; a file that fails leaves the asset
+and the error names that file. Hidden in the single-file build. Driven: 1 invoice + 2 photos
+landed on the new asset.
+
 ### Leavers off the Sunday register (v2.57.32)
 
 Dinesh: *"sunday register me bhi left wale hata do"*. `sundayLeavers(rows, today)` /

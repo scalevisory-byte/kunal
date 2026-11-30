@@ -772,9 +772,48 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     }
   };
 
+  /*
+   * v2.57.33, "invocie and asset photo attceh karne ka option nahi he". The
+   * invoice copy and the photos are picked ON the Add form and uploaded the
+   * moment the asset exists, through the same two routes the asset page uses
+   * - there is no second store. The asset is saved first; if a file then
+   * fails, the asset stays and the sentence says which file did not attach,
+   * so nobody adds the same laptop twice to get its bill on.
+   */
+  const [attach, setAttach] = useState({ invoice: null, photos: [] });
+  const [attachKey, setAttachKey] = useState(0);
+  const attachFiles = async (assetId) => {
+    const failed = [];
+    if (attach.invoice) {
+      const form = new FormData();
+      form.set('file', attach.invoice);
+      form.set('kind', 'invoice');
+      if (draft.invoice_no) form.set('number', draft.invoice_no);
+      try {
+        await api.upload(`/people/assets/${assetId}/documents`, form);
+      } catch (err) {
+        failed.push(`the invoice (${err.message})`);
+      }
+    }
+    for (const photo of attach.photos) {
+      const form = new FormData();
+      form.set('photo', photo);
+      try {
+        await api.upload(`/people/assets/${assetId}/photos`, form);
+      } catch (err) {
+        failed.push(`${photo.name} (${err.message})`);
+      }
+    }
+    setAttach({ invoice: null, photos: [] });
+    setAttachKey((k) => k + 1);
+    if (failed.length) {
+      throw new Error(`The asset was added, but ${failed.join(' and ')} did not attach - open it from the register and attach again.`);
+    }
+  };
+
   const add = () =>
     act(async () => {
-      await api.post('/people/assets', {
+      const made = await api.post('/people/assets', {
         ...draft,
         // Added FOR somebody: it goes out in their name today, and that is a
         // handover on the log like any other.
@@ -783,6 +822,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
       });
       setDraft({ ...draft, label: '', identifier: '', purchase_cost: '', invoice_no: '', code: '' });
       setAdding(false);
+      const id = made?.id ?? made?.asset?.id;
+      if (id && (attach.invoice || attach.photos.length)) await attachFiles(id);
     });
 
   const issue = (asset, employeeId) =>
@@ -1881,11 +1922,36 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                 * is what sent Dinesh looking for a button that cannot exist.
                 */}
               <span className="hint">
-                {STANDALONE
-                  ? 'the number — attaching the PDF needs the server version'
-                  : 'the number; attach the PDF from the register once it is added'}
+                {STANDALONE ? 'the number — attaching the PDF needs the server version' : 'the bill number'}
               </span>
             </label>
+            {!STANDALONE && (
+              <>
+                <label className="attach-pick">
+                  Invoice copy
+                  <input
+                    key={`inv-${attachKey}`}
+                    type="file"
+                    accept=".pdf,image/*"
+                    onChange={(e) => setAttach({ ...attach, invoice: e.target.files?.[0] || null })}
+                  />
+                  <span className="hint">PDF or a photo of the bill · attached when you press Add it</span>
+                </label>
+                <label className="attach-pick">
+                  Photos of it
+                  <input
+                    key={`pho-${attachKey}`}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => setAttach({ ...attach, photos: [...(e.target.files || [])] })}
+                  />
+                  <span className="hint">
+                    {attach.photos.length ? `${attach.photos.length} chosen` : 'one or more'} · attached when you press Add it
+                  </span>
+                </label>
+              </>
+            )}
             <label>
               Warranty until
               <input
