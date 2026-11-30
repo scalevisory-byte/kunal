@@ -294,7 +294,7 @@ test('the leave ledger report offers no leaver among its names, and says who it 
   assert.match(panel, /\.filter\(\(e\) => !hasLeft\(e, today\)\)/, 'the chips are the people still here');
   assert.match(panel, /not listed/, 'the leavers are named, not silently dropped');
   assert.doesNotMatch(panel, /e\.active !== 0/, 'the old switched-off-only test is gone');
-  assert.match(src, /import \{ hasLeft \} from '\.\.\/\.\.\/\.\.\/shared\/leaveRegister\.js'/);
+  assert.match(src, /import \{ hasLeft[^}]*\} from '\.\.\/\.\.\/\.\.\/shared\/leaveRegister\.js'/);
 });
 
 test('an application from somebody who has left is off the application status report, and named', async () => {

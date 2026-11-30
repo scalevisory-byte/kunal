@@ -170,6 +170,30 @@ export const hasLeft = (row = {}, today = '') =>
   Boolean(row.left_on && today && String(row.left_on).slice(0, 10) < today);
 
 /*
+ * Leavers off a PAY register, unless `keep` says the month still pays them
+ * (v2.57.32 Sunday, v2.57.34 salary). Dropping somebody the month pays would
+ * make the register's total disagree with what is handed out - Dinesh chose
+ * "keep if paid, tag left". Kept rows carry `left: true`; the rest are named
+ * in `left_off`. Without `today` nothing is dropped.
+ */
+export function leaversOff(rows = [], today = '', keep = () => false) {
+  const kept = [];
+  const left_off = [];
+  for (const r of rows) {
+    if (!today || !hasLeft(r, today)) kept.push(r);
+    else if (keep(r)) kept.push({ ...r, left: true });
+    else left_off.push({ name: r.employee_name || r.name || '' });
+  }
+  return { rows: kept, left_off };
+}
+
+/** The month pays them something: a net, or anything earned. */
+export const paidThisMonth = (r = {}) =>
+  (Number(r.final_payable ?? r.net_salary) || 0) !== 0 || (Number(r.gross_salary) || 0) > 0;
+
+export const salaryLeavers = (rows, today) => leaversOff(rows, today, paidThisMonth);
+
+/*
  * v2.57.10, "monthly leave register me bhi left wale hata do": given `today`,
  * people who have left are taken off the register and NAMED in `left_off`.
  * Without `today` nothing is dropped, so every older caller is unchanged.

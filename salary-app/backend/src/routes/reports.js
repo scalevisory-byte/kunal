@@ -48,9 +48,9 @@ import { leaveSummary, listAttendance, listDocuments, listEmployees, listHoliday
 import { buildMonthlyPack, packLabel } from '../../../shared/monthlyPack.js';
 import { getPeriod } from '../db.js';
 import { yearlyLeaveRegister } from '../leaveBalance.js';
-import { hasLeft } from '../../../shared/leaveRegister.js';
+import { hasLeft, leaversOff, paidThisMonth, salaryLeavers } from '../../../shared/leaveRegister.js';
 import { todayIso } from '../../../shared/today.js';
-import { sundayLeavers } from '../../../shared/sundayDuty.js';
+import { owedSundayPay, sundayLeavers } from '../../../shared/sundayDuty.js';
 
 export const reportsRouter = Router();
 
@@ -138,7 +138,12 @@ reportsRouter.get('/periods/:id/export.xlsx', async (req, res, next) => {
     });
     if (!payroll) return res.status(404).json({ error: 'period not found' });
 
-    const wb = await buildWorkbook(ExcelJS, payroll);
+    // Leavers off, unless the month still pays them salary or Sunday pay
+    // (v2.57.34). Names are not tagged here: this file is re-imported, and
+    // it matches people on company + name.
+    const today = todayIso();
+    const { rows } = leaversOff(payroll.rows, today, (r) => paidThisMonth(r) || owedSundayPay(r));
+    const wb = await buildWorkbook(ExcelJS, { ...payroll, rows: rows.map(({ left, ...r }) => r) });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="Salary-${slug(payroll.period.label)}.xlsx"`);
     await wb.xlsx.write(res);
@@ -163,7 +168,12 @@ reportsRouter.get('/periods/:id/export.csv', (req, res) => {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [columns.map((c) => c.head).join(',')];
-  for (const row of payroll.rows) lines.push(columns.map((c) => escape(c.get(row))).join(','));
+  // Leavers off, unless the month still pays them (v2.57.34).
+  const { rows: listed } = salaryLeavers(payroll.rows, todayIso());
+  for (const row of listed) {
+    const named = row.left ? { ...row, employee_name: `${row.employee_name} (left)` } : row;
+    lines.push(columns.map((c) => escape(c.get(named))).join(','));
+  }
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="Salary-${slug(payroll.period.label)}.csv"`);

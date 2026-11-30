@@ -37,7 +37,8 @@ import { CATEGORIES, REPORTS, STATUS, aboutOf, catalogueTotals, reportsIn } from
 import Glyph from '../icons.jsx';
 import { rupees } from '../format.js';
 import { todayIso } from '../../../shared/today.js';
-import { hasLeft } from '../../../shared/leaveRegister.js';
+import { hasLeft, salaryLeavers } from '../../../shared/leaveRegister.js';
+import { sundayLeavers } from '../../../shared/sundayDuty.js';
 import { printFromCsv } from '../printCsv.js';
 
 import AttendanceSheet from './AttendanceSheet.jsx';
@@ -157,6 +158,29 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     );
     return rows.length === (payroll.rows || []).length ? payroll : { ...payroll, rows };
   }, [payroll, filters.company_id, filters.department, filters.employee_id]);
+
+  /*
+   * The two pay registers drawn from a CSV drop leavers the month does not
+   * pay (v2.57.32 Sunday, v2.57.34 salary). The file cannot carry a note, so
+   * the same shared rule runs here over the loaded month to name them.
+   */
+  const leaverNotes = useMemo(() => {
+    const rule = openId === 'salary-register' ? salaryLeavers : openId === 'sunday-register' ? sundayLeavers : null;
+    if (!rule || !shown) return [];
+    const rows = openId === 'sunday-register' ? (shown.rows || []).filter((r) => r.sundays_worked > 0) : shown.rows || [];
+    const { rows: kept, left_off } = rule(rows, todayIso());
+    const out = [];
+    if (left_off.length) {
+      out.push(`${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}`);
+    }
+    const tagged = kept.filter((r) => r.left);
+    if (tagged.length) {
+      out.push(
+        `Still listed though they have left, because this month ${openId === 'salary-register' ? 'pays them salary' : 'still owes them Sunday pay'}: ${tagged.map((r) => r.employee_name).join(', ')}`
+      );
+    }
+    return out;
+  }, [openId, shown]);
 
   const [query, setQuery] = useState('');
   const [openCategory, setOpenCategory] = useState('attendance');
@@ -832,6 +856,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
                 companies={companies}
                 employees={employees}
                 filename={FILES[open.id][1].replace(/\.xlsx$/, '.csv')}
+                notes={leaverNotes}
               />
             ) : open.at?.startsWith('tab:') ? (
               <p className="muted small">

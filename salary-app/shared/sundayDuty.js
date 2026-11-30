@@ -33,7 +33,7 @@
  * cannot give three answers.
  */
 
-import { hasLeft } from './leaveRegister.js';
+import { leaversOff } from './leaveRegister.js';
 import { ATTENDANCE_CODES, calculateRow } from './calc.js';
 import { PAID_BY_THE_DAY, parseTime, readTimes } from './timesheet.js';
 import { shiftTimesFor } from './lateEarly.js';
@@ -507,13 +507,4 @@ export function offDaySentence(summary = {}, hours = SUNDAY_DAY_HOURS) {
 export const owedSundayPay = (row = {}) =>
   row.sunday_status !== 'paid' && (Number(row.sunday_salary) || 0) > 0;
 
-export function sundayLeavers(rows = [], today = '') {
-  const kept = [];
-  const left_off = [];
-  for (const r of rows) {
-    if (!today || !hasLeft(r, today)) kept.push(r);
-    else if (owedSundayPay(r)) kept.push({ ...r, left: true });
-    else left_off.push({ name: r.employee_name || r.name || '' });
-  }
-  return { rows: kept, left_off };
-}
+export const sundayLeavers = (rows = [], today = '') => leaversOff(rows, today, owedSundayPay);

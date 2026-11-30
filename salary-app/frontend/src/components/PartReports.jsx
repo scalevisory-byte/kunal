@@ -386,7 +386,10 @@ export function OpeningsReport({ filters }) {
  * fetched - the same one the Download button hands over - and drawn as a
  * table, narrowed by the filter bar where the file has the column for it.
  */
-export function CsvView({ path, title, subtitle, filters = {}, companies = [], employees = [], filename }) {
+// One empty list, so a CsvView with no notes does not re-parse its file every render.
+const NO_NOTES = [];
+
+export function CsvView({ path, title, subtitle, filters = {}, companies = [], employees = [], filename, notes: extra = NO_NOTES }) {
   const { data, error } = useLoad(() => fetchText(path), [path]);
   const built = useMemo(() => {
     if (data === null) return null;
@@ -417,9 +420,12 @@ export function CsvView({ path, title, subtitle, filters = {}, companies = [], e
     return {
       columns,
       rows,
-      notes: ignored.length ? [`This file has no ${ignored.join(' or ')} column, so that filter does not narrow it.`] : [],
+      notes: [
+        ...extra,
+        ...(ignored.length ? [`This file has no ${ignored.join(' or ')} column, so that filter does not narrow it.`] : []),
+      ],
     };
-  }, [data, filters, companies, employees]);
+  }, [data, filters, companies, employees, extra]);
   if (!built) return <Waiting error={error} />;
   return <ReportTable title={title} subtitle={subtitle} filename={filename || 'report.csv'} {...built} />;
 }

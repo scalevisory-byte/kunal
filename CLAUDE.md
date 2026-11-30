@@ -2251,6 +2251,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the salary register (v2.57.34)
+
+Dinesh: *"salary register me bhi left wale hata do"*. Asked, he chose **"keep if paid, tag left"**:
+dropping somebody the month pays would make the register's total disagree with the payout.
+`leaversOff(rows, today, keep)` in `shared/leaveRegister.js` is now the one rule for pay
+registers; `salaryLeavers` keeps `paidThisMonth` (a net, or anything earned) and `sundayLeavers`
+(sundayDuty.js) now calls it with `owedSundayPay`. Applied to `export.csv` (kept leavers read
+`NAME (left)`) and `export.xlsx`, where a leaver is kept if the month pays salary OR Sunday pay,
+and **names are NOT tagged** - the workbook is re-imported and matches on company + name.
+CSV-drawn reports could not name who was dropped, so `CsvView` takes `notes` and `Reports.jsx`
+runs the same rule over the loaded month (`leaverNotes`) for the salary and Sunday registers.
+`CsvView`'s default notes are one module constant, or every CsvView would re-parse its file every
+render. The salary SHEET tab is untouched: leavers from before the month were already off it (v2.31).
+
 ### Invoice and photos on the Add asset form (v2.57.33)
 
 Dinesh, with the Add asset form open: *"invocie and asset photo attceh karne ka option nahi he"*.

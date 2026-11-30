@@ -495,3 +495,24 @@ test('the Sunday register drops leavers, but keeps one still owed Sunday pay', a
   const filters = fs.readFileSync(new URL('../../frontend/src/components/ReportFilters.jsx', import.meta.url), 'utf8');
   assert.match(filters, /'sunday-register'[,\]]/);
 });
+
+test('the salary register drops leavers the month pays nothing, and keeps the ones it pays', async () => {
+  const { salaryLeavers } = await import('../../shared/leaveRegister.js');
+  const today = '2026-11-30';
+  const rows = [
+    { employee_name: 'STAYS', active: 1, final_payable: 26000, gross_salary: 26000 },
+    { employee_name: 'LEFT PAID', active: 0, left_on: '2026-11-12', final_payable: 10000, gross_salary: 10000 },
+    { employee_name: 'LEFT NOTHING', active: 0, final_payable: 0, gross_salary: 0 },
+  ];
+  const { rows: kept, left_off } = salaryLeavers(rows, today);
+  assert.deepEqual(kept.map((r) => r.employee_name), ['STAYS', 'LEFT PAID']);
+  assert.equal(kept[1].left, true);
+  assert.equal(kept[1].final_payable, 10000, 'pay untouched');
+  assert.deepEqual(left_off.map((p) => p.name), ['LEFT NOTHING']);
+  const route = read('backend/src/routes/reports.js');
+  assert.match(route, /salaryLeavers\(payroll\.rows, todayIso\(\)\)/);
+  // The workbook is re-imported on company + name, so its names are never tagged.
+  assert.match(route, /rows\.map\(\(\{ left, \.\.\.r \}\) => r\)/);
+  const reports = read('frontend/src/components/Reports.jsx');
+  assert.match(reports, /notes=\{leaverNotes\}/);
+});
