@@ -456,6 +456,17 @@ test('Sunday and holiday payment leaves out people who have left and names them;
   assert.ok(out.notes.some((l) => /1 who has left not listed: Left Sunday/.test(l)));
   assert.equal(sundayHolidayPay(payroll([staff, leaver])).rows.length, 2, 'no today, nobody dropped');
   const src = read('frontend/src/components/PartReports.jsx');
-  assert.match(src, /const today = only \? undefined : todayIso\(\);/);
-  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'sunday-holiday-pay'\]\)/);
+  assert.match(src, /const today = todayIso\(\);\s*const built = useMemo\(\(\) => sundayHolidayPay\(payroll, \{ only, today \}\)/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'sunday-holiday-pay'[,\]]/);
+});
+
+test('the holiday working register leaves out people who have left and names them', () => {
+  const att = { 4: { code: 'HP', in_time: '09:30', out_time: '17:30' } };
+  const staff = row({ attendance: att });
+  const leaver = row({ employee_id: 9, employee_name: 'Left Holiday', active: 0, left_on: '2026-11-10', attendance: att });
+  const out = sundayHolidayPay(payroll([staff, leaver]), { only: 'holiday', today: '2026-11-30' });
+  assert.deepEqual(out.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
+  assert.ok(out.notes.some((l) => /1 who has left not listed: Left Holiday/.test(l)));
+  assert.equal(sundayHolidayPay(payroll([staff, leaver]), { only: 'holiday' }).rows.length, 2, 'no today, nobody dropped');
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'holiday-register'\]\)/);
 });

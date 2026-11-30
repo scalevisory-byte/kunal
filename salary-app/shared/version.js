@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.30';
+export const VERSION = '2.57.31';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.31',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the holiday working register',
+    items: [
+      '**Reports → Holiday working register** no longer lists anybody marked as left, or whose leaving date has passed. A line names who was left out, on screen and in the print. What the Sunday register owes them does not change.',
+    ],
+  },
   {
     version: '2.57.30',
     date: '30 Nov 2026',

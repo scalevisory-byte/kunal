@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the holiday working register (v2.57.31)
+
+Dinesh: *"holiday working register me bhi left wale hata do"*. `SundayHolidayReport` now passes
+`todayIso()` for both reports it renders (the v2.57.30 `only ? undefined :` guard is gone), so
+`sundayHolidayPay(payroll, { only: 'holiday', today })` drops and names leavers too.
+`'holiday-register'` joined `LEAVER_FREE` (it has no Employee box today; listed so one added later
+drops leavers). Pay and the Sunday tab untouched.
+
 ### Leavers off the Sunday and holiday payment report (v2.57.30)
 
 Dinesh: *"sunday holiday report me bhi left wale hata do"*. `sundayHolidayPay(payroll, { only, today })`

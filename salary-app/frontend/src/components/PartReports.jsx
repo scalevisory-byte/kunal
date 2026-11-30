@@ -148,9 +148,9 @@ export function OvertimeReport({ payroll }) {
 }
 
 export function SundayHolidayReport({ payroll, only }) {
-  // Leavers come off the Sunday and holiday payment report only; the holiday
-  // working register was not asked for and still lists everybody.
-  const today = only ? undefined : todayIso();
+  // Leavers come off both reports this renders - Sunday and holiday payment
+  // (v2.57.30) and the holiday working register (v2.57.31).
+  const today = todayIso();
   const built = useMemo(() => sundayHolidayPay(payroll, { only, today }), [payroll, only, today]);
   const name = only === 'holiday' ? 'Holiday working register' : 'Sunday and holiday payment';
   return <ReportTable title={name} subtitle={payroll.period.label} filename={`${slug(name)}-${slug(payroll.period.label)}.csv`} {...built} />;
