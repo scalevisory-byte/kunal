@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { missingPunches, MISSING_PUNCH_COLUMNS, PROBLEMS } from '../../../shared/missingPunch.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
+import { hasLeft } from '../../../shared/leaveRegister.js';
+import { todayIso } from '../../../shared/today.js';
+import { LeftOffNote, leftOffMeta } from './LeaveYearly.jsx';
 
 /**
  * Days the clock cannot account for.
@@ -26,11 +29,19 @@ import { saveCsv } from '../saveCsv.js';
 export default function MissingPunch({ payroll, onGo = null }) {
   const [only, setOnly] = useState('');
 
+  /* Somebody who has left is not chased for a punch (v2.57.26) - named in
+     a line instead. Only this report narrows: the payroll keeps their last
+     month, and nothing here was ever a deduction. */
+  const today = todayIso();
+  const leftOff = useMemo(
+    () => (payroll?.rows || []).filter((r) => hasLeft(r, today)).map((r) => ({ name: r.employee_name || r.name || '' })),
+    [payroll, today]
+  );
   const { lines, totals, worst } = useMemo(
-    () => (payroll ? missingPunches(payroll.rows || [], {
+    () => (payroll ? missingPunches((payroll.rows || []).filter((r) => !hasLeft(r, today)), {
       hoursPerDay: payroll.period?.hours_per_day || 9,
     }) : { lines: [], totals: null, worst: [] }),
-    [payroll]
+    [payroll, today]
   );
 
   if (!payroll) return null;
@@ -45,7 +56,8 @@ export default function MissingPunch({ payroll, onGo = null }) {
         `${totals.days} day(s) across ${totals.people} people`,
         `${totals.no_out} punched in and never out · ${totals.nothing} at work with no times at all`,
         'Every one of these days is already paid, whatever the sheet made of it. Nothing here is a deduction.',
-      ],
+        leftOffMeta(leftOff),
+      ].filter(Boolean),
       columns: [
         col('Name', (r) => r.name),
         col('Department', (r) => r.department, '12%'),
@@ -85,6 +97,8 @@ export default function MissingPunch({ payroll, onGo = null }) {
           CSV
         </button>
       </div>
+
+      <LeftOffNote people={leftOff} />
 
       <div className="stat-row">
         <Fig label="Days" value={totals.days} strong />

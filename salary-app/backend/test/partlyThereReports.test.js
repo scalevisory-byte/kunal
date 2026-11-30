@@ -396,6 +396,7 @@ test('late coming leaves out people who have left and names them; without today 
   assert.match(src, /lateOrEarly\(payroll, kind, \{ today \}\)/, 'late and early both');
   const box = read('frontend/src/components/ReportFilters.jsx');
   assert.match(box, /'late-coming', 'early-leaving'/);
+  assert.match(box, /'missing-punch'/);
   const early = { 2: P('09:30', '17:00') };
   const out2 = lateOrEarly(payroll([row({ attendance: early }), row({ employee_id: 6, employee_name: 'Left Early', active: 0, attendance: early })]), 'early', { today: '2026-11-30' });
   assert.deepEqual(out2.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
@@ -409,4 +410,12 @@ test('asset groups: a type or subgroup chip has a remove button, and a group tak
   assert.match(src, /for \(const c of going\) await api\.del/);
   assert.match(src, /still carry assets — switch/);
   assert.match(read('frontend/src/styles.css'), /\.chip \.chip-x \{/);
+});
+
+test('missing punch leaves out people who have left, names them, and the print says so', () => {
+  const src = read('frontend/src/components/MissingPunch.jsx');
+  assert.match(src, /missingPunches\(\(payroll\.rows \|\| \[\]\)\.filter\(\(r\) => !hasLeft\(r, today\)\)/);
+  assert.match(src, /<LeftOffNote people=\{leftOff\} \/>/);
+  assert.match(src, /leftOffMeta\(leftOff\)/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'missing-punch'/);
 });

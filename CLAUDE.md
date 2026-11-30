@@ -2251,6 +2251,13 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the missing punch report (v2.57.26)
+
+Dinesh: *"missing punch report me bhi left wale hata do"*. `MissingPunch.jsx` narrows its own copy of
+the rows with `hasLeft(r, todayIso())` before `missingPunches`, shows `LeftOffNote` above the figures
+and adds `leftOffMeta` to the print; `'missing-punch'` joined `LEAVER_FREE`. `shared/missingPunch.js`
+is untouched, and the payroll still carries the leaver's last month.
+
 ### Fixed assets and Movable assets as two groups (v2.57.25)
 
 Dinesh, on an empty Categories list after erasing the register: *"fixed asset and movable asset k alag
