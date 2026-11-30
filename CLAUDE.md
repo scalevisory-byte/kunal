@@ -2251,6 +2251,12 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the early leaving report (v2.57.24)
+
+Dinesh: *"early leaving report me bhi left wale hata do"*. `LateEarlyReport` now passes `{ today }`
+to `lateOrEarly` for both kinds, and `'early-leaving'` joined `LEAVER_FREE`. `lateSummary` (MIS →
+Late coming summary) still passes no `today` and counts everybody.
+
 ### Late coming without leavers; removing types from an asset group (v2.57.23)
 
 Dinesh: *"late coming report me bhi left wale hata do"*. `lateOrEarly(payroll, kind, { today })` in

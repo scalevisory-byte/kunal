@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.23';
+export const VERSION = '2.57.24';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.24',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the early leaving report',
+    items: [
+      '**Reports → Early leaving** no longer lists anybody marked as left, or whose leaving date has passed, and its Employee box no longer offers them. A line above the table names who was left out, on screen and in the print. Nothing about their pay changes.',
+    ],
+  },
   {
     version: '2.57.23',
     date: '30 Nov 2026',

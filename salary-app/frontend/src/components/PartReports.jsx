@@ -126,10 +126,10 @@ export function DailyAttendanceReport({ payroll }) {
 }
 
 export function LateEarlyReport({ payroll, kind }) {
-  // Late coming leaves out people who have left (named in a note); early
-  // leaving was not asked for and still lists everybody on the month.
+  // Late coming and early leaving both leave out people who have left, named
+  // in a note. The late summary still counts everybody on the month.
   const today = todayIso();
-  const built = useMemo(() => lateOrEarly(payroll, kind, kind === 'late' ? { today } : {}), [payroll, kind, today]);
+  const built = useMemo(() => lateOrEarly(payroll, kind, { today }), [payroll, kind, today]);
   const name = kind === 'late' ? 'Late coming' : 'Early leaving';
   return (
     <ReportTable title={name} subtitle={payroll.period.label} filename={`${slug(name)}-${slug(payroll.period.label)}.csv`} {...built} />

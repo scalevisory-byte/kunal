@@ -393,9 +393,13 @@ test('late coming leaves out people who have left and names them; without today 
   // The summary and older callers pass no today, so they still count everybody.
   assert.equal(lateOrEarly(payroll([staff, leaver]), 'late').rows.length, 2);
   const src = read('frontend/src/components/PartReports.jsx');
-  assert.match(src, /lateOrEarly\(payroll, kind, kind === 'late' \? \{ today \} : \{\}\)/);
+  assert.match(src, /lateOrEarly\(payroll, kind, \{ today \}\)/, 'late and early both');
   const box = read('frontend/src/components/ReportFilters.jsx');
-  assert.match(box, /'late-coming'/);
+  assert.match(box, /'late-coming', 'early-leaving'/);
+  const early = { 2: P('09:30', '17:00') };
+  const out2 = lateOrEarly(payroll([row({ attendance: early }), row({ employee_id: 6, employee_name: 'Left Early', active: 0, attendance: early })]), 'early', { today: '2026-11-30' });
+  assert.deepEqual(out2.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
+  assert.ok(out2.notes.some((l) => /not listed: Left Early/.test(l)));
 });
 
 test('asset groups: a type or subgroup chip has a remove button, and a group takes its empty types with it', () => {
