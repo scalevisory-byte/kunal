@@ -7446,6 +7446,9 @@ table.sheet thead th.holiday { background: color-mix(in srgb, var(--warn) 14%, v
 }
 button.active .chip-n { background: rgba(255, 255, 255, 0.2); color: #fff; }
 .chip-off { opacity: 0.6; font-style: italic; }
+.chip .chip-x { border: 0; background: none; padding: 0 0 0 0.3rem; margin: 0; min-height: 0; font: inherit; line-height: 1; color: var(--muted); cursor: pointer; }
+.chip .chip-x:hover:not(:disabled) { color: var(--bad, #b42318); }
+.chip .chip-x:disabled { opacity: 0.35; cursor: not-allowed; }
 .filter-row { gap: 0.35rem; flex-wrap: wrap; align-items: center; margin: 0; }
 .filter-row .search { min-width: 15rem; flex: 1 1 15rem; max-width: 26rem; }
 .filter-row select, .filter-row .search { padding: 0.28rem 0.5rem; font-size: 0.82rem; border: 1px solid #d6dbe4; border-radius: 6px; }

@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.22';
+export const VERSION = '2.57.23';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.23',
+    date: '30 Nov 2026',
+    title: 'Late coming without people who have left, and removing types from an asset group',
+    items: [
+      '**Reports → Late coming** no longer lists anybody marked as left, or whose leaving date has passed, and its Employee box no longer offers them. A line above the table names who was left out, on screen and in the print. Nothing about their pay changes.',
+      '**Assets → Settings → groups:** every type and subgroup chip now has a **×** to remove it. Before, there was no way to remove one, so a group with types under it could not be removed either. Removing a group now also removes the empty types under it, after a confirmation that names them. Anything still carrying assets cannot be removed — switch it off instead.',
+    ],
+  },
   {
     version: '2.57.22',
     date: '30 Nov 2026',

@@ -2251,6 +2251,21 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Late coming without leavers; removing types from an asset group (v2.57.23)
+
+Dinesh: *"late coming report me bhi left wale hata do"*. `lateOrEarly(payroll, kind, { today })` in
+`shared/moreReports.js` drops `hasLeft` rows and returns `left_off`, plus a notes line (screen and
+print) - **only when `today` is passed**, and `LateEarlyReport` passes it for `kind === 'late'` only,
+so Early leaving and `lateSummary` are unchanged (not asked for). `'late-coming'` joined `LEAVER_FREE`
+in `ReportFilters.jsx`, so its Employee box drops leavers too.
+
+Mid-task, with a screenshot of Assets → Settings → groups: *"how can i remove this"*. **The type and
+subgroup chips had no remove button at all**, and `deleteMaster` refuses a group with anything under
+it ("move or remove those first") - so a group of empty types could not be cleared from the screen.
+Each chip now has a `.chip-x` (disabled while it carries assets), and `remove(row)` on a group deletes
+its empty subgroups/types first (named in the confirm), refusing by name if any still carry assets.
+Frontend only; the server's guard is unchanged.
+
 ### Leavers off the daily attendance report (v2.57.22)
 
 Dinesh: *"daily attendance report me bhi left wale hata do"*. `dailyAttendance(payroll, day)` in

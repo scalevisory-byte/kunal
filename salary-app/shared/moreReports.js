@@ -28,6 +28,7 @@ import { ATTENDANCE_CODES, calculateRow, codeOf, shownMark } from './calc.js';
 import { lateEarlyLine } from './lateEarly.js';
 import { formatDuration, readTimes } from './timesheet.js';
 import { staffOn } from './onStaff.js';
+import { hasLeft } from './leaveRegister.js';
 
 const n = (v) => Number(v) || 0;
 const r0 = (v) => Math.round(n(v));
@@ -145,11 +146,17 @@ export function dailyAttendance(payroll = {}, day) {
  * Only people who were late (or early) at least once are listed; a clean
  * month is not a line.
  */
-export function lateOrEarly(payroll = {}, kind = 'late') {
+export function lateOrEarly(payroll = {}, kind = 'late', { today } = {}) {
   const period = payroll.period || {};
   const late = kind === 'late';
   const rows = [];
-  for (const row of payroll.rows || []) {
+  // With `today`, somebody who has left is not listed - named in `left_off`
+  // and in a note instead. Without it (the summary, older callers) nothing
+  // changes. Who is listed only; the late charge is the salary sheet's.
+  const all = payroll.rows || [];
+  const kept = today ? all.filter((r) => !hasLeft(r, today)) : all;
+  const left_off = today ? all.filter((r) => hasLeft(r, today)).map((r) => ({ name: r.employee_name || r.name || '' })) : [];
+  for (const row of kept) {
     const line = lateEarlyLine(row.attendance || {}, { employee: row, rules: period });
     const days = late ? line.late_days : line.early_days;
     if (!days) continue;
@@ -181,7 +188,11 @@ export function lateOrEarly(payroll = {}, kind = 'late') {
       `${rows.length} ${rows.length === 1 ? 'person' : 'people'}`,
       `${formatDuration(sum(rows, 'minutes'))} in all`,
       'A day nobody clocked is not judged; leave, holidays and half days are never late or early.',
-    ],
+      left_off.length
+        ? `${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}`
+        : null,
+    ].filter(Boolean),
+    left_off,
   };
 }
 

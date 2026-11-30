@@ -379,7 +379,7 @@ test('the absent / present report leaves out anybody who has left, names them, a
   assert.match(src, /<LeftOffNote people=\{leftOff\} \/>/);
   assert.equal((src.match(/leftOffMeta\(leftOff\)/g) || []).length, 2, 'both prints say so');
   const box = fs.readFileSync(new URL('../../frontend/src/components/ReportFilters.jsx', import.meta.url), 'utf8');
-  assert.match(box, /new Set\(\['attendance-register', 'attendance-percent'\]\)/);
+  assert.match(box, /new Set\(\['attendance-register', 'attendance-percent'[^\]]*\]\)/);
 
   // The rows the report reads still carry what hasLeft needs - and the month keeps the leaver.
   const company = (await call('POST', '/api/companies', { name: 'BNF Attendance Gone' })).body;

@@ -18,7 +18,7 @@ import { todayIso } from '../../../shared/today.js';
 /** Reports that leave out anybody who has left - every leave report and the
  *  absent / present register (v2.57.21). The Employee box follows them, and
  *  Reports.jsx lets go of a leaver picked elsewhere on arriving at one. */
-const LEAVER_FREE = new Set(['attendance-register', 'attendance-percent']);
+const LEAVER_FREE = new Set(['attendance-register', 'attendance-percent', 'late-coming']);
 export function dropsLeavers(report) {
   return report?.category === 'leave' || LEAVER_FREE.has(report?.id);
 }

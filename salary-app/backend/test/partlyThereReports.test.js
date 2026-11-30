@@ -380,3 +380,29 @@ test('daily attendance: a leaver is listed up to their last day and named, not l
   // Nobody gone: no note line at all.
   assert.ok(!dailyAttendance(payroll([staff]), 5).notes.some((l) => /not listed/.test(l)));
 });
+
+test('late coming leaves out people who have left and names them; without today nothing changes', () => {
+  const late = { 2: P('10:30'), 3: P('10:15') };
+  const staff = row({ attendance: late });
+  const leaver = row({ employee_id: 5, employee_name: 'Left Late', active: 0, left_on: '2026-11-10', attendance: late });
+  const out = lateOrEarly(payroll([staff, leaver]), 'late', { today: '2026-11-30' });
+  const names = out.rows.map((r) => r.name || r.employee_name);
+  assert.deepEqual(names, ['Amit Shah']);
+  assert.deepEqual(out.left_off.map((p) => p.name), ['Left Late']);
+  assert.ok(out.notes.some((l) => /1 who has left not listed: Left Late/.test(l)));
+  // The summary and older callers pass no today, so they still count everybody.
+  assert.equal(lateOrEarly(payroll([staff, leaver]), 'late').rows.length, 2);
+  const src = read('frontend/src/components/PartReports.jsx');
+  assert.match(src, /lateOrEarly\(payroll, kind, kind === 'late' \? \{ today \} : \{\}\)/);
+  const box = read('frontend/src/components/ReportFilters.jsx');
+  assert.match(box, /'late-coming'/);
+});
+
+test('asset groups: a type or subgroup chip has a remove button, and a group takes its empty types with it', () => {
+  const src = read('frontend/src/components/people/AssetMasters.jsx');
+  assert.equal((src.match(/className="chip-x"/g) || []).length, 2, 'types and subgroups both');
+  assert.match(src, /disabled=\{Number\(t\.assets\) > 0\}/, 'a type still carrying assets cannot be removed');
+  assert.match(src, /for \(const c of going\) await api\.del/);
+  assert.match(src, /still carry assets — switch/);
+  assert.match(read('frontend/src/styles.css'), /\.chip \.chip-x \{/);
+});

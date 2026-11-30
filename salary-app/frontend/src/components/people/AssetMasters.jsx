@@ -163,15 +163,30 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
   };
   const hasHistory = (row) => (row.kind === 'category' || row.kind === 'type') && row.assets > 0;
 
+  /* A group with types or subgroups under it cannot be removed on its own,
+     and those had no remove button - so a group of empty types could not be
+     cleared at all. Its empty types and subgroups now go with it, after the
+     confirm names them; one still carrying assets blocks it, as before. */
+  const under = (row) => rows.filter((c) => c.parent_id === row.id);
   const remove = async (row) => {
+    const kids = row.kind === 'category' ? under(row) : [];
+    const grandkids = kids.flatMap(under);
+    const busy = [...kids, ...grandkids].filter((c) => Number(c.assets) > 0);
+    if (busy.length) {
+      onError(new Error(`${busy.map((c) => c.name).join(', ')} still carry assets — switch ${row.name} off instead, so they keep their group.`));
+      return;
+    }
+    const going = [...grandkids, ...kids];
     if (
       !window.confirm(
         `Take ${row.name} off the list?\n\n` +
+          (going.length ? `Also removes what is under it, none of which has any assets: ${going.map((c) => c.name).join(', ')}.\n\n` : '') +
           'Assets already carrying that name keep it — this only stops it being offered.'
       )
     )
       return;
     try {
+      for (const c of going) await api.del(`/people/asset-masters/${c.id}`);
       await api.del(`/people/asset-masters/${row.id}`);
       await load();
     } catch (err) {
@@ -304,6 +319,16 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
                         .map((c) => (
                           <span key={c.id} className={`chip${Number(c.active) === 0 ? ' chip-off' : ''}`} title={`${c.assets || 0} assets`}>
                             {c.name} <span className="chip-n">{c.assets || 0}</span>
+                            <button
+                              type="button"
+                              className="chip-x"
+                              disabled={Number(c.assets) > 0}
+                              aria-label={`Remove ${c.name}`}
+                              title={Number(c.assets) > 0 ? `${c.assets} asset${Number(c.assets) === 1 ? '' : 's'} carry it — switch it off instead` : `Remove ${c.name}`}
+                              onClick={() => remove(c)}
+                            >
+                              ×
+                            </button>
                           </span>
                         ))}
                       <input
@@ -322,6 +347,16 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
                       .map((t) => (
                         <span key={t.id} className={`chip${Number(t.active) === 0 ? ' chip-off' : ''}`} title={`${t.assets || 0} assets`}>
                           {t.name} <span className="chip-n">{t.assets || 0}</span>
+                            <button
+                              type="button"
+                              className="chip-x"
+                              disabled={Number(t.assets) > 0}
+                              aria-label={`Remove ${t.name}`}
+                              title={Number(t.assets) > 0 ? `${t.assets} asset${Number(t.assets) === 1 ? '' : 's'} carry it — switch it off instead` : `Remove ${t.name}`}
+                              onClick={() => remove(t)}
+                            >
+                              ×
+                            </button>
                         </span>
                       ))}
                     <input
