@@ -15,6 +15,14 @@ import { todayIso } from '../../../shared/today.js';
  * second month control on the same page is how two different months end up on
  * one report.
  */
+/** Reports that leave out anybody who has left - every leave report and the
+ *  absent / present register (v2.57.21). The Employee box follows them, and
+ *  Reports.jsx lets go of a leaver picked elsewhere on arriving at one. */
+const LEAVER_FREE = new Set(['attendance-register', 'attendance-percent']);
+export function dropsLeavers(report) {
+  return report?.category === 'leave' || LEAVER_FREE.has(report?.id);
+}
+
 export default function ReportFilters({ report, employees = [], companies = [], value, onChange }) {
   const show = (f) => report?.filters?.includes(f);
 
@@ -35,7 +43,7 @@ export default function ReportFilters({ report, employees = [], companies = [], 
    * Full and final settlement exists for leavers, and a leaver's last month is
    * still on the salary sheet, the payslip and the attendance.
    */
-  const dropLeft = report?.category === 'leave';
+  const dropLeft = dropsLeavers(report);
   const today = todayIso();
   const leftOut = dropLeft ? employees.filter((e) => hasLeft(e, today)).length : 0;
   const people = useMemo(

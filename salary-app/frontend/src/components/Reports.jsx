@@ -32,7 +32,7 @@ import InOutRegister from './InOutRegister.jsx';
 import LoanSettlement from './LoanSettlement.jsx';
 import ContactList from './ContactList.jsx';
 import DocumentRegister from './DocumentRegister.jsx';
-import ReportFilters from './ReportFilters.jsx';
+import ReportFilters, { dropsLeavers } from './ReportFilters.jsx';
 import { CATEGORIES, REPORTS, STATUS, aboutOf, catalogueTotals, reportsIn } from '../../../shared/reportCatalog.js';
 import Glyph from '../icons.jsx';
 import { rupees } from '../format.js';
@@ -512,7 +512,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
      not offer anybody who has left in its Employee box (ReportFilters), so a
      leaver picked on another report is let go on arriving at one - otherwise
      the box would read "Everyone" while a leaver's ledger sat underneath it. */
-  const leaveReport = open?.category === 'leave';
+  const leaveReport = dropsLeavers(open);
   useEffect(() => {
     if (!leaveReport || !filters.employee_id) return;
     const picked = employees.find((e) => String(e.id) === String(filters.employee_id));

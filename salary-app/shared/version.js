@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.20';
+export const VERSION = '2.57.21';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.21',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the absent / present report',
+    items: [
+      '**Reports → Monthly attendance register** (the absent / present report, both the month summary and the day-by-day muster) no longer lists anybody marked as left, or whose leaving date has passed. A line above the table names who was left out, and the print and the CSV leave them out too.',
+      'Its **Employee** box no longer offers them. Nothing about their pay changes: the salary sheet, their payslip and the attendance grid still carry their last month.',
+    ],
+  },
   {
     version: '2.57.20',
     date: '29 Nov 2026',

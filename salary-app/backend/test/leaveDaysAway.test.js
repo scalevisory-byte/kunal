@@ -361,10 +361,37 @@ test('every leave register says on screen AND on paper who has left and is not l
 test('the Employee box offers nobody who has left on a LEAVE report, and keeps them everywhere else', () => {
   const read = (f) => fs.readFileSync(new URL(`../../frontend/src/components/${f}`, import.meta.url), 'utf8');
   const box = read('ReportFilters.jsx');
-  assert.match(box, /const dropLeft = report\?\.category === 'leave';/, 'only the leave category drops them');
+  // Since v2.57.21 the rule lives in dropsLeavers(): every leave report, plus the absent / present register.
+  assert.match(box, /return report\?\.category === 'leave' \|\| LEAVER_FREE\.has\(report\?\.id\);/);
+  assert.match(box, /const dropLeft = dropsLeavers\(report\);/);
   assert.match(box, /\.filter\(\(e\) => !dropLeft \|\| !hasLeft\(e, today\)\)/);
   const reports = read('Reports.jsx');
   // A leaver picked on another report is let go on arriving at a leave one.
   assert.match(reports, /if \(picked && hasLeft\(picked, todayIso\(\)\)\) setFilters/);
   assert.doesNotMatch(reports, /Their ledger still opens from the Employee box/, 'the old promise is gone');
+});
+
+test('the absent / present report leaves out anybody who has left, names them, and the payroll keeps them', async () => {
+  const src = fs.readFileSync(new URL('../../frontend/src/components/AttendanceReport.jsx', import.meta.url), 'utf8');
+  assert.match(src, /rows: payroll\.rows\.filter\(\(r\) => !hasLeft\(r, today\)\)/, 'the report narrows its own copy');
+  assert.match(src, /attendanceSummary\(kept\)/);
+  assert.match(src, /attendanceDaywise\(kept\)/);
+  assert.match(src, /<LeftOffNote people=\{leftOff\} \/>/);
+  assert.equal((src.match(/leftOffMeta\(leftOff\)/g) || []).length, 2, 'both prints say so');
+  const box = fs.readFileSync(new URL('../../frontend/src/components/ReportFilters.jsx', import.meta.url), 'utf8');
+  assert.match(box, /new Set\(\['attendance-register', 'attendance-percent'\]\)/);
+
+  // The rows the report reads still carry what hasLeft needs - and the month keeps the leaver.
+  const company = (await call('POST', '/api/companies', { name: 'BNF Attendance Gone' })).body;
+  const gone = (await call('POST', '/api/employees', { company_id: company.id, name: 'Left Attendance', monthly_salary: 20000 })).body;
+  const list = (await call('GET', '/api/periods')).body;
+  const period = ((list.periods || list).find((p) => p.year === 2026 && p.month === 11)).id;
+  await call('GET', `/api/periods/${period}/payroll`);
+  assert.equal((await call('PATCH', `/api/employees/${gone.id}`, { left_on: '2026-11-12', active: 1 })).status, 200);
+  const payroll = (await call('GET', `/api/periods/${period}/payroll?sync=false&company_id=${company.id}`)).body;
+  const row = payroll.rows.find((r) => r.employee_id === gone.id);
+  assert.ok(row, 'still on the month: they are owed for the days they worked');
+  assert.equal(row.left_on, '2026-11-12');
+  const { hasLeft } = await import('../../shared/leaveRegister.js');
+  assert.equal(hasLeft(row, '2026-11-30'), true);
 });

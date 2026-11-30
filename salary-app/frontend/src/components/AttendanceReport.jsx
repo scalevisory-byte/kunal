@@ -8,6 +8,9 @@ import {
 import { toCsv } from '../../../shared/statutory.js';
 import ScrollFrame from './ScrollFrame.jsx';
 import { col, num, printReport } from '../printReport.js';
+import { hasLeft } from '../../../shared/leaveRegister.js';
+import { todayIso } from '../../../shared/today.js';
+import { LeftOffNote, leftOffMeta } from './LeaveYearly.jsx';
 
 const save = (body, filename, type = 'text/csv;charset=utf-8') => {
   const url = URL.createObjectURL(new Blob([body], { type }));
@@ -31,8 +34,24 @@ export default function AttendanceReport({ payroll }) {
   const [view, setView] = useState('summary');
   const [query, setQuery] = useState('');
 
-  const summary = useMemo(() => attendanceSummary(payroll), [payroll]);
-  const daywise = useMemo(() => attendanceDaywise(payroll), [payroll]);
+  /*
+   * v2.57.21, "attendance report me bhi left wale hata do": somebody who has
+   * left - switched off, or a leaving date already past - is off this report
+   * and NAMED, the same `hasLeft` every leave report uses. Only the REPORT
+   * narrows: the month's payroll still carries them while they are owed
+   * money, and the salary sheet and their payslip are unchanged.
+   */
+  const today = todayIso();
+  const { kept, leftOff } = useMemo(() => {
+    if (!payroll) return { kept: null, leftOff: [] };
+    const gone = payroll.rows.filter((r) => hasLeft(r, today));
+    return {
+      kept: { ...payroll, rows: payroll.rows.filter((r) => !hasLeft(r, today)) },
+      leftOff: gone.map((r) => ({ name: r.employee_name || r.name || '' })),
+    };
+  }, [payroll, today]);
+  const summary = useMemo(() => attendanceSummary(kept), [kept]);
+  const daywise = useMemo(() => attendanceDaywise(kept), [kept]);
 
   if (!payroll) return null;
   const month = payroll.period.label;
@@ -60,6 +79,7 @@ export default function AttendanceReport({ payroll }) {
           summary.totals.unmarked_days
             ? `${summary.totals.unmarked_days} day(s) across the month still unmarked`
             : null,
+          leftOffMeta(leftOff),
         ].filter(Boolean),
         /* `SUMMARY_COLUMNS` is [heading, key] - the same pairs the CSV is
            written from, so the paper and the file carry the same columns in
@@ -81,6 +101,7 @@ export default function AttendanceReport({ payroll }) {
       meta: [
         `${dayRows.length} ${dayRows.length === 1 ? 'person' : 'people'}`,
         query ? `found by "${query}"` : null,
+        leftOffMeta(leftOff),
       ].filter(Boolean),
       columns: [
         col('Name', (r) => r.name, '16%'),
@@ -146,6 +167,8 @@ export default function AttendanceReport({ payroll }) {
           */}
         <button onClick={print}>Print</button>
       </div>
+
+      <LeftOffNote people={leftOff} />
 
       {summary.totals.unmarked_days > 0 ? (
         <p className="banner">

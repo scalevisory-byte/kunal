@@ -2251,6 +2251,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the absent / present report (v2.57.21)
+
+Dinesh: *"attendance report me bhi left wale hata do"*. `AttendanceReport.jsx` (Reports → Monthly
+attendance register / attendance %) narrows ITS OWN copy of the payroll with `hasLeft(r, todayIso())`
+before `attendanceSummary`/`attendanceDaywise`, names them with `LeftOffNote`, and both prints carry
+`leftOffMeta`. The payroll itself is untouched (a leaver stays on the month while owed money).
+`dropsLeavers(report)` in `ReportFilters.jsx` is now the one rule for the Employee box - leave category
+OR `attendance-register`/`attendance-percent` - and `Reports.jsx` reads it to let go of a picked leaver.
+Not touched, deliberately: the attendance GRID, daily attendance, late/early, missing punch, working
+hours, overtime - each still carries a leaver's last month and was not asked for.
+
 ### Leave reports' Employee box drops leavers (v2.57.20)
 
 Dinesh: *"employee box me se bhi left wale hata do"* (after the ledger chips, v2.57.15). The Employee box
