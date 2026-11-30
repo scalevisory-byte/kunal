@@ -209,14 +209,30 @@ export default function Statutory({ period, show = 'pf' }) {
       )}
 
       {which === 'wages' && (
-        <Table
-          columns={['Sr', 'Employee', 'Company', 'Days', 'Gross', 'Deductions', 'Net payable']}
-          rows={report.wages.map((r) => [
-            r.sr, r.name, r.company, `${r.present_days}/${r.working_days}`,
-            rupees(r.gross), rupees(r.deductions), rupees(r.payable),
-          ])}
-          empty="No wages this month."
-        />
+        <>
+          {report.wages_left_off?.length > 0 && (
+            <p className="muted small">
+              <strong>
+                {report.wages_left_off.length} {report.wages_left_off.length === 1 ? 'person who has left is' : 'people who have left are'} not listed
+              </strong>{' '}
+              — the month pays them nothing: {report.wages_left_off.map((p) => p.name).join(', ')}.
+            </p>
+          )}
+          {report.wages.some((r) => r.left) && (
+            <p className="muted small">
+              Still listed though they have left, because this month still pays them — a wage register must not leave out wages paid:{' '}
+              {report.wages.filter((r) => r.left).map((r) => r.name).join(', ')}.
+            </p>
+          )}
+          <Table
+            columns={['Sr', 'Employee', 'Company', 'Days', 'Gross', 'Deductions', 'Net payable']}
+            rows={report.wages.map((r) => [
+              r.sr, r.left ? `${r.name} (left)` : r.name, r.company, `${r.present_days}/${r.working_days}`,
+              rupees(r.gross), rupees(r.deductions), rupees(r.payable),
+            ])}
+            empty="No wages this month."
+          />
+        </>
       )}
 
       <p className="muted small">

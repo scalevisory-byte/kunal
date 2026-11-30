@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.39';
+export const VERSION = '2.57.40';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.40',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the wage register',
+    items: [
+      '**Reports → Wage register** no longer lists somebody who has left and is **paid nothing** this month; they are named in a line above the table.',
+      'A leaver the month **still pays** — salary or Sunday duty — **stays**, marked “(left)”, because a wage register must not leave out wages actually paid. Serial numbers follow the people listed, and nobody’s pay changes.',
+    ],
+  },
   {
     version: '2.57.39',
     date: '30 Nov 2026',

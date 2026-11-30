@@ -578,7 +578,7 @@ test('the PF register drops leavers PF was not deducted from, and keeps the ones
   assert.deepEqual(report.pf.left_off.map((p) => p.name), ['LEFT NOTHING']);
   assert.equal(report.pf.total_employee, 2700);
   assert.equal(statutoryReport(payroll).pf.rows.length, 3, 'no today, nothing dropped');
-  assert.equal(report.wages.length, 3, 'the wage register is not narrowed');
+  assert.equal(report.wages.length, 3, 'all three were paid this month, so all three stay on the wage register');
   assert.match(read('backend/src/routes/reports.js'), /statutoryReport\(payroll, \{ today: todayIso\(\) \}\)/);
 });
 
@@ -622,4 +622,28 @@ test('the PT register keeps a leaver PT was deducted from, and stops counting th
   assert.equal(report.pt.exempt, 1, 'only LOW PAY is below the slab');
   assert.deepEqual(report.pt.left_off.map((p) => p.name), ['LEFT NOTHING']);
   assert.equal(statutoryReport(payroll).pt.exempt, 2, 'no today, counted as before');
+});
+
+test('the wage register drops leavers paid nothing, and keeps the ones the month still pays', async () => {
+  const { statutoryReport } = await import('../../shared/statutory.js');
+  const base = { company_name: 'B', present_days: 20, pt: 0 };
+  const payroll = {
+    period: { label: 'November 2026' },
+    rows: [
+      { ...base, employee_name: 'STAYS', gross_salary: 15000, net_salary: 15000 },
+      { ...base, employee_name: 'LEFT PAID', active: 0, left_on: '2026-11-12', gross_salary: 6000, net_salary: 6000 },
+      { ...base, employee_name: 'LEFT SUNDAY ONLY', active: 0, left_on: '2026-11-12', gross_salary: 0, net_salary: 0, sunday_salary: 500 },
+      { ...base, employee_name: 'LEFT NOTHING', active: 0, left_on: '2026-10-31', gross_salary: 0, net_salary: 0 },
+    ],
+  };
+  const report = statutoryReport(payroll, { today: '2026-11-30' });
+  assert.deepEqual(report.wages.map((r) => r.name), ['STAYS', 'LEFT PAID', 'LEFT SUNDAY ONLY']);
+  assert.deepEqual(report.wages.map((r) => r.sr), [1, 2, 3]);
+  assert.equal(report.wages[0].left, undefined);
+  assert.equal(report.wages[1].left, true);
+  assert.equal(report.wages[2].payable, 500, 'Sunday duty paid is still wages paid');
+  assert.deepEqual(report.wages_left_off.map((p) => p.name), ['LEFT NOTHING']);
+  assert.equal(statutoryReport(payroll).wages.length, 4, 'no today, nothing dropped');
+  const jsx = read('frontend/src/components/Statutory.jsx');
+  assert.match(jsx, /wages_left_off/);
 });

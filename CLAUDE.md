@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the wage register (v2.57.40)
+
+Dinesh: *"wage register me bhi left wale hata do"*. `statutoryReport(payroll, { today })` now
+narrows `wages` too: a `hasLeft` leaver paid anything this month (a net, a gross, or
+`sunday_salary` - the register adds Sunday duty into payable) stays, tagged `left: true` and
+"(left)" on screen; one paid nothing is dropped and named in `wages_left_off`. `wages` is still a
+plain array so the CSV route and `localStore` are untouched; `sr` is renumbered over the rows kept.
+The paid test is inline in statutory.js (importing `paidThisMonth` from leaveRegister would be
+circular). The PF test asserting "the wage register is not narrowed" was rewritten.
+
 ### Leavers on the PT register (v2.57.39)
 
 Dinesh: *"pt register me bhi left wale hata do"*. `ptRegister(rows, { today })` lists only

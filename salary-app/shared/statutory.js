@@ -229,6 +229,26 @@ export function statutoryReport(payroll, settings = {}) {
     esiRegister(rows, settings.esi), esiSource(rows, esiLimit), settings.today, (r) => (Number(r.esi) || 0) > 0
   );
   const pt = ptRegister(rows, { today: settings.today });
+  /*
+   * v2.57.40, "wage register me bhi left wale hata do". A muster roll must not
+   * understate wages actually paid, so a leaver the month still pays anything
+   * (salary or Sunday duty) stays, tagged `left`; one paid nothing is dropped
+   * and named in `wages_left_off`. Serial numbers follow the rows kept.
+   */
+  const paidHere = (r) =>
+    (Number(r.final_payable ?? r.net_salary) || 0) !== 0 ||
+    (Number(r.gross_salary) || 0) > 0 ||
+    (Number(r.sunday_salary) || 0) > 0;
+  const wageRows = [];
+  const wagesLeft = [];
+  for (const row of rows) {
+    if (!settings.today || !hasLeft(row, settings.today)) wageRows.push(row);
+    else if (paidHere(row)) wageRows.push({ ...row, __left: true });
+    else wagesLeft.push({ name: row.employee_name });
+  }
+  const wages = wageRegister(wageRows).map((line, i) =>
+    wageRows[i].__left ? { ...line, left: true } : line
+  );
 
   return {
     period: payroll.period,
@@ -248,7 +268,8 @@ export function statutoryReport(payroll, settings = {}) {
       left_off: esiLeft,
     },
     pt,
-    wages: wageRegister(rows),
+    wages,
+    wages_left_off: wagesLeft,
   };
 }
 
