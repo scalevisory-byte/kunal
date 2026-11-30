@@ -296,11 +296,17 @@ export function overtime(payroll = {}, { today } = {}) {
  * exact unless an amount was typed over the register - then the typed figure
  * is shown and the split is named as not known.
  */
-export function sundayHolidayPay(payroll = {}, { only } = {}) {
+export function sundayHolidayPay(payroll = {}, { only, today } = {}) {
   const rows = [];
+  const left_off = [];
   let anyHoliday = false;
   let unsettled = 0;
   for (const { row, calc } of calculated(payroll)) {
+    // Somebody who has left is not listed (Dinesh: "sunday holiday report me
+    // bhi left wale hata do"), only when today is passed. Whatever the Sunday
+    // register owes them is untouched - this decides who is LISTED, and they
+    // are named in a note.
+    if (today && hasLeft(row, today)) { left_off.push({ name: row.employee_name || row.name || '' }); continue; }
     const sundays = [];
     const holidays = [];
     /* A paid holiday (PH) that carries a clock-in: somebody came in on it,
@@ -378,7 +384,11 @@ export function sundayHolidayPay(payroll = {}, { only } = {}) {
       ...(holidayOnly && unsettled
         ? [`${unsettled} holiday${unsettled === 1 ? '' : 's'} with a clock-in still marked PH — those people came in and are NOT paid for it yet. The Sunday tab offers to settle them (six hours or more → HP, paid; less → stays PH). Or mark the day HP on the attendance grid.`]
         : []),
+      ...(left_off.length
+        ? [`${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}`]
+        : []),
     ],
+    left_off,
   };
 }
 

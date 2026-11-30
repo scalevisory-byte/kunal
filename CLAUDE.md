@@ -2251,6 +2251,14 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the Sunday and holiday payment report (v2.57.30)
+
+Dinesh: *"sunday holiday report me bhi left wale hata do"*. `sundayHolidayPay(payroll, { only, today })`
+in `shared/moreReports.js` drops `hasLeft` rows and names them (only when `today` is passed).
+`SundayHolidayReport` passes `todayIso()` **only when `only` is unset** - the Holiday working register
+(`only: 'holiday'`) shares the function and was not asked for, so it still lists everybody.
+`'sunday-holiday-pay'` joined `LEAVER_FREE`. The Sunday register itself (tab and `sunday.csv`) is untouched.
+
 ### Leavers off overtime; the asset register's chip rows became dropdowns (v2.57.29)
 
 Dinesh: *"overtime report me bhi left wale hata do"*. `overtime(payroll, { today })` in

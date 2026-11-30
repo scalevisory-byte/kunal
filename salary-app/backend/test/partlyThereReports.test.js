@@ -443,5 +443,19 @@ test('overtime leaves out people who have left and names them; without today not
   assert.ok(out.notes.some((l) => /1 who has left not listed: Left Overtime/.test(l)));
   assert.equal(overtime(payroll([staff, leaver])).rows.length, 2);
   assert.match(read('frontend/src/components/PartReports.jsx'), /overtime\(payroll, \{ today \}\)/);
-  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'overtime'\]\)/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'overtime'[,\]]/);
+});
+
+test('Sunday and holiday payment leaves out people who have left and names them; the holiday register is unchanged', () => {
+  const att = { 1: { code: 'SP', in_time: '09:30', out_time: '17:30' } };
+  const staff = row({ attendance: att });
+  const leaver = row({ employee_id: 8, employee_name: 'Left Sunday', active: 0, left_on: '2026-11-10', attendance: att });
+  const out = sundayHolidayPay(payroll([staff, leaver]), { today: '2026-11-30' });
+  assert.deepEqual(out.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
+  assert.deepEqual(out.left_off.map((p) => p.name), ['Left Sunday']);
+  assert.ok(out.notes.some((l) => /1 who has left not listed: Left Sunday/.test(l)));
+  assert.equal(sundayHolidayPay(payroll([staff, leaver])).rows.length, 2, 'no today, nobody dropped');
+  const src = read('frontend/src/components/PartReports.jsx');
+  assert.match(src, /const today = only \? undefined : todayIso\(\);/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'sunday-holiday-pay'\]\)/);
 });
