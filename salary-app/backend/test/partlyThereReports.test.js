@@ -651,3 +651,18 @@ test('the wage register drops leavers paid nothing, and keeps the ones the month
   const jsx = read('frontend/src/components/Statutory.jsx');
   assert.match(jsx, /wages_left_off/);
 });
+
+test('the late coming summary leaves out people who have left, everywhere it counts, and names them', async () => {
+  const { lateSummary } = await import('../../shared/moreReports.js');
+  const late = { 2: { code: 'P', in_time: '10:30', out_time: '19:30', minutes: 0 }, 3: { code: 'P', in_time: '10:30', out_time: '19:30', minutes: 0 } };
+  const staff = row({ attendance: late });
+  const leaver = row({ employee_id: 9, employee_name: 'Left Late', active: 0, left_on: '2026-11-10', attendance: late });
+  const out = lateSummary(payroll([staff, leaver]), { today: '2026-11-30' });
+  assert.equal(out.rows.reduce((t, r) => t + r.staff, 0), 1, 'the leaver is not on the headcount');
+  assert.equal(out.rows.reduce((t, r) => t + r.late_people, 0), 1);
+  assert.deepEqual(out.left_off.map((p) => p.name), ['Left Late']);
+  assert.ok(out.notes.some((l) => /1 who has left not counted: Left Late/.test(l)));
+  const before = lateSummary(payroll([staff, leaver]));
+  assert.equal(before.rows.reduce((t, r) => t + r.staff, 0), 2, 'no today, everybody counted');
+  assert.match(read('frontend/src/components/PartReports.jsx'), /lateSummary\(payroll, \{ today \}\)/);
+});

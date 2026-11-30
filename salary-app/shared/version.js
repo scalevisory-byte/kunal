@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.41';
+export const VERSION = '2.57.42';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.42',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the late coming summary',
+    items: [
+      '**Reports → Late coming** has left out people who have left since 2.57.23. **Reports → Late coming summary** (company by company) still counted them; now they are out of the **Staff**, **Late** and **Early** figures and out of the “late more than three times” list, and named in a line under the table.',
+      'Nobody’s pay changes — the late charge is still the salary sheet’s.',
+    ],
+  },
   {
     version: '2.57.41',
     date: '30 Nov 2026',

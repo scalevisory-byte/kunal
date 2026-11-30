@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the late coming summary (v2.57.42)
+
+Dinesh: *"late coming register me bhi left wale hata do"*. Reports → Late coming already dropped
+leavers (v2.57.23); the one still counting them was **Reports → Late coming summary** (MIS).
+`lateSummary(payroll, { today })` now passes `today` to both `lateOrEarly` calls, skips `hasLeft`
+rows in the Staff headcount, and returns `left_off` with a "not counted" note. `LateSummaryReport`
+passes `todayIso()`. Without `today`, unchanged. No Employee box on that report, so `LEAVER_FREE`
+is untouched. Late coming itself keeps dropping every leaver: it carries no money column.
+
 ### Leavers on the overtime report, the pay-register way (v2.57.41)
 
 Dinesh: *"overtime register me bhi left wale hata do"* - asked again after v2.57.29 had done it.

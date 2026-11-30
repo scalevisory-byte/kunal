@@ -127,7 +127,7 @@ export function DailyAttendanceReport({ payroll }) {
 
 export function LateEarlyReport({ payroll, kind }) {
   // Late coming and early leaving both leave out people who have left, named
-  // in a note. The late summary still counts everybody on the month.
+  // in a note. So does the late summary (v2.57.42).
   const today = todayIso();
   const built = useMemo(() => lateOrEarly(payroll, kind, { today }), [payroll, kind, today]);
   const name = kind === 'late' ? 'Late coming' : 'Early leaving';
@@ -137,7 +137,8 @@ export function LateEarlyReport({ payroll, kind }) {
 }
 
 export function LateSummaryReport({ payroll }) {
-  const built = useMemo(() => lateSummary(payroll), [payroll]);
+  const today = todayIso();
+  const built = useMemo(() => lateSummary(payroll, { today }), [payroll, today]);
   return <ReportTable title="Late coming summary" subtitle={payroll.period.label} filename={`Late-summary-${slug(payroll.period.label)}.csv`} {...built} />;
 }
 

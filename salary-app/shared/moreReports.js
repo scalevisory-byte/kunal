@@ -197,15 +197,23 @@ export function lateOrEarly(payroll = {}, kind = 'late', { today } = {}) {
 }
 
 /** Late coming, added up by company - the management view. */
-export function lateSummary(payroll = {}) {
-  const people = lateOrEarly(payroll, 'late').rows;
-  const early = lateOrEarly(payroll, 'early').rows;
+export function lateSummary(payroll = {}, { today } = {}) {
+  // v2.57.42: with `today`, somebody who has left is out of every count here -
+  // staff, late and early - and named in a note, the same rule as the Late
+  // coming report (v2.57.23). Without it, everybody is counted as before.
+  const lateReport = lateOrEarly(payroll, 'late', { today });
+  const people = lateReport.rows;
+  const early = lateOrEarly(payroll, 'early', { today }).rows;
+  const left_off = lateReport.left_off;
   const by = new Map();
   const slot = (company) => {
     if (!by.has(company)) by.set(company, { company, staff: 0, late_people: 0, late_days: 0, late_minutes: 0, early_people: 0, early_days: 0, early_minutes: 0 });
     return by.get(company);
   };
-  for (const row of payroll.rows || []) slot(row.company_name || '').staff += 1;
+  for (const row of payroll.rows || []) {
+    if (today && hasLeft(row, today)) continue;
+    slot(row.company_name || '').staff += 1;
+  }
   for (const p of people) {
     const s = slot(p.company);
     s.late_people += 1;
@@ -236,7 +244,11 @@ export function lateSummary(payroll = {}) {
       repeat.length
         ? `Late more than three times: ${repeat.map((p) => `${p.name} (${p.days})`).join(', ')}`
         : 'Nobody was late more than three times.',
-    ],
+      left_off.length
+        ? `${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not counted: ${left_off.map((p) => p.name).join(', ')}`
+        : null,
+    ].filter(Boolean),
+    left_off,
   };
 }
 
