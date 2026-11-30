@@ -1777,6 +1777,7 @@ label.field input, label.field select, label.field textarea { width: 100%; font-
 .banner { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 7px; padding: 0.5rem 0.7rem; font-size: 0.8rem; margin-bottom: 0.8rem; background: var(--surface); }
 .banner.bad { border-left-color: var(--bad); }
 .banner.good { border-left-color: var(--good); }
+.banner.master-split { display: flex; gap: 0.8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 0.6rem; border-left-color: var(--accent, #1f3a68); }
 
 .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 0.5rem 0.9rem; border-radius: 999px; font-size: 0.8rem; z-index: 90; }
 

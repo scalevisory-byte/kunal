@@ -19,7 +19,7 @@
  * IT MOVES NO MONEY AND NO ASSET. Nothing here decides who may hold a thing
  * or what it is worth; it is a way of looking at the register.
  */
-import { groupOf } from './assetGroups.js';
+import { groupName, groupOf, topGroupOf } from './assetGroups.js';
 
 export const NATURES = [
   ['fixed', 'Fixed', 'Stays where it is put: furniture, AC, desktop, CCTV, network gear'],
@@ -77,9 +77,32 @@ export function guessNature(kind, label = '') {
  * `guessed` is true only when the answer came from the kind. `nature` is ''
  * when nobody has said and the kind does not say either.
  */
+/*
+ * THE OFFICE'S OWN SPLIT (v2.57.25). Dinesh: "fixed asset and movable asset
+ * k alag group banane he". A group the office named "Fixed assets" or
+ * "Movable assets" - or a subgroup under one - says what everything in it
+ * is, and that beats this file's guess from the kind: it is a decision
+ * somebody made, not a guess. A nature typed on the asset still wins over it.
+ * Only the office's own groups (keys starting "own:") are read this way.
+ */
+const FIXED_WORDS = /\bfixed\b/;
+const MOVABLE_WORDS = /\b(movable|moveable|movables|moveables)\b/;
+export function natureFromGroup(key) {
+  if (!key || !String(key).startsWith('own:')) return '';
+  for (const k of [key, topGroupOf(key)]) {
+    const name = norm(groupName(k));
+    const fixed = FIXED_WORDS.test(name);
+    const movable = MOVABLE_WORDS.test(name);
+    if (fixed !== movable) return fixed ? 'fixed' : 'movable';
+  }
+  return '';
+}
+
 export function natureOf(asset = {}) {
   const said = norm(asset.nature);
   if (NATURE_KEYS.includes(said)) return { nature: said, guessed: false };
+  const fromGroup = natureFromGroup(groupOf(asset.kind, asset.label));
+  if (fromGroup) return { nature: fromGroup, guessed: false, from: 'group' };
   const guess = guessNature(asset.kind, asset.label);
   return { nature: guess, guessed: Boolean(guess) };
 }

@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.24';
+export const VERSION = '2.57.25';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.25',
+    date: '30 Nov 2026',
+    title: 'Fixed assets and Movable assets as two groups',
+    items: [
+      '**Assets → Settings → Categories** offers **Make Fixed assets and Movable assets**: one press creates the two top groups. Add subgroups under each (Fixed assets › Furniture, Movable assets › Laptops) and types under those.',
+      'Everything filed under a group named Fixed assets or Movable assets now reads **Fixed** or **Movable** on the register by itself, so the Fixed / Movable chips and the groups agree. One asset can still be set by hand, and that wins.',
+    ],
+  },
   {
     version: '2.57.24',
     date: '30 Nov 2026',

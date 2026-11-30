@@ -101,16 +101,18 @@ const today = () => todayIso();
  */
 function NaturePick({ asset, onSave }) {
   const { nature, guessed } = natureOf(asset);
-  const fromKind = natureOf({ kind: asset.kind, label: asset.label }).nature;
+  const base = natureOf({ kind: asset.kind, label: asset.label });
+  const fromKind = base.nature;
+  const byGroup = base.from === 'group';
   if (STANDALONE) return <span>{natureLabel(nature) || 'not said'}</span>;
   return (
     <select
       className={`nature-pick${guessed ? ' guessed' : ''}${nature ? '' : ' unsaid'}`}
       value={asset.nature || ''}
-      title={guessed ? 'Worked out from the kind - nobody has said' : nature ? 'Somebody said so' : 'Not said'}
+      title={guessed ? 'Worked out from the kind - nobody has said' : !asset.nature && byGroup ? 'From its group (Fixed assets / Movable assets)' : nature ? 'Somebody said so' : 'Not said'}
       onChange={(e) => onSave(asset, 'nature', e.target.value).catch(() => {})}
     >
-      <option value="">{fromKind ? `${natureLabel(fromKind)} ?` : 'not said'}</option>
+      <option value="">{fromKind ? (byGroup ? `${natureLabel(fromKind)} (its group)` : `${natureLabel(fromKind)} ?`) : 'not said'}</option>
       {NATURES.map(([key, label]) => (
         <option key={key} value={key}>{label}</option>
       ))}

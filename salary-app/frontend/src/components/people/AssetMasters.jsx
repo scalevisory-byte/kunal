@@ -71,6 +71,23 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
   const categories = rows.filter((r) => r.kind === 'category');
   const shown = rows.filter((r) => r.kind === kind);
 
+  /* Fixed assets and Movable assets as the two top groups (v2.57.25). Only
+     the ones missing are made, so a second press makes nothing twice. */
+  const SPLIT = ['Fixed assets', 'Movable assets'];
+  const topNames = categories.filter((c) => !c.parent_id).map((c) => c.name.trim().toLowerCase());
+  const missingSplit = SPLIT.filter((n) => !topNames.includes(n.toLowerCase()));
+  const makeSplit = async () => {
+    setBusy(true);
+    try {
+      for (const n of missingSplit) await api.post('/people/asset-masters', { kind: 'category', name: n, parent_id: null });
+      await load();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const add = async () => {
     if (!name.trim()) return;
     setBusy(true);
@@ -245,6 +262,18 @@ export default function AssetMasters({ onError, onChanged, onListGroup }) {
           Add
         </button>
       </div>
+      {kind === 'category' && missingSplit.length ? (
+        <div className="banner master-split">
+          <span>
+            <strong>Fixed and movable as two groups.</strong> Make <b>Fixed assets</b> and <b>Movable assets</b>, then add
+            subgroups under each — Fixed assets › Furniture, Movable assets › Laptops — and types under those. Everything
+            in a group then reads Fixed or Movable on the register by itself; one asset can still be set by hand.
+          </span>
+          <button className="primary" disabled={busy} onClick={makeSplit}>
+            Make {missingSplit.join(' and ')}
+          </button>
+        </div>
+      ) : null}
       {kind === 'type' && !categories.length ? (
         <p className="muted small">Add a category first — a type under nothing is a type of nothing.</p>
       ) : null}

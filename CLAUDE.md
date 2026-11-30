@@ -2251,6 +2251,18 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Fixed assets and Movable assets as two groups (v2.57.25)
+
+Dinesh, on an empty Categories list after erasing the register: *"fixed asset and movable asset k alag
+grop banane he"*. `AssetMasters.jsx` shows a banner on Categories with **Make Fixed assets and Movable
+assets**, which posts only the top-level categories still missing (case-insensitive), so it never
+makes one twice. Subgroups and types go under them as usual (one level of subgroup).
+`natureFromGroup(key)` in `shared/assetNature.js` reads the office's own group (`own:` keys only):
+the group's name, then its top group's - a whole-word "fixed" or "movable/moveable" (not both) gives the
+nature. `natureOf` asks it AFTER a stored `nature` and BEFORE the built-in kind guess, returning
+`{ guessed: false, from: 'group' }` - it is a filing decision, not a guess, so no `?`. `NaturePick`
+labels the blank option "Fixed (its group)". The stored `nature` column and the bulk set are untouched.
+
 ### Leavers off the early leaving report (v2.57.24)
 
 Dinesh: *"early leaving report me bhi left wale hata do"*. `LateEarlyReport` now passes `{ today }`
