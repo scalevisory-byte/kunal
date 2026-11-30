@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.27';
+export const VERSION = '2.57.28';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.28',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the working hours register',
+    items: [
+      '**Reports → Working hours — every in and out** no longer lists anybody marked as left, or whose leaving date has passed, and its Employee box no longer offers them. A line at the top names who was left out, and the print says so too. Nothing about their pay changes.',
+      '**Asset Register:** the Brand and Model boxes in one cell now sit one above the other — the model box was running on into the Serial no. column beside it.',
+    ],
+  },
   {
     version: '2.57.27',
     date: '30 Nov 2026',

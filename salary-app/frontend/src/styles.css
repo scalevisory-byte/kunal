@@ -7574,3 +7574,7 @@ table.sheet.asset-sheet td.ar-acts > div { white-space: normal; }
   :root:not([data-theme='light']) .ar-head-icon { background: var(--line); color: var(--text); }
 }
 :root[data-theme='dark'] .ar-head-icon { background: var(--line); color: var(--text); }
+
+/* Brand and model are two boxes in one cell: stacked, so the second cannot
+   run on into the Serial no. column beside it (it did - "moseial"). */
+table.sheet.asset-sheet td.brand-cell .cell-input { display: block; width: 100%; min-width: 7rem; }

@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the working hours register; brand and model stacked (v2.57.28)
+
+Dinesh: *"working hours report me bhi left wale hata do"*. `InOutRegister.jsx` narrows its own copy of
+the rows with `hasLeft(r, todayIso())` (inside a `useMemo`, so the register is not rebuilt every render),
+shows `LeftOffNote` under the heading and adds `leftOffMeta` to the print; `'working-hours'` joined
+`LEAVER_FREE`. Then *"asset regsiter redesgn ka ss bhejo"* - and the screenshot itself showed the
+**Brand / model cell's two inputs side by side, the model box running into the Serial no. column**
+("moseial"). `td.brand-cell` stacks them (`display: block`). Look at the screenshot before sending it.
+
 ### The Asset Register laid out as a register (v2.57.27)
 
 Dinesh's "Asset Register UI/UX Improvement" brief with a mock-up. **Inspected first: most of it already

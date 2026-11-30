@@ -419,3 +419,16 @@ test('missing punch leaves out people who have left, names them, and the print s
   assert.match(src, /leftOffMeta\(leftOff\)/);
   assert.match(read('frontend/src/components/ReportFilters.jsx'), /'missing-punch'/);
 });
+
+test('the working hours register leaves out people who have left and names them, on screen and on paper', () => {
+  const src = read('frontend/src/components/InOutRegister.jsx');
+  assert.match(src, /rows: all\.filter\(\(r\) => !hasLeft\(r, today\)\)/);
+  assert.match(src, /<LeftOffNote people=\{leftOff\} \/>/);
+  assert.match(src, /meta: \[leftOffMeta\(leftOff\)\]\.filter\(Boolean\)/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'working-hours'/);
+});
+
+test('the asset register stacks brand and model so the second box cannot run into the serial column', () => {
+  assert.match(read('frontend/src/components/people/Assets.jsx'), /<td className="brand-cell">/);
+  assert.match(read('frontend/src/styles.css'), /td\.brand-cell \.cell-input \{ display: block;/);
+});

@@ -5,6 +5,9 @@ import { formatDuration } from '../../../shared/timesheet.js';
 import { col, printReport } from '../printReport.js';
 import { toCsv } from '../../../shared/statutory.js';
 import ScrollFrame from './ScrollFrame.jsx';
+import { hasLeft } from '../../../shared/leaveRegister.js';
+import { todayIso } from '../../../shared/today.js';
+import { LeftOffNote, leftOffMeta } from './LeaveYearly.jsx';
 
 /**
  * EVERY IN AND OUT, for the whole month, on one page.
@@ -25,7 +28,16 @@ export default function InOutRegister({ payroll, filters }) {
    * list is how the first attempt threw "t is not iterable" on render.
    */
   const period = payroll?.period || {};
-  const rows = payroll?.rows || [];
+  /* Somebody who has left is not listed (v2.57.28) - named in a line
+     instead. Only this register narrows; the payroll keeps their last month. */
+  const today = todayIso();
+  const { rows, leftOff } = useMemo(() => {
+    const all = payroll?.rows || [];
+    return {
+      rows: all.filter((r) => !hasLeft(r, today)),
+      leftOff: all.filter((r) => hasLeft(r, today)).map((r) => ({ name: r.employee_name || r.name || '' })),
+    };
+  }, [payroll, today]);
   const [punches, setPunches] = useState(null);
   const [everyDay, setEveryDay] = useState(false);
   const [error, setError] = useState('');
@@ -82,6 +94,7 @@ export default function InOutRegister({ payroll, filters }) {
     printReport({
       title: 'Working hours — every in and out',
       subtitle: `${month}${filters?.company_id ? ' · one company' : ''} · the same times the salary is worked out from`,
+      meta: [leftOffMeta(leftOff)].filter(Boolean),
       columns: [
         col('Date', (l) => `${l.date.slice(8)} ${l.weekday}`, 1),
         col('Employee', (l) => l.employee_name, 3),
@@ -98,6 +111,7 @@ export default function InOutRegister({ payroll, filters }) {
   return (
     <section className="card">
       <h2>Working hours — every in and out</h2>
+      <LeftOffNote people={leftOff} />
       <p className="muted small">
         Every person and every day of <strong>{month}</strong>, with the clock times the salary is
         actually worked out from. The hours are <strong>out − in</strong>

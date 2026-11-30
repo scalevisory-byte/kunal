@@ -2263,7 +2263,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                     {asset.branch_name ? <div className="muted small">{asset.branch_name}</div> : null}
                   </td>
                   {show('brand') && (
-                    <td>
+                    <td className="brand-cell">
                       <SheetCell asset={asset} field="brand" onSave={saveCell} placeholder="brand" />
                       <SheetCell asset={asset} field="model" onSave={saveCell} placeholder="model" />
                     </td>
