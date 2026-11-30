@@ -27,6 +27,7 @@
 import { ATTENDANCE_CODES, calculateRow, codeOf, shownMark } from './calc.js';
 import { lateEarlyLine } from './lateEarly.js';
 import { formatDuration, readTimes } from './timesheet.js';
+import { staffOn } from './onStaff.js';
 
 const n = (v) => Number(v) || 0;
 const r0 = (v) => Math.round(n(v));
@@ -77,7 +78,14 @@ const dayList = (days, key) =>
  */
 export function dailyAttendance(payroll = {}, day) {
   const period = payroll.period || {};
-  const rows = (payroll.rows || []).map((row) => {
+  // Somebody not on the staff THAT DAY is not listed - gone after their last
+  // day, or not joined yet - the same per-day rule as the roll call and the
+  // daily message. A leaver is still listed on the days before they left,
+  // because they really were due in then. Named in `left_off`, never dropped
+  // silently. Who is listed only; nobody's pay reads this.
+  const { staff, gone } = staffOn(payroll.rows || [], { year: period.year, month: period.month, day });
+  const left_off = gone.map(({ row, why }) => ({ name: row.employee_name || row.name || '', why }));
+  const rows = staff.map((row) => {
     const entry = (row.attendance || {})[day];
     const code = codeOf(entry);
     const times = entry && typeof entry === 'object' ? entry : {};
@@ -106,7 +114,10 @@ export function dailyAttendance(payroll = {}, day) {
     `${count((r) => ['CL', 'SL', 'PL'].includes(r.mark))} on leave`,
     `${count((r) => r.late)} late`,
     `${count((r) => !r.mark)} not marked`,
-  ];
+    left_off.length
+      ? `Not on the staff this day, so not listed: ${left_off.map((p) => `${p.name} (${p.why})`).join(', ')}`
+      : null,
+  ].filter(Boolean);
   return {
     columns: [
       ...PERSON_COLUMNS,
@@ -122,6 +133,7 @@ export function dailyAttendance(payroll = {}, day) {
     ],
     rows,
     notes,
+    left_off,
   };
 }
 

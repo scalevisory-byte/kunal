@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.21';
+export const VERSION = '2.57.22';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.22',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the daily attendance report',
+    items: [
+      '**Reports → Daily attendance** no longer lists anybody for a day after they left. A line above the table names who was left out and why ("left on 12 Nov"), on screen and in the print, and the present / absent / not marked counts no longer include them.',
+      'It goes **day by day**, the same as the dashboard roll call: on a day before somebody left, they were still due in and are still listed. Somebody marked as left with no leaving date drops off after the last day they were seen at work. Nothing about anybody\'s pay changes.',
+    ],
+  },
   {
     version: '2.57.21',
     date: '30 Nov 2026',

@@ -359,3 +359,24 @@ test('no report is only a pointer to another tab any more', async () => {
   const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/src/components/Reports.jsx'), 'utf8');
   for (const id of ['settlement', "'leave-ledger'", "'leave-year-end'", "'leave-bonus-register'"]) assert.match(src, new RegExp(`\\n    ${id}: \\(\\) =>`), id);
 });
+
+test('daily attendance: a leaver is listed up to their last day and named, not listed, after it', () => {
+  const y = period.year;
+  const m = String(period.month).padStart(2, '0');
+  const leaver = row({ employee_id: 3, employee_name: 'Left Midmonth', active: 0, left_on: `${y}-${m}-04`, attendance: { 2: P('09:30'), 4: P('09:30') } });
+  const undated = row({ employee_id: 4, employee_name: 'Gone Undated', active: 0, attendance: { 2: P('09:30') } });
+  const staff = row();
+  // On their last day the leaver is still due in, so still listed.
+  const onLast = dailyAttendance(payroll([staff, leaver, undated]), 4);
+  assert.ok(onLast.rows.some((r) => r.name === 'Left Midmonth' || r.employee_name === 'Left Midmonth'));
+  // The day after, they are off the list and named in a note.
+  const after = dailyAttendance(payroll([staff, leaver, undated]), 5);
+  const names = after.rows.map((r) => r.name || r.employee_name);
+  assert.ok(!names.includes('Left Midmonth'));
+  assert.ok(!names.includes('Gone Undated'));
+  assert.ok(names.includes('Amit Shah'));
+  assert.deepEqual(after.left_off.map((p) => p.name).sort(), ['Gone Undated', 'Left Midmonth']);
+  assert.ok(after.notes.some((l) => /not listed: .*Left Midmonth \(left on /.test(l)));
+  // Nobody gone: no note line at all.
+  assert.ok(!dailyAttendance(payroll([staff]), 5).notes.some((l) => /not listed/.test(l)));
+});

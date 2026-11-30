@@ -2251,6 +2251,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the daily attendance report (v2.57.22)
+
+Dinesh: *"daily attendance report me bhi left wale hata do"*. `dailyAttendance(payroll, day)` in
+`shared/moreReports.js` (Reports → Daily attendance) now runs the rows through `staffOn` from
+`shared/onStaff.js` - the **per-day** rule the roll call and the daily message use, deliberately not
+`hasLeft`: a one-day report asks who was due in THAT day, so a leaver is still listed on days up to
+and including their last one, and an undated leaver drops off after `lastSeenDay`. Not-yet-joined
+people drop off the same way. It returns `left_off` ({name, why}) and adds a notes line naming them,
+which `ReportTable` shows on screen and puts in the print meta. Counts in the notes follow the kept
+rows. Pay untouched.
+
 ### Leavers off the absent / present report (v2.57.21)
 
 Dinesh: *"attendance report me bhi left wale hata do"*. `AttendanceReport.jsx` (Reports → Monthly
