@@ -559,3 +559,25 @@ test('the cash register drops leavers the month pays nothing, and marks the ones
   assert.equal(cashRegister(payroll).rows.length, 3, 'no today, nothing dropped');
   assert.match(read('frontend/src/components/PartReports.jsx'), /cashRegister\(payroll, \{ today \}\)/);
 });
+
+test('the PF register drops leavers PF was not deducted from, and keeps the ones it was', async () => {
+  const { statutoryReport } = await import('../../shared/statutory.js');
+  const base = { company_name: 'B', gross_salary: 15000, absent_days: 0 };
+  const payroll = {
+    period: { label: 'November 2026' },
+    rows: [
+      { ...base, employee_name: 'STAYS', active: 1, pf: 1800, uan: '1' },
+      { ...base, employee_name: 'LEFT PAID', active: 0, left_on: '2026-11-12', pf: 900, uan: '2' },
+      { ...base, employee_name: 'LEFT NOTHING', active: 0, pf: 0, uan: '3' },
+    ],
+  };
+  const report = statutoryReport(payroll, { today: '2026-11-30' });
+  assert.deepEqual(report.pf.rows.map((r) => r.name), ['STAYS', 'LEFT PAID']);
+  assert.equal(report.pf.rows[1].left, true);
+  assert.equal(report.pf.rows[1].employee_share, 900, 'what was deducted is untouched');
+  assert.deepEqual(report.pf.left_off.map((p) => p.name), ['LEFT NOTHING']);
+  assert.equal(report.pf.total_employee, 2700);
+  assert.equal(statutoryReport(payroll).pf.rows.length, 3, 'no today, nothing dropped');
+  assert.equal(report.wages.length, 3, 'the wage register is not narrowed');
+  assert.match(read('backend/src/routes/reports.js'), /statutoryReport\(payroll, \{ today: todayIso\(\) \}\)/);
+});

@@ -2251,6 +2251,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the PF register (v2.57.37)
+
+Dinesh: *"pf register me bhi left wale hata do"*. `statutoryReport(payroll, { today })` in
+`shared/statutory.js`: a `hasLeft` leaver is dropped from `pf.rows` and named in `pf.left_off`
+**unless PF was deducted from them this month** (`employee_share > 0`) - that money is owed to the
+EPFO, so leaving it off would understate the return. Kept ones carry `left: true` and read
+"(left)" on screen only; the CSV (portal upload) keeps plain names. Totals follow the listed rows.
+The filter moved into `pfSource()`. Only the PF register narrows: ESI, PT and the wage register
+are untouched. Callers passing `today`: the statutory route and `localStore`; the dashboard does
+not (its missing-UAN alert counts everybody).
+
 ### Leavers off the cash register (v2.57.36)
 
 Dinesh: *"cash register me bhi left wale hata do"*. `cashRegister(payroll, { today })` follows

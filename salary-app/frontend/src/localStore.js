@@ -1523,7 +1523,7 @@ export async function handle(method, path, body) {
   if (statutory && method === 'GET') {
     const payroll = buildPayroll(Number(statutory[1]));
     if (!payroll) throw new HttpError(404, 'period not found');
-    return statutoryReport(payroll);
+    return statutoryReport(payroll, { today: todayIso() });
   }
 
   /* loans */
@@ -4635,7 +4635,7 @@ export async function file(path) {
   if (registerPath) {
     const payroll = buildPayroll(Number(registerPath[1]));
     if (!payroll) throw new Error('period not found');
-    const report = statutoryReport(payroll);
+    const report = statutoryReport(payroll, { today: todayIso() });
     const which = registerPath[2];
     const rows = which === 'pt' ? report.pt.rows : which === 'wages' ? report.wages : report[which].rows;
     return new Blob([toCsv(CSV_COLUMNS[which], rows)], { type: 'text/csv;charset=utf-8' });

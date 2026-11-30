@@ -225,7 +225,8 @@ reportsRouter.get('/periods/:id/sunday.csv', (req, res) => {
 
 const statutoryFor = (id) => {
   const payroll = buildPayroll(Number(id));
-  return payroll ? statutoryReport(payroll) : null;
+  // Leavers PF was not deducted from are off the PF register (v2.57.37).
+  return payroll ? statutoryReport(payroll, { today: todayIso() }) : null;
 };
 
 reportsRouter.get('/periods/:id/statutory', (req, res) => {

@@ -165,9 +165,9 @@ export function lopRegisterCsv(rows = [], period = null, opts = {}) {
  * leaving date before today. A row with no `active` field is NOT a leaver, and
  * somebody serving notice is still here until their date passes.
  */
-export const hasLeft = (row = {}, today = '') =>
-  row.active === 0 || row.active === false || row.active === '0' ||
-  Boolean(row.left_on && today && String(row.left_on).slice(0, 10) < today);
+// One definition, in a module that imports nothing (see shared/hasLeft.js).
+export { hasLeft } from './hasLeft.js';
+import { hasLeft } from './hasLeft.js';
 
 /*
  * Leavers off a PAY register, unless `keep` says the month still pays them

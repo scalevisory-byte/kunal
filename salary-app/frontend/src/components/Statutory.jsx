@@ -101,6 +101,20 @@ export default function Statutory({ period, show = 'pf' }) {
             <Stat label="Employer share" value={report.pf.total_employer} />
             <Stat label="Total" value={report.pf.total_employee + report.pf.total_employer} strong />
           </div>
+          {report.pf.left_off?.length > 0 && (
+            <p className="muted small">
+              <strong>
+                {report.pf.left_off.length} {report.pf.left_off.length === 1 ? 'person who has left is' : 'people who have left are'} not listed
+              </strong>{' '}
+              — no PF was deducted from them this month: {report.pf.left_off.map((p) => p.name).join(', ')}.
+            </p>
+          )}
+          {report.pf.rows.some((r) => r.left) && (
+            <p className="muted small">
+              Still listed though they have left, because PF was deducted from them this month and is owed to the EPFO:{' '}
+              {report.pf.rows.filter((r) => r.left).map((r) => r.name).join(', ')}.
+            </p>
+          )}
           {report.pf.missing > 0 && (
             <p className="error">
               {report.pf.missing} {report.pf.missing === 1 ? 'member has' : 'members have'} no UAN.
@@ -111,7 +125,7 @@ export default function Statutory({ period, show = 'pf' }) {
             columns={['UAN', 'Member', 'Gross wages', 'EPF wages', 'Employee', 'Pension', 'Employer', 'NCP days']}
             rows={report.pf.rows.map((r) => [
               r.uan || <em key="x" className="deduct">missing</em>,
-              r.name, rupees(r.gross_wages), rupees(r.epf_wages),
+              r.left ? `${r.name} (left)` : r.name, rupees(r.gross_wages), rupees(r.epf_wages),
               rupees(r.employee_share), rupees(r.pension_share), rupees(r.employer_share), r.ncp_days,
             ])}
             empty="Nobody has PF this month."

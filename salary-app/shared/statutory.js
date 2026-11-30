@@ -10,6 +10,7 @@
  * can check. Compare a file against the portal's own template before uploading
  * it, rather than trusting it blind.
  */
+import { hasLeft } from './hasLeft.js';
 
 const round0 = (n) => Math.round(Number(n) || 0);
 
@@ -36,13 +37,14 @@ export const ESI_DEFAULTS = {
  * capped at the ceiling; the employee's own contribution is whatever was
  * actually deducted, so a fixed 1,800 stays 1,800 rather than being recomputed.
  */
+// Somebody marked "PF does not apply" is left off entirely, even if an
+// old UAN is still on their record: the register says who is covered.
+const pfSource = (rows) => rows.filter((row) => row.pf_mode !== 'none' && (row.pf > 0 || row.uan));
+
 export function pfRegister(rows, settings = {}) {
   const { wageCeiling, employerRate, pensionRate } = { ...PF_DEFAULTS, ...settings };
 
-  return rows
-    // Somebody marked "PF does not apply" is left off entirely, even if an
-    // old UAN is still on their record: the register says who is covered.
-    .filter((row) => row.pf_mode !== 'none' && (row.pf > 0 || row.uan))
+  return pfSource(rows)
     .map((row) => {
       const gross = round0(row.gross_salary);
       /*
@@ -181,7 +183,24 @@ export function wageRegister(rows) {
 /** All four, plus what is missing before any of them can be filed. */
 export function statutoryReport(payroll, settings = {}) {
   const rows = payroll.rows;
-  const pf = pfRegister(rows, settings.pf);
+  /*
+   * v2.57.37, "pf register me bhi left wale hata do". Somebody who has left
+   * comes off the PF register unless PF was deducted from them this month -
+   * that money is still owed to the EPFO, so leaving it off would understate
+   * the return (the rule Dinesh chose for the pay registers). Kept leavers
+   * carry `left: true`; the rest are named in `pf.left_off`. Only when
+   * `settings.today` is passed, so every other caller is unchanged.
+   */
+  const pfAll = pfRegister(rows, settings.pf);
+  const covered = pfSource(rows);
+  const pfLeft = [];
+  const pf = [];
+  pfAll.forEach((line, i) => {
+    const row = covered[i];
+    if (!settings.today || !hasLeft(row, settings.today)) pf.push(line);
+    else if (line.employee_share > 0) pf.push({ ...line, left: true });
+    else pfLeft.push({ name: line.name });
+  });
   const esi = esiRegister(rows, settings.esi);
   const pt = ptRegister(rows);
 
@@ -192,6 +211,7 @@ export function statutoryReport(payroll, settings = {}) {
       total_employee: pf.reduce((s, r) => s + r.employee_share, 0),
       total_employer: pf.reduce((s, r) => s + r.employer_share + r.pension_share, 0),
       missing: pf.filter((r) => r.missing.length).length,
+      left_off: pfLeft,
     },
     esi: {
       rows: esi,
