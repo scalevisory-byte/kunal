@@ -165,9 +165,15 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
    * the same shared rule runs here over the loaded month to name them.
    */
   const leaverNotes = useMemo(() => {
-    const rule = openId === 'salary-register' ? salaryLeavers : openId === 'sunday-register' ? sundayLeavers : null;
+    const rule =
+      openId === 'salary-register' || openId === 'unpaid-salary' ? salaryLeavers : openId === 'sunday-register' ? sundayLeavers : null;
     if (!rule || !shown) return [];
-    const rows = openId === 'sunday-register' ? (shown.rows || []).filter((r) => r.sundays_worked > 0) : shown.rows || [];
+    const rows =
+      openId === 'sunday-register'
+        ? (shown.rows || []).filter((r) => r.sundays_worked > 0)
+        : openId === 'unpaid-salary'
+          ? (shown.rows || []).filter((r) => r.final_payable > 0 && r.status !== 'paid')
+          : shown.rows || [];
     const { rows: kept, left_off } = rule(rows, todayIso());
     const out = [];
     if (left_off.length) {
@@ -176,7 +182,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     const tagged = kept.filter((r) => r.left);
     if (tagged.length) {
       out.push(
-        `Still listed though they have left, because this month ${openId === 'salary-register' ? 'pays them salary' : 'still owes them Sunday pay'}: ${tagged.map((r) => r.employee_name).join(', ')}`
+        `Still listed though they have left, because this month ${openId === 'sunday-register' ? 'still owes them Sunday pay' : 'pays them salary'}: ${tagged.map((r) => r.employee_name).join(', ')}`
       );
     }
     return out;

@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the bank register (v2.57.35)
+
+Dinesh: *"bank register me bhi left wale hata do"*. Same rule he chose for the salary register:
+`bankRegister(payroll, { today })` in `shared/moreReports.js` runs `leaversOff(..., paidThisMonth)`
+- a leaver paid nothing is dropped and named in the notes; one still owed salary stays with
+"Has left — still paid this month" in Check (the transfer is still owed). Only when `today` is
+passed; `BankReport` passes `todayIso()`. Reports → Unpaid salary (`bank.csv`, every row owed
+money, so nobody is dropped) gets the naming line via `leaverNotes`. The file's names are not
+tagged. `'bank-register'` joined `LEAVER_FREE`.
+
 ### Leavers off the salary register (v2.57.34)
 
 Dinesh: *"salary register me bhi left wale hata do"*. Asked, he chose **"keep if paid, tag left"**:

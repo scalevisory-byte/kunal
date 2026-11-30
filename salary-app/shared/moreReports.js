@@ -28,7 +28,7 @@ import { ATTENDANCE_CODES, calculateRow, codeOf, shownMark } from './calc.js';
 import { lateEarlyLine } from './lateEarly.js';
 import { formatDuration, readTimes } from './timesheet.js';
 import { staffOn } from './onStaff.js';
-import { hasLeft } from './leaveRegister.js';
+import { hasLeft, leaversOff, paidThisMonth } from './leaveRegister.js';
 
 const n = (v) => Number(v) || 0;
 const r0 = (v) => Math.round(n(v));
@@ -399,10 +399,19 @@ export function sundayHolidayPay(payroll = {}, { only, today } = {}) {
 export const isCash = (row) => /cash/i.test(String(row.payment_mode || ''));
 
 /** Bank (and UPI) payments: who, where to, how much. */
-export function bankRegister(payroll = {}) {
+export function bankRegister(payroll = {}, { today } = {}) {
   const rows = [];
-  for (const { row, calc } of calculated(payroll)) {
-    if (isCash(row)) continue;
+  /*
+   * v2.57.34, "bank register me bhi left wale hata do": a leaver the month
+   * pays nothing comes off and is named; one it still pays stays, flagged in
+   * Check, because the transfer is still owed (the rule Dinesh chose for the
+   * salary register). Only when `today` is passed.
+   */
+  const merged = calculated(payroll).filter(({ row }) => !isCash(row)).map(({ row, calc }) => ({ ...row, ...calc, _row: row, _calc: calc }));
+  const { rows: kept, left_off } = leaversOff(merged, today, paidThisMonth);
+  for (const k of kept) {
+    const row = k._row;
+    const calc = k._calc;
     const missing = !row.bank_account || !row.ifsc;
     rows.push({
       ...person(row),
@@ -412,10 +421,14 @@ export function bankRegister(payroll = {}) {
       ifsc: row.ifsc || '',
       net: n(calc.net_salary),
       paid: row.status === 'paid' ? 'Paid' : '',
-      check: missing && !/upi|gpay|phonepe/i.test(String(row.payment_mode || '')) ? 'Account or IFSC missing' : '',
+      check: [
+        missing && !/upi|gpay|phonepe/i.test(String(row.payment_mode || '')) ? 'Account or IFSC missing' : '',
+        k.left ? 'Has left — still paid this month' : '',
+      ].filter(Boolean).join(' · '),
     });
   }
-  const gaps = rows.filter((r) => r.check).length;
+  const gaps = rows.filter((r) => /Account or IFSC missing/.test(r.check)).length;
+  const tagged = kept.filter((k) => k.left);
   return {
     columns: [
       ...PERSON_COLUMNS,
@@ -428,7 +441,12 @@ export function bankRegister(payroll = {}) {
       ['Check', 'check'],
     ],
     rows,
-    notes: [gaps ? `${gaps} without an account number or IFSC — the transfer will fail.` : 'Every bank payment has an account and an IFSC.'],
+    notes: [
+      gaps ? `${gaps} without an account number or IFSC — the transfer will fail.` : 'Every bank payment has an account and an IFSC.',
+      ...(left_off.length ? [`${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}`] : []),
+      ...(tagged.length ? [`Still listed though they have left, because this month pays them salary: ${tagged.map((k) => k.employee_name).join(', ')}`] : []),
+    ],
+    left_off,
   };
 }
 

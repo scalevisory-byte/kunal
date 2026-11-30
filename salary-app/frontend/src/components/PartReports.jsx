@@ -157,7 +157,8 @@ export function SundayHolidayReport({ payroll, only }) {
 }
 
 export function BankReport({ payroll }) {
-  const built = useMemo(() => bankRegister(payroll), [payroll]);
+  const today = todayIso();
+  const built = useMemo(() => bankRegister(payroll, { today }), [payroll, today]);
   return <ReportTable title="Bank payment register" subtitle={payroll.period.label} filename={`Bank-register-${slug(payroll.period.label)}.csv`} {...built} />;
 }
 
