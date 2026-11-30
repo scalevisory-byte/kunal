@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers on the overtime report, the pay-register way (v2.57.41)
+
+Dinesh: *"overtime register me bhi left wale hata do"* - asked again after v2.57.29 had done it.
+What v2.57.29 got wrong against his later "keep if paid" rule (v2.57.34): it dropped EVERY leaver,
+including one the month still pays overtime to, so OT paid could sum to less than the payslips.
+`overtime(payroll, { today })` now keeps a `hasLeft` leaver with `ot_salary > 0`, name suffixed
+"(left)" and `left: true`, with a "still listed" note; any other leaver goes to `left_off`. Without
+`today`, unchanged. The v2.57.29 test was rewritten to state the new rule.
+
 ### Leavers off the wage register (v2.57.40)
 
 Dinesh: *"wage register me bhi left wale hata do"*. `statutoryReport(payroll, { today })` now

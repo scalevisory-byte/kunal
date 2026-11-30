@@ -433,15 +433,19 @@ test('the asset register stacks brand and model so the second box cannot run int
   assert.match(read('frontend/src/styles.css'), /td\.brand-cell \.cell-input \{ display: block;/);
 });
 
-test('overtime leaves out people who have left and names them; without today nothing changes', () => {
+test('overtime keeps a leaver it still pays overtime to, tagged, and names the leavers it pays nothing', () => {
   const ot = { 2: { code: 'P', in_time: '09:30', out_time: '20:30', minutes: 120 } };
   const staff = row({ attendance: ot });
-  const leaver = row({ employee_id: 7, employee_name: 'Left Overtime', active: 0, left_on: '2026-11-10', attendance: ot });
-  const out = overtime(payroll([staff, leaver]), { today: '2026-11-30' });
-  assert.deepEqual(out.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
-  assert.deepEqual(out.left_off.map((p) => p.name), ['Left Overtime']);
-  assert.ok(out.notes.some((l) => /1 who has left not listed: Left Overtime/.test(l)));
-  assert.equal(overtime(payroll([staff, leaver])).rows.length, 2);
+  const leaverPaid = row({ employee_id: 7, employee_name: 'Left Overtime', active: 0, left_on: '2026-11-10', attendance: ot });
+  const leaverNone = row({ employee_id: 8, employee_name: 'Left Nothing', active: 0, left_on: '2026-11-10', attendance: { 2: P() } });
+  const out = overtime(payroll([staff, leaverPaid, leaverNone]), { today: '2026-11-30' });
+  assert.deepEqual(out.rows.map((r) => r.name), ['Amit Shah', 'Left Overtime (left)']);
+  assert.equal(out.rows[1].left, true);
+  assert.ok(out.rows[1].ot_salary > 0, 'the overtime the payslip pays is still on the report');
+  assert.deepEqual(out.left_off.map((p) => p.name), ['Left Nothing']);
+  assert.ok(out.notes.some((l) => /1 who has left not listed .*: Left Nothing/.test(l)));
+  assert.ok(out.notes.some((l) => /still pays them overtime: Left Overtime$/.test(l)));
+  assert.equal(overtime(payroll([staff, leaverPaid, leaverNone])).rows.length, 2, 'no today, nothing dropped or tagged');
   assert.match(read('frontend/src/components/PartReports.jsx'), /overtime\(payroll, \{ today \}\)/);
   assert.match(read('frontend/src/components/ReportFilters.jsx'), /'overtime'[,\]]/);
 });

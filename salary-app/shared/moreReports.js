@@ -252,14 +252,19 @@ export function overtime(payroll = {}, { today } = {}) {
   const left_off = [];
   for (const { row, calc } of calculated(payroll)) {
     // Somebody who has left is not on the overtime report (Dinesh: "overtime
-    // report me bhi left wale hata do"). Their last month still pays whatever
-    // overtime it carries - this only decides who is LISTED, and they are named.
-    if (today && hasLeft(row, today)) { left_off.push({ name: row.employee_name || row.name || '' }); continue; }
+    // report me bhi left wale hata do") - UNLESS this month still pays them
+    // overtime (v2.57.41): the "keep if paid" rule of the pay registers, so the
+    // OT paid column never adds up to less than the payslips pay. Kept leavers
+    // read "(left)"; the rest are named. This only decides who is LISTED.
+    const gone = today && hasLeft(row, today);
+    if (gone && !(n(calc.ot_salary) > 0)) { left_off.push({ name: row.employee_name || row.name || '' }); continue; }
     const mins = n(calc.ot_minutes);
     const diff = calc.monthly_hours_judged ? n(calc.monthly_hours_diff) : 0;
     if (mins <= 0 && diff <= 0) continue;
+    const who = person(row);
     rows.push({
-      ...person(row),
+      ...who,
+      ...(gone ? { name: `${who.name} (left)`, left: true } : {}),
       worked: n(calc.worked_minutes) || null,
       over_month: diff > 0 ? diff : null,
       ot_minutes: mins > 0 ? mins : null,
@@ -283,7 +288,8 @@ export function overtime(payroll = {}, { today } = {}) {
       policy === 'none'
         ? 'This month pays from the day count only, so overtime is shown but not paid. Type a figure into OT min on the salary sheet to pay it.'
         : 'OT paid is the figure on the payslip.',
-      left_off.length ? `${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}` : null,
+      left_off.length ? `${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed (no overtime paid this month): ${left_off.map((p) => p.name).join(', ')}` : null,
+      rows.some((r) => r.left) ? `Still listed though they have left, because this month still pays them overtime: ${rows.filter((r) => r.left).map((r) => r.name.replace(/ \(left\)$/, '')).join(', ')}` : null,
     ].filter(Boolean),
     left_off,
   };

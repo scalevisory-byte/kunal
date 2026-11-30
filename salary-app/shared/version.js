@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.40';
+export const VERSION = '2.57.41';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.41',
+    date: '30 Nov 2026',
+    title: 'The overtime report follows the pay registers’ rule for people who have left',
+    items: [
+      '**Reports → Overtime** has left out people who have left since 2.57.29 — but it left them ALL out, even somebody this month still pays overtime to, so the **OT paid** column could add up to less than the payslips pay.',
+      'Now a leaver paid overtime this month **stays**, marked “(left)”, and is named in a line under the table; a leaver paid no overtime is **not listed** and is named. Nobody’s pay changes.',
+    ],
+  },
   {
     version: '2.57.40',
     date: '30 Nov 2026',
