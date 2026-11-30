@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.31';
+export const VERSION = '2.57.32';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.32',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the Sunday register',
+    items: [
+      '**The Sunday tab** and **Reports → Sunday working register** no longer list anybody marked as left, or whose leaving date has passed, and the report’s Employee box no longer offers them. A line names who was left out.',
+      'Somebody who has left but is **still owed Sunday pay not yet marked paid** stays on, tagged “left”, with the amount named — this register is the only place Sunday pay is paid from, so taking them off would mean it never gets paid. Nobody’s pay changes.',
+    ],
+  },
   {
     version: '2.57.31',
     date: '30 Nov 2026',

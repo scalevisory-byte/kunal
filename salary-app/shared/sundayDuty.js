@@ -33,6 +33,7 @@
  * cannot give three answers.
  */
 
+import { hasLeft } from './leaveRegister.js';
 import { ATTENDANCE_CODES, calculateRow } from './calc.js';
 import { PAID_BY_THE_DAY, parseTime, readTimes } from './timesheet.js';
 import { shiftTimesFor } from './lateEarly.js';
@@ -493,4 +494,26 @@ export function offDaySentence(summary = {}, hours = SUNDAY_DAY_HOURS) {
   if (short) parts.push(`${n(short, 'was', 'were')} under ${hours} hours and ${short === 1 ? 'stays' : 'stay'} the day off`);
   if (unknown) parts.push(`${n(unknown, 'has', 'have')} no out time yet and ${unknown === 1 ? 'stays' : 'stay'} the day off until one arrives`);
   return `${parts.join('; ')}. The times are kept on all of them.`;
+}
+
+/*
+ * v2.57.32, "sunday register me bhi left wale hata do". Somebody who has left
+ * comes off the Sunday register - UNLESS they are still owed Sunday pay that is
+ * not marked paid. This register is the only place Sunday pay is paid from, so
+ * dropping an unpaid leaver would mean nobody ever pays it. Those stay, tagged
+ * `left`; everybody else who has left is dropped and named in `left_off`.
+ * Without `today` nothing is dropped. Pay is untouched either way.
+ */
+export const owedSundayPay = (row = {}) =>
+  row.sunday_status !== 'paid' && (Number(row.sunday_salary) || 0) > 0;
+
+export function sundayLeavers(rows = [], today = '') {
+  const kept = [];
+  const left_off = [];
+  for (const r of rows) {
+    if (!today || !hasLeft(r, today)) kept.push(r);
+    else if (owedSundayPay(r)) kept.push({ ...r, left: true });
+    else left_off.push({ name: r.employee_name || r.name || '' });
+  }
+  return { rows: kept, left_off };
 }

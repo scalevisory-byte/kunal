@@ -10,8 +10,11 @@ import {
   sundayAmountIf,
   sundayDutyFor,
   sundayHoursFor,
+  sundayLeavers,
   sundayOvertimeIn,
 } from '../../../shared/sundayDuty.js';
+import { todayIso } from '../../../shared/today.js';
+import { LeftOffNote } from './LeaveYearly.jsx';
 import { formatDuration } from '../../../shared/timesheet.js';
 import { days, daysInMonth, isSunday, rupees, rupees2, weekday } from '../format.js';
 import { STANDALONE, api } from '../api.js';
@@ -70,9 +73,15 @@ export default function SundayRegister({
     [rows, period]
   );
 
+  // People who have left come off the register, unless they are still owed
+  // Sunday pay - then they stay, tagged, because this is the only place it is
+  // paid from (sundayLeavers in shared/sundayDuty.js).
+  const today = todayIso();
+  const leavers = useMemo(() => sundayLeavers(computed, today), [computed, today]);
+
   const worked = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return computed.filter(
+    return leavers.rows.filter(
       (r) =>
         // A typed amount with no Sundays behind it is how an arrear from a
         // month already closed gets paid, so it belongs here too - the export
@@ -84,7 +93,7 @@ export default function SundayRegister({
           r.employee_name.toLowerCase().includes(q) ||
           (r.company_name || '').toLowerCase().includes(q))
     );
-  }, [computed, query, hidePaid]);
+  }, [leavers, query, hidePaid]);
 
   /**
    * A column per date anyone actually worked, plus the month's own Sundays so
@@ -422,6 +431,14 @@ export default function SundayRegister({
       )}
       {approvalSaid && <p className="error">{approvalSaid}</p>}
 
+      <LeftOffNote people={leavers.left_off} />
+      {leavers.rows.some((r) => r.left) && (
+        <p className="muted small">
+          Still listed though they have left, because their Sunday pay is not marked paid yet:{' '}
+          {leavers.rows.filter((r) => r.left).map((r) => `${r.employee_name} (${rupees(r.sunday_salary)})`).join(', ')}.
+        </p>
+      )}
+
       {stuckOt.length > 0 && (
         <p className="banner">
           <strong>A day off pays no overtime</strong> — it is paid by the day here. But{' '}
@@ -640,7 +657,10 @@ export default function SundayRegister({
           <tbody>
             {worked.map((row) => (
               <tr key={row.id} className={row.sunday_status === 'paid' ? 'paid' : undefined}>
-                <td className="sticky-name">{row.employee_name}</td>
+                <td className="sticky-name">
+                  {row.employee_name}
+                  {row.left && <span className="pill">left</span>}
+                </td>
                 <td className="muted">{row.company_name}</td>
                 {dates.map((d) => {
                   const on = (row.sunday_days || []).includes(d);

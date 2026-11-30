@@ -468,5 +468,30 @@ test('the holiday working register leaves out people who have left and names the
   assert.deepEqual(out.rows.map((r) => r.name || r.employee_name), ['Amit Shah']);
   assert.ok(out.notes.some((l) => /1 who has left not listed: Left Holiday/.test(l)));
   assert.equal(sundayHolidayPay(payroll([staff, leaver]), { only: 'holiday' }).rows.length, 2, 'no today, nobody dropped');
-  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'holiday-register'\]\)/);
+  assert.match(read('frontend/src/components/ReportFilters.jsx'), /'holiday-register'[,\]]/);
+});
+
+test('the Sunday register drops leavers, but keeps one still owed Sunday pay', async () => {
+  const { sundayLeavers } = await import('../../shared/sundayDuty.js');
+  const today = '2026-11-30';
+  const rows = [
+    { employee_name: 'STAYS', active: 1, sunday_salary: 900, sunday_status: 'pending' },
+    { employee_name: 'GONE PAID', active: 0, sunday_salary: 900, sunday_status: 'paid' },
+    { employee_name: 'GONE OWED', active: 0, sunday_salary: 900, sunday_status: 'pending' },
+    { employee_name: 'GONE DATED', left_on: '2026-11-10', sunday_salary: 0 },
+  ];
+  const { rows: kept, left_off } = sundayLeavers(rows, today);
+  assert.deepEqual(kept.map((r) => r.employee_name), ['STAYS', 'GONE OWED']);
+  assert.equal(kept[1].left, true);
+  assert.equal(kept[1].sunday_salary, 900, 'pay untouched');
+  assert.deepEqual(left_off.map((p) => p.name), ['GONE PAID', 'GONE DATED']);
+  assert.equal(sundayLeavers(rows).rows.length, 4, 'no today, nothing dropped');
+  const fs = await import('node:fs');
+  const jsx = fs.readFileSync(new URL('../../frontend/src/components/SundayRegister.jsx', import.meta.url), 'utf8');
+  assert.match(jsx, /sundayLeavers\(computed, today\)/);
+  assert.match(jsx, /<LeftOffNote people=\{leavers\.left_off\}/);
+  const route = fs.readFileSync(new URL('../src/routes/reports.js', import.meta.url), 'utf8');
+  assert.match(route, /sundayLeavers\(payroll\.rows/);
+  const filters = fs.readFileSync(new URL('../../frontend/src/components/ReportFilters.jsx', import.meta.url), 'utf8');
+  assert.match(filters, /'sunday-register'[,\]]/);
 });

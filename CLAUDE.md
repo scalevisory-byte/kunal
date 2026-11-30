@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the Sunday register (v2.57.32)
+
+Dinesh: *"sunday register me bhi left wale hata do"*. `sundayLeavers(rows, today)` /
+`owedSundayPay` in `shared/sundayDuty.js` is the one rule, read by the Sunday tab
+(`SundayRegister.jsx`) and `GET /periods/:id/sunday.csv` (Reports → Sunday working register).
+A leaver (`hasLeft`) is dropped and named in `left_off` - **unless they are still owed Sunday pay
+not marked paid**: this register is the only place it is paid from, so those stay, tagged `left`
+(and `(left)` in the CSV), with the amount named under the heading. `'sunday-register'` joined
+`LEAVER_FREE`. Pay untouched.
+
 ### Leavers off the holiday working register (v2.57.31)
 
 Dinesh: *"holiday working register me bhi left wale hata do"*. `SundayHolidayReport` now passes

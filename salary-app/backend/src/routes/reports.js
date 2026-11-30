@@ -50,6 +50,7 @@ import { getPeriod } from '../db.js';
 import { yearlyLeaveRegister } from '../leaveBalance.js';
 import { hasLeft } from '../../../shared/leaveRegister.js';
 import { todayIso } from '../../../shared/today.js';
+import { sundayLeavers } from '../../../shared/sundayDuty.js';
 
 export const reportsRouter = Router();
 
@@ -189,11 +190,13 @@ reportsRouter.get('/periods/:id/sunday.csv', (req, res) => {
   if (!payroll) return res.status(404).json({ error: 'period not found' });
 
   const lines = ['Company,Employee,Dates,Days,Day Rate,Amount,Paid By,Status'];
-  for (const row of payroll.rows.filter((r) => r.sundays_worked > 0)) {
+  // Leavers off, unless still owed Sunday pay (sundayLeavers).
+  const { rows: listed } = sundayLeavers(payroll.rows.filter((r) => r.sundays_worked > 0), todayIso());
+  for (const row of listed) {
     lines.push(
       [
         row.company_name,
-        row.employee_name,
+        row.left ? `${row.employee_name} (left)` : row.employee_name,
         `"${(row.sunday_days || []).join(', ')}"`,
         row.sundays_worked,
         row.per_day,
