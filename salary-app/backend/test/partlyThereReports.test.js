@@ -602,3 +602,24 @@ test('the ESI register drops leavers ESI was not deducted from, and keeps the on
   assert.equal(statutoryReport(payroll).esi.rows.length, 3, 'no today, nothing dropped');
   assert.equal(report.pt.rows.length, statutoryReport(payroll).pt.rows.length, 'PT is not narrowed');
 });
+
+test('the PT register keeps a leaver PT was deducted from, and stops counting the rest as below the slab', async () => {
+  const { statutoryReport } = await import('../../shared/statutory.js');
+  const base = { company_name: 'B', gross_salary: 15000 };
+  const payroll = {
+    period: { label: 'November 2026' },
+    rows: [
+      { ...base, employee_name: 'STAYS', active: 1, pt: 200 },
+      { ...base, employee_name: 'LOW PAY', active: 1, pt: 0 },
+      { ...base, employee_name: 'LEFT PAID', active: 0, left_on: '2026-11-12', pt: 200 },
+      { ...base, employee_name: 'LEFT NOTHING', active: 0, pt: 0 },
+    ],
+  };
+  const report = statutoryReport(payroll, { today: '2026-11-30' });
+  assert.deepEqual(report.pt.rows.map((r) => r.name), ['STAYS', 'LEFT PAID']);
+  assert.equal(report.pt.rows[1].left, true);
+  assert.equal(report.pt.total, 400, 'the challan total cannot move');
+  assert.equal(report.pt.exempt, 1, 'only LOW PAY is below the slab');
+  assert.deepEqual(report.pt.left_off.map((p) => p.name), ['LEFT NOTHING']);
+  assert.equal(statutoryReport(payroll).pt.exempt, 2, 'no today, counted as before');
+});

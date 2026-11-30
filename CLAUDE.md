@@ -2251,6 +2251,15 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers on the PT register (v2.57.39)
+
+Dinesh: *"pt register me bhi left wale hata do"*. `ptRegister(rows, { today })` lists only
+`pt > 0`, which is owed to the state, so by his "keep if paid" rule **nobody drops off**: a leaver
+on it carries `left: true` and is named under the company table, and the challan total cannot
+move. What did change: a leaver with no PT was counted in **"Below the slab"** (`exempt` was
+`rows.length - paying`); they are now out of that count and named in `pt.left_off`. Without
+`today` it counts as before.
+
 ### Leavers off the ESI register (v2.57.38)
 
 Dinesh: *"esi register me bhi left wale hata do"*. Same rule as PF, through one helper now:

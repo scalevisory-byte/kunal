@@ -134,8 +134,16 @@ export function esiRegister(rows, settings = {}) {
 }
 
 /** Professional tax, which is a flat amount per person over the slab. */
-export function ptRegister(rows) {
+/*
+ * v2.57.39, "pt register me bhi left wale hata do". The register only ever
+ * lists people PT was deducted from, and that is owed to the state, so a leaver
+ * on it STAYS, marked `left` - the challan total cannot move. What changes is
+ * the "below the slab" count: a leaver who paid no PT has left, not fallen under
+ * the slab, so they are taken out of it and named in `left_off`. Only with `today`.
+ */
+export function ptRegister(rows, { today } = {}) {
   const paying = rows.filter((row) => row.pt > 0);
+  const leftUnpaid = today ? rows.filter((row) => !(row.pt > 0) && hasLeft(row, today)) : [];
   const byCompany = new Map();
   for (const row of paying) {
     const entry = byCompany.get(row.company_name) || { company: row.company_name, count: 0, amount: 0 };
@@ -149,10 +157,12 @@ export function ptRegister(rows) {
       company: row.company_name,
       gross: round0(row.gross_salary),
       pt: row.pt,
+      ...(today && hasLeft(row, today) ? { left: true } : {}),
     })),
     byCompany: [...byCompany.values()].sort((a, b) => a.company.localeCompare(b.company)),
     total: paying.reduce((sum, row) => sum + row.pt, 0),
-    exempt: rows.length - paying.length,
+    exempt: rows.length - paying.length - leftUnpaid.length,
+    left_off: leftUnpaid.map((row) => ({ name: row.employee_name })),
   };
 }
 
@@ -218,7 +228,7 @@ export function statutoryReport(payroll, settings = {}) {
   const { kept: esi, left_off: esiLeft } = leaversOffReturn(
     esiRegister(rows, settings.esi), esiSource(rows, esiLimit), settings.today, (r) => (Number(r.esi) || 0) > 0
   );
-  const pt = ptRegister(rows);
+  const pt = ptRegister(rows, { today: settings.today });
 
   return {
     period: payroll.period,

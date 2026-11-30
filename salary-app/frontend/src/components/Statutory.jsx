@@ -187,6 +187,20 @@ export default function Statutory({ period, show = 'pf' }) {
             rows={report.pt.byCompany.map((c) => [c.company, c.count, rupees(c.amount)])}
             empty="Nobody is over the slab this month."
           />
+          {report.pt.left_off?.length > 0 && (
+            <p className="muted small">
+              <strong>
+                {report.pt.left_off.length} {report.pt.left_off.length === 1 ? 'person who has left is' : 'people who have left are'} not counted
+              </strong>{' '}
+              — no PT was deducted from them this month: {report.pt.left_off.map((p) => p.name).join(', ')}.
+            </p>
+          )}
+          {report.pt.rows.some((r) => r.left) && (
+            <p className="muted small">
+              Still counted though they have left, because PT was deducted from them this month and is owed:{' '}
+              {report.pt.rows.filter((r) => r.left).map((r) => r.name).join(', ')}.
+            </p>
+          )}
           <p className="muted small">
             The CSV lists each person; the table above is the company-by-company summary a challan
             is filled from.

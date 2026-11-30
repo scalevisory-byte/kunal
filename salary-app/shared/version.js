@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.38';
+export const VERSION = '2.57.39';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.39',
+    date: '30 Nov 2026',
+    title: 'People who have left on the PT register',
+    items: [
+      '**Reports → PT register** only ever lists people PT was deducted from, and that PT is owed to the state, so a leaver on it **stays** and is named in a line under the table. The challan total does not move.',
+      'Somebody who has left and paid no PT is **no longer counted under “Below the slab”** — they have left, not fallen under the slab — and is named instead. Nobody’s pay changes.',
+    ],
+  },
   {
     version: '2.57.38',
     date: '30 Nov 2026',
