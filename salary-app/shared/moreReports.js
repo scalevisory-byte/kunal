@@ -247,9 +247,14 @@ export function lateSummary(payroll = {}) {
  * for hours it is 0, and the report says so rather than listing hours that
  * were not paid as though they were.
  */
-export function overtime(payroll = {}) {
+export function overtime(payroll = {}, { today } = {}) {
   const rows = [];
+  const left_off = [];
   for (const { row, calc } of calculated(payroll)) {
+    // Somebody who has left is not on the overtime report (Dinesh: "overtime
+    // report me bhi left wale hata do"). Their last month still pays whatever
+    // overtime it carries - this only decides who is LISTED, and they are named.
+    if (today && hasLeft(row, today)) { left_off.push({ name: row.employee_name || row.name || '' }); continue; }
     const mins = n(calc.ot_minutes);
     const diff = calc.monthly_hours_judged ? n(calc.monthly_hours_diff) : 0;
     if (mins <= 0 && diff <= 0) continue;
@@ -278,7 +283,9 @@ export function overtime(payroll = {}) {
       policy === 'none'
         ? 'This month pays from the day count only, so overtime is shown but not paid. Type a figure into OT min on the salary sheet to pay it.'
         : 'OT paid is the figure on the payslip.',
-    ],
+      left_off.length ? `${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}` : null,
+    ].filter(Boolean),
+    left_off,
   };
 }
 

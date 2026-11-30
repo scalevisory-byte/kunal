@@ -63,3 +63,17 @@ test('every class the redesigned register uses has a rule', () => {
   const icons = read('frontend/src/icons.jsx');
   for (const g of ['filter:', 'plus:']) assert.ok(icons.includes(g), g);
 });
+
+test('status, fixed or movable and group are dropdowns on the search row, not chip rows', () => {
+  const src = read('frontend/src/components/people/Assets.jsx');
+  for (const cls of ['status-chips', 'nature-chips', 'group-chips', 'subgroup-chips']) {
+    assert.ok(!src.includes(`className="sub-tabs toolbar ${cls}`) && !src.includes(`toolbar group-chips ${cls}`), cls);
+  }
+  for (const label of ['Status', 'Fixed or movable', 'Group', 'Subgroup']) assert.match(src, new RegExp(`aria-label="${label}"`));
+  // Each option still says how many it lists.
+  assert.match(src, /\{text\} \(\{statusCounts\[key\] \?\? 0\}\)/);
+  assert.match(src, /\{label\} \(\{natures\[key\]\}\)/);
+  // Adding a group and managing them are the Group box's own last options.
+  assert.match(src, /if \(v === '__add'\) \{ setNewGroup\(''\); return; \}/);
+  assert.match(src, /if \(v === '__manage'\) \{ setView\('masters'\); return; \}/);
+});

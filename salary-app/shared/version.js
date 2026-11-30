@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.28';
+export const VERSION = '2.57.29';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.29',
+    date: '30 Nov 2026',
+    title: 'Overtime without leavers, and the asset register filters as dropdowns',
+    items: [
+      '**Reports → Overtime** no longer lists anybody marked as left, or whose leaving date has passed, and its Employee box no longer offers them. A line at the top names who was left out, and the print says so too. Nothing about their pay changes.',
+      '**Asset Register:** the three rows of chips — status, fixed or movable, and group — are now dropdowns on the search row. Each choice still shows how many it lists. **+ Add group…** and **Manage groups…** are at the bottom of the Group box. The five cards at the top still filter in one click.',
+    ],
+  },
   {
     version: '2.57.28',
     date: '30 Nov 2026',

@@ -2439,8 +2439,10 @@ test('a Category added under Lists becomes a group, in the browser and on the se
   assert.match(assets, /\[everything, filter, q, narrowed, masters, nature, pick, dateFocus\]/);
   // And the way in sits where somebody is already looking at the groups -
   // v2.56.0 adds one right there, and still links to the full list.
-  assert.match(assets, /\+ Add group/);
-  assert.match(assets, /manage groups/);
+  // v2.57.29: the groups are a dropdown now, and adding and managing them
+  // are its last two options.
+  assert.match(assets, /\+ Add group…/);
+  assert.match(assets, /Manage groups…/);
 
   // The Lists panel says what a Category is for, instead of "broad groups".
   assert.match(src('components/people/AssetMasters.jsx'), /These ARE the register’s groups/);

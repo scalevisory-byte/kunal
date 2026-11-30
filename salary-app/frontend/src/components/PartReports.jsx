@@ -142,7 +142,8 @@ export function LateSummaryReport({ payroll }) {
 }
 
 export function OvertimeReport({ payroll }) {
-  const built = useMemo(() => overtime(payroll), [payroll]);
+  const today = todayIso();
+  const built = useMemo(() => overtime(payroll, { today }), [payroll, today]);
   return <ReportTable title="Overtime" subtitle={payroll.period.label} filename={`Overtime-${slug(payroll.period.label)}.csv`} {...built} />;
 }
 

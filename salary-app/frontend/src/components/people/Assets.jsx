@@ -1324,27 +1324,68 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
           * Missing is offered only when there is some: an empty chip is a
           * question nobody asked.
           */}
-        <div className="sub-tabs toolbar status-chips" role="tablist" aria-label="Asset status">
-          {STATUS_CHIPS.filter(([key]) => key !== 'missing' || statusCounts.missing || filter === 'missing').map(([key, text]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={filter === key}
-              className={filter === key || (filter === 'gone' && GONE_FILTERS.has(key) && key !== 'gone') ? 'active' : undefined}
-              onClick={() => setFilter(key)}
-            >
-              {text} <span className="chip-n">{statusCounts[key] ?? 0}</span>
-            </button>
-          ))}
-        </div>
         <div className="toolbar filter-row">
         <input
           className="search"
           type="search"
-          placeholder="Search by asset code, name, serial no. or employee"
+          placeholder="Search code, name, serial or employee"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        {/*
+          * DROPDOWNS, NOT CHIP ROWS (v2.57.29) - Dinesh, on three rows of chips:
+          * "iski jagah pe drop ya filter wala option rahe to?". Status, fixed or
+          * movable, and group are one box each on the search row now. Every
+          * option still carries its count, worked out by the same test the
+          * list uses with only that box left out, so the number is exactly
+          * what choosing it lists. The five cards above still filter in one
+          * press.
+          */}
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Status">
+          {STATUS_CHIPS.filter(([key]) => key !== 'missing' || statusCounts.missing || filter === 'missing').map(([key, text]) => (
+            <option key={key} value={key}>{text} ({statusCounts[key] ?? 0})</option>
+          ))}
+          {filter === 'gone' && <option value="gone">Written off or disposed</option>}
+        </select>
+        {assets.length > 0 && (
+          <select value={nature} onChange={(e) => setNature(e.target.value)} aria-label="Fixed or movable">
+            <option value="">Fixed and movable ({natures.fixed + natures.movable + natures.unsaid})</option>
+            {NATURES.map(([key, label]) => (
+              <option key={key} value={key}>{label} ({natures[key]})</option>
+            ))}
+            <option value="unsaid">Not specified ({natures.unsaid})</option>
+          </select>
+        )}
+        {assets.length > 0 && (
+          <select
+            value={group}
+            aria-label="Group"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === '__add') { setNewGroup(''); return; }
+              if (v === '__manage') { setView('masters'); return; }
+              setGroup(v);
+              setSubgroup('');
+            }}
+          >
+            <option value="">All groups ({groups.reduce((n, g) => n + g.count, 0)})</option>
+            {groups.map((g) => (
+              <option key={g.group} value={g.group}>
+                {g.label} ({g.count}){groupActive(g.group) ? '' : ' - switched off'}
+              </option>
+            ))}
+            {!STANDALONE && can('write') && <option value="__add">+ Add group…</option>}
+            <option value="__manage">Manage groups…</option>
+          </select>
+        )}
+        {group && subgroups.length > 0 && (
+          <select value={subgroup} onChange={(e) => setSubgroup(e.target.value)} aria-label="Subgroup">
+            <option value="">All of {groupName(group)} ({groups.find((g) => g.group === group)?.count ?? 0})</option>
+            {subgroups.map((g) => (
+              <option key={g.group} value={g.group}>{groupName(g.group)} ({g.count})</option>
+            ))}
+          </select>
+        )}
         {choices.kinds.length > 1 && (
           <select value={pick.kind} onChange={(e) => setPick({ ...pick, kind: e.target.value })} aria-label="Category">
             <option value="">All categories</option>
@@ -1646,41 +1687,14 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         * Shown only once there is more than one group to choose between: a
         * register of four laptops does not need a filter saying "Computer 4".
         */}
-      {assets.length > 0 && (
-        <div className="sub-tabs toolbar group-chips nature-chips">
-          <button className={nature ? undefined : 'active'} onClick={() => setNature('')}>
-            Fixed and movable <span className="chip-n">{natures.fixed + natures.movable + natures.unsaid}</span>
-          </button>
-          {NATURES.map(([key, label, why]) => (
-            <button
-              key={key}
-              className={nature === key ? 'active' : undefined}
-              onClick={() => setNature(nature === key ? '' : key)}
-              title={why}
-            >
-              {label} <span className="chip-n">{natures[key]}</span>
-            </button>
-          ))}
-          <button
-            className={nature === 'unsaid' ? 'active' : undefined}
-            onClick={() => setNature(nature === 'unsaid' ? '' : 'unsaid')}
-            title="Nobody has said, and the kind does not say either"
-          >
-            Not specified <span className="chip-n">{natures.unsaid}</span>
-          </button>
-          {/* The bulk answer, only once the list has been narrowed to
-              something - marking the whole register in one press is never
-              what anybody means. */}
-          {(nature || group || pick.kind || ticked.size > 0) && shown.length > 0 && !STANDALONE ? (
-            <span className="nature-bulk muted small">
-              Mark {ticked.size ? `${shown.filter((a) => ticked.has(a.id)).length} ticked` : `these ${shown.length}`} as{' '}
-              <button className="link" onClick={() => setNatureFor('fixed')}>fixed</button>
-              {' · '}
-              <button className="link" onClick={() => setNatureFor('movable')}>movable</button>
-            </span>
-          ) : null}
-        </div>
-      )}
+      {(nature || group || pick.kind || ticked.size > 0) && shown.length > 0 && !STANDALONE ? (
+        <p className="nature-bulk muted small">
+          Mark {ticked.size ? `${shown.filter((a) => ticked.has(a.id)).length} ticked` : `these ${shown.length}`} as{' '}
+          <button className="link" onClick={() => setNatureFor('fixed')}>fixed</button>
+          {' · '}
+          <button className="link" onClick={() => setNatureFor('movable')}>movable</button>
+        </p>
+      ) : null}
       {natures.guessed > 0 && nature && nature !== 'unsaid' ? (
         <p className="muted small">
           A <em>?</em> beside the word means it was worked out from the kind and nobody has said. Change it
@@ -1688,72 +1702,24 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         </p>
       ) : null}
 
-      {assets.length > 0 && (
-        <div className="sub-tabs toolbar group-chips">
-          <button className={group ? undefined : 'active'} onClick={() => { setGroup(''); setSubgroup(''); }}>
-            All groups <span className="chip-n">{groups.reduce((n, g) => n + g.count, 0)}</span>
-          </button>
-          {groups.map((g) => (
-            <button
-              key={g.group}
-              className={`${group === g.group ? 'active' : ''}${groupActive(g.group) ? '' : ' chip-off'}`.trim() || undefined}
-              onClick={() => { setGroup(group === g.group ? '' : g.group); setSubgroup(''); }}
-              title={`${g.kinds.join(', ')}${groupActive(g.group) ? '' : ' — switched off: kept for these assets, not offered for new ones'}`}
-            >
-              {g.label} <span className="chip-n">{g.count}</span>
-            </button>
-          ))}
-          {/*
-            * + ADD GROUP, right where the groups are (v2.56.0). It used to be
-            * a link to Lists → Categories; a new group is now one box away,
-            * and it is the same Category record that page manages, so there
-            * is still one list of groups. Renaming, switching off and the
-            * types under each stay on Settings → Lists, which is where the
-            * link beside it goes.
-            */}
-          {!STANDALONE && can('write') && (newGroup === null ? (
-            <button className="link" onClick={() => setNewGroup('')}>+ Add group</button>
-          ) : (
-            <span className="add-group">
-              <input
-                autoFocus
-                value={newGroup}
-                placeholder="New group, e.g. Kitchen"
-                onChange={(e) => setNewGroup(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') addGroup();
-                  if (e.key === 'Escape') setNewGroup(null);
-                }}
-              />
-              <button className="primary" disabled={!newGroup.trim()} onClick={addGroup}>Add</button>
-              <button className="link" onClick={() => setNewGroup(null)}>cancel</button>
-            </span>
-          ))}
-          <button className="link" onClick={() => setView('masters')} title="Rename, switch off, subgroups and the types under each group">
-            manage groups
-          </button>
-        </div>
+      {/* "+ Add group…" in the Group box opens this - the same Category record
+          Settings → Lists manages, so there is still one list of groups. */}
+      {!STANDALONE && can('write') && newGroup !== null && (
+        <p className="add-group">
+          <input
+            autoFocus
+            value={newGroup}
+            placeholder="New group, e.g. Kitchen"
+            onChange={(e) => setNewGroup(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') addGroup();
+              if (e.key === 'Escape') setNewGroup(null);
+            }}
+          />
+          <button className="primary" disabled={!newGroup.trim()} onClick={addGroup}>Add group</button>
+          <button className="link" onClick={() => setNewGroup(null)}>cancel</button>
+        </p>
       )}
-      {/* The subgroups of the group picked, if it has any (v2.57.1). */}
-      {group && subgroups.length > 0 && (
-        <div className="sub-tabs toolbar group-chips subgroup-chips">
-          <span className="muted small">{groupName(group)} ›</span>
-          <button className={subgroup ? undefined : 'active'} onClick={() => setSubgroup('')}>
-            All of it <span className="chip-n">{groups.find((g) => g.group === group)?.count ?? 0}</span>
-          </button>
-          {subgroups.map((g) => (
-            <button
-              key={g.group}
-              className={`${subgroup === g.group ? 'active' : ''}${groupActive(g.group) ? '' : ' chip-off'}`.trim() || undefined}
-              onClick={() => setSubgroup(subgroup === g.group ? '' : g.group)}
-              title={g.kinds.join(', ')}
-            >
-              {groupName(g.group)} <span className="chip-n">{g.count}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       {/*
         * Say what is being hidden. A register silently showing a subset is how
         * somebody concludes a row has gone missing.

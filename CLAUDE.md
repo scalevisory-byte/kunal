@@ -2251,6 +2251,18 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off overtime; the asset register's chip rows became dropdowns (v2.57.29)
+
+Dinesh: *"overtime report me bhi left wale hata do"*. `overtime(payroll, { today })` in
+`shared/moreReports.js` drops `hasLeft` rows and names them (only when `today` is passed);
+`OvertimeReport` passes `todayIso()`; `'overtime'` joined `LEAVER_FREE`.
+Then, with a screenshot of the register's three chip rows: *"iski jagah pe drop ya filter wala
+option rahe to?"*. Status, Fixed/Movable, Group (and Subgroup, once a group with subgroups is picked)
+are `<select>`s on the search row, each option with its count from the same `passes` test the
+chips used. The Group box ends with `__add` (opens the inline add box) and `__manage` (Settings).
+A dashboard-sent `gone` filter gets its own option so the box never reads wrong. The bulk "Mark these
+as fixed/movable" line stays, under the filters. The KPI cards still filter in one press.
+
 ### Leavers off the working hours register; brand and model stacked (v2.57.28)
 
 Dinesh: *"working hours report me bhi left wale hata do"*. `InOutRegister.jsx` narrows its own copy of
