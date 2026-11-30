@@ -2251,6 +2251,13 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the cash register (v2.57.36)
+
+Dinesh: *"cash register me bhi left wale hata do"*. `cashRegister(payroll, { today })` follows
+`bankRegister` exactly (`leaversOff(..., paidThisMonth)`): paid nothing → off and named; still
+owed → kept, "Has left — still paid this month" in the Paid column. `CashReport` passes
+`todayIso()`; `'cash-register'` joined `LEAVER_FREE`.
+
 ### Leavers off the bank register (v2.57.35)
 
 Dinesh: *"bank register me bhi left wale hata do"*. Same rule he chose for the salary register:

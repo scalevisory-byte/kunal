@@ -538,3 +538,24 @@ test('the bank register drops leavers the month pays nothing, and flags the ones
   assert.match(built.notes.join(' '), /left not listed: LEFT NOTHING/);
   assert.equal(bankRegister(payroll).rows.length, 3, 'no today, nothing dropped');
 });
+
+test('the cash register drops leavers the month pays nothing, and marks the ones it still pays', async () => {
+  const { cashRegister } = await import('../../shared/moreReports.js');
+  const period = { year: 2026, month: 11, working_days: 26, hours_per_day: 9, pt_threshold: 12000, pt_amount: 200 };
+  const base = { company_name: 'B', payment_mode: 'Cash', salary: 26000 };
+  const payroll = {
+    period,
+    rows: [
+      { ...base, id: 1, employee_id: 1, employee_name: 'STAYS', active: 1 },
+      { ...base, id: 2, employee_id: 2, employee_name: 'LEFT PAID', active: 0, left_on: '2026-11-12' },
+      { ...base, id: 3, employee_id: 3, employee_name: 'LEFT NOTHING', active: 0, salary: 0 },
+    ],
+  };
+  const built = cashRegister(payroll, { today: '2026-11-30' });
+  assert.deepEqual(built.rows.map((r) => r.name), ['STAYS', 'LEFT PAID']);
+  assert.match(built.rows[1].paid, /Has left/);
+  assert.deepEqual(built.left_off.map((p) => p.name), ['LEFT NOTHING']);
+  assert.match(built.notes.join(' '), /left not listed: LEFT NOTHING/);
+  assert.equal(cashRegister(payroll).rows.length, 3, 'no today, nothing dropped');
+  assert.match(read('frontend/src/components/PartReports.jsx'), /cashRegister\(payroll, \{ today \}\)/);
+});

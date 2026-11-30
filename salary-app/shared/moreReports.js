@@ -451,21 +451,32 @@ export function bankRegister(payroll = {}, { today } = {}) {
 }
 
 /** Cash payments, with a column to sign on receipt. */
-export function cashRegister(payroll = {}) {
+export function cashRegister(payroll = {}, { today } = {}) {
   const rows = [];
-  for (const { row, calc } of calculated(payroll)) {
-    if (!isCash(row)) continue;
+  // v2.57.36: the bank register's rule - a leaver paid nothing is off and
+  // named, one still paid stays, marked, because the cash is still owed.
+  const merged = calculated(payroll).filter(({ row }) => isCash(row)).map(({ row, calc }) => ({ ...row, ...calc, _row: row, _calc: calc }));
+  const { rows: kept, left_off } = leaversOff(merged, today, paidThisMonth);
+  for (const k of kept) {
+    const row = k._row;
+    const calc = k._calc;
     rows.push({
       ...person(row),
       net: n(calc.net_salary),
-      paid: row.status === 'paid' ? 'Paid' : '',
+      paid: [row.status === 'paid' ? 'Paid' : '', k.left ? 'Has left — still paid this month' : ''].filter(Boolean).join(' · '),
       signature: '',
     });
   }
+  const tagged = kept.filter((k) => k.left);
   return {
     columns: [...PERSON_COLUMNS, ['Net pay', 'net', 'money'], ['Paid', 'paid'], ['Received — signature', 'signature']],
     rows,
-    notes: ['Print it and have each person sign when the cash is handed over.'],
+    notes: [
+      'Print it and have each person sign when the cash is handed over.',
+      ...(left_off.length ? [`${left_off.length} who ${left_off.length === 1 ? 'has' : 'have'} left not listed: ${left_off.map((p) => p.name).join(', ')}`] : []),
+      ...(tagged.length ? [`Still listed though they have left, because this month pays them salary: ${tagged.map((k) => k.employee_name).join(', ')}`] : []),
+    ],
+    left_off,
   };
 }
 

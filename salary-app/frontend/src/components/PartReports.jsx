@@ -163,7 +163,8 @@ export function BankReport({ payroll }) {
 }
 
 export function CashReport({ payroll }) {
-  const built = useMemo(() => cashRegister(payroll), [payroll]);
+  const today = todayIso();
+  const built = useMemo(() => cashRegister(payroll, { today }), [payroll, today]);
   return <ReportTable title="Cash payment register" subtitle={payroll.period.label} filename={`Cash-register-${slug(payroll.period.label)}.csv`} {...built} />;
 }
 
