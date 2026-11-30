@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.37';
+export const VERSION = '2.57.38';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.38',
+    date: '30 Nov 2026',
+    title: 'People who have left are off the ESI register',
+    items: [
+      '**Reports → ESI register** no longer lists anybody who has left and had no ESI deducted this month. A line names them.',
+      'Somebody who left during the month and **had ESI deducted stays on, marked “(left)”**, because that money is still owed to the ESIC and the return must carry it. The CSV keeps plain names. Nobody’s pay changes.',
+    ],
+  },
   {
     version: '2.57.37',
     date: '30 Nov 2026',

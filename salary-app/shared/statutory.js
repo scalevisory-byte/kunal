@@ -87,15 +87,35 @@ export function pfRegister(rows, settings = {}) {
  * ESI for the month. Only people under the wage limit are in it, which is why
  * somebody can drop out of the register after a rise.
  */
+const esiSource = (rows, wageLimit) =>
+  rows.filter(
+    (row) =>
+      row.esi_mode !== 'none' &&
+      (row.esi > 0 || (row.esic_no && row.gross_salary <= wageLimit))
+  );
+
+/*
+ * Leavers off a statutory register unless something was DEDUCTED from them this
+ * month (v2.57.37 PF, v2.57.38 ESI) - that money is owed to the authority and
+ * the return must carry it. `deducted` reads the payroll row, not the line:
+ * the ESI line works out a share even for somebody nothing was taken from.
+ */
+const leaversOffReturn = (lines, sources, today, deducted) => {
+  const kept = [];
+  const left_off = [];
+  lines.forEach((line, i) => {
+    const row = sources[i];
+    if (!today || !hasLeft(row, today)) kept.push(line);
+    else if (deducted(row)) kept.push({ ...line, left: true });
+    else left_off.push({ name: line.name });
+  });
+  return { kept, left_off };
+};
+
 export function esiRegister(rows, settings = {}) {
   const { wageLimit, employeeRate, employerRate } = { ...ESI_DEFAULTS, ...settings };
 
-  return rows
-    .filter(
-      (row) =>
-        row.esi_mode !== 'none' &&
-        (row.esi > 0 || (row.esic_no && row.gross_salary <= wageLimit))
-    )
+  return esiSource(rows, wageLimit)
     .map((row) => {
       const wages = round0(row.gross_salary);
       const employee = row.esi > 0 ? round0(row.esi) : round0((wages * employeeRate) / 100);
@@ -191,17 +211,13 @@ export function statutoryReport(payroll, settings = {}) {
    * carry `left: true`; the rest are named in `pf.left_off`. Only when
    * `settings.today` is passed, so every other caller is unchanged.
    */
-  const pfAll = pfRegister(rows, settings.pf);
-  const covered = pfSource(rows);
-  const pfLeft = [];
-  const pf = [];
-  pfAll.forEach((line, i) => {
-    const row = covered[i];
-    if (!settings.today || !hasLeft(row, settings.today)) pf.push(line);
-    else if (line.employee_share > 0) pf.push({ ...line, left: true });
-    else pfLeft.push({ name: line.name });
-  });
-  const esi = esiRegister(rows, settings.esi);
+  const { kept: pf, left_off: pfLeft } = leaversOffReturn(
+    pfRegister(rows, settings.pf), pfSource(rows), settings.today, (r) => (Number(r.pf) || 0) > 0
+  );
+  const esiLimit = { ...ESI_DEFAULTS, ...settings.esi }.wageLimit;
+  const { kept: esi, left_off: esiLeft } = leaversOffReturn(
+    esiRegister(rows, settings.esi), esiSource(rows, esiLimit), settings.today, (r) => (Number(r.esi) || 0) > 0
+  );
   const pt = ptRegister(rows);
 
   return {
@@ -219,6 +235,7 @@ export function statutoryReport(payroll, settings = {}) {
       total_employer: esi.reduce((s, r) => s + r.employer_share, 0),
       missing: esi.filter((r) => r.missing.length).length,
       overLimit: esi.filter((r) => r.over_limit).length,
+      left_off: esiLeft,
     },
     pt,
     wages: wageRegister(rows),

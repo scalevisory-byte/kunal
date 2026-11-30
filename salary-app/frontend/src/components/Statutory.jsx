@@ -141,6 +141,20 @@ export default function Statutory({ period, show = 'pf' }) {
             <Stat label="Employer share" value={report.esi.total_employer} />
             <Stat label="Total" value={report.esi.total_employee + report.esi.total_employer} strong />
           </div>
+          {report.esi.left_off?.length > 0 && (
+            <p className="muted small">
+              <strong>
+                {report.esi.left_off.length} {report.esi.left_off.length === 1 ? 'person who has left is' : 'people who have left are'} not listed
+              </strong>{' '}
+              — no ESI was deducted from them this month: {report.esi.left_off.map((p) => p.name).join(', ')}.
+            </p>
+          )}
+          {report.esi.rows.some((r) => r.left) && (
+            <p className="muted small">
+              Still listed though they have left, because ESI was deducted from them this month and is owed to the ESIC:{' '}
+              {report.esi.rows.filter((r) => r.left).map((r) => r.name).join(', ')}.
+            </p>
+          )}
           {report.esi.missing > 0 && (
             <p className="error">{report.esi.missing} without an ESIC number — add it under Employees.</p>
           )}
@@ -154,7 +168,7 @@ export default function Statutory({ period, show = 'pf' }) {
             columns={['IP number', 'Name', 'Days paid', 'Wages', 'Employee', 'Employer']}
             rows={report.esi.rows.map((r) => [
               r.ip_number || <em key="x" className="deduct">missing</em>,
-              r.name, r.days_paid, rupees(r.wages), rupees(r.employee_share), rupees(r.employer_share),
+              r.left ? `${r.name} (left)` : r.name, r.days_paid, rupees(r.wages), rupees(r.employee_share), rupees(r.employer_share),
             ])}
             empty="Nobody is on ESI this month."
           />

@@ -2251,6 +2251,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leavers off the ESI register (v2.57.38)
+
+Dinesh: *"esi register me bhi left wale hata do"*. Same rule as PF, through one helper now:
+`leaversOffReturn(lines, sources, today, deducted)` in `shared/statutory.js`, with `pfSource` /
+`esiSource` giving the payroll row behind each line. **The keep test reads the payroll row
+(`row.esi > 0`), not the line**: the ESI line works out an employee share even for somebody on
+the register only for their ESIC number, so `employee_share > 0` would have kept every leaver.
+Kept ones read "(left)" on screen only; `esi.left_off` names the rest. PT and the wage register
+untouched.
+
 ### Leavers off the PF register (v2.57.37)
 
 Dinesh: *"pf register me bhi left wale hata do"*. `statutoryReport(payroll, { today })` in
