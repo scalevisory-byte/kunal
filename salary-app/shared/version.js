@@ -20,10 +20,24 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.26';
+export const VERSION = '2.57.27';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.27',
+    date: '30 Nov 2026',
+    title: 'The Asset Register, laid out as a proper register',
+    items: [
+      '**A heading and five KPI cards** — Total assets, Assigned, Available, Under repair, Damaged. Each card is its status chip: the same count, and pressing it lists those assets (press it again for all). The purchase cost of what is listed moved into the line under the cards.',
+      '**The chips use the plain words**: All assets / Assigned / Available / Under repair / Damaged / Written off / Disposed, each with its count.',
+      '**Filters**: search by code, name, serial or employee, plus Category, Department and Location beside it. Company, branch, the employee holding it, **Condition** and **year bought** sit behind a Filters button, which opens by itself whenever one of them is set.',
+      '**The table**: click anywhere on a row to open the asset (typing in a cell still edits it). One everyday action stays on the row — take it back, or issue it — and everything else is behind **⋯**: view details, documents, print label, voucher, mark it under maintenance / damaged / missing, back in use, write off, dispose. A **Condition** column can be switched on from Columns.',
+      '**Add asset** is the main button; More actions reads Bulk edit / Bulk assign / Bulk transfer / Print asset labels / Download the Excel template / Import history.',
+      '**An empty register says so and offers Add first asset and Import from Excel**; a filter that matches nothing says that instead and offers to clear it.',
+      'Nothing about any asset, count or permission changed — the same data and the same actions, laid out better.',
+    ],
+  },
   {
     version: '2.57.26',
     date: '30 Nov 2026',

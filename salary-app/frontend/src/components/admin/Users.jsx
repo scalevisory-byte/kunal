@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import RowMenu from '../RowMenu.jsx';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import { usernameBase } from '../../../../shared/username.js';
 import { loginStatus } from '../../../../shared/loginStatus.js';
@@ -311,79 +312,6 @@ export default function Users({ me, onError }) {
  * frame, and a dropdown hung off the last row inside it is cut off by the
  * frame's own edge - the action you wanted is the one you cannot see.
  */
-function RowMenu({ label, items }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState(null);
-  const btn = useRef(null);
-  const list = useRef(null);
-
-  useLayoutEffect(() => {
-    if (!open || !btn.current) return;
-    const r = btn.current.getBoundingClientRect();
-    const h = list.current?.offsetHeight || 170;
-    const below = r.bottom + 4 + h <= window.innerHeight;
-    setPos({ top: below ? r.bottom + 4 : Math.max(8, r.top - 4 - h), right: Math.max(8, window.innerWidth - r.right) });
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => {
-      if (!btn.current?.contains(e.target) && !list.current?.contains(e.target)) setOpen(false);
-    };
-    const esc = (e) => e.key === 'Escape' && setOpen(false);
-    const close = () => setOpen(false);
-    document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', esc);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('mousedown', away);
-      document.removeEventListener('keydown', esc);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={btn}
-        type="button"
-        className="ad-kebab"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        ⋯
-      </button>
-      {open && (
-        <div
-          ref={list}
-          role="menu"
-          className="ad-menu"
-          style={pos ? { top: pos.top, right: pos.right } : { visibility: 'hidden' }}
-        >
-          {items.map(([text, act, tone]) => (
-            <button
-              key={text}
-              role="menuitem"
-              type="button"
-              className={tone || undefined}
-              onClick={() => {
-                setOpen(false);
-                act();
-              }}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 /** Esc and a click outside close it, as every dialog in the app does. */
 function Dialog({ title, onClose, children }) {
   useEffect(() => {

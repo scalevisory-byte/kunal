@@ -277,10 +277,11 @@ test('the register screen: one filter for the list and every count, and the brie
   assert.match(src, /groupTally\(everything\.filter\(\(a\) => passes\(a, 'group'\)\)(, \{ top: true \})?\)/);
   assert.match(src, /natureTally\(everything\.filter\(\(a\) => passes\(a, 'nature'\)\)\)/);
   assert.match(src, /passes\(a, 'status'\)/);
-  for (const words of ['On the register', 'Out with staff', 'In the office', 'Being repaired', 'Damaged', 'Written off', 'Disposed', 'Not specified', '+ Add group']) {
+  // v2.57.27: the chips carry the Asset Register brief's own words.
+  for (const words of ['All assets', 'Assigned', 'Available', 'Under repair', 'Damaged', 'Written off', 'Disposed', 'Not specified', '+ Add group']) {
     assert.ok(src.includes(words), words);
   }
-  for (const action of ['Bulk update…', 'Bulk assign to somebody…', 'Bulk transfer to a branch…', 'Bulk verification…', 'Download the import template', 'Import history', 'Export the ticked']) {
+  for (const action of ['Bulk edit…', 'Bulk assign to somebody…', 'Bulk transfer to a branch…', 'Bulk verification…', 'Print asset labels (QR)', 'Download the Excel template', 'Import history', 'Export the ticked']) {
     assert.ok(src.includes(action), action);
   }
   // Bulk acts on the TICKED rows, never everything on screen.

@@ -515,7 +515,8 @@ test('the register agrees with the dashboard that opens it', () => {
   // Every stored state is its own chip: the chip test ends `return s === f`.
   assert.match(a, /return s === f;/);
   assert.match(a, /\['damaged', 'Damaged'\]/);
-  assert.match(a, /\['maintenance', 'Being repaired'\]/);
+  // v2.57.27: the brief's word for it.
+  assert.match(a, /\['maintenance', 'Under repair'\]/);
 
   // ...and Registered counts what is ON the register. "Bought, in all" still
   // counts the scrapped ones, because that question is about money spent.
@@ -536,7 +537,8 @@ test('an asset can be said to be at the repair shop', () => {
    * finds it, the dashboard reads 1 UNDER MAINTENANCE and 1 AVAILABLE.
    */
   const a = src('components/people/Assets.jsx');
-  assert.match(a, /mark it…/);
+  // v2.57.27: each state is offered by name from the row's three-dot menu.
+  assert.match(a, /`Mark it… \$\{text\.toLowerCase\(\)\}`, \(\) => setState\(asset, key\)/);
   assert.match(a, /\/state`, \{ state, note \}/);
   assert.match(a, /back in use/);
   // The offline store had no route for it, so the single file silently could not.

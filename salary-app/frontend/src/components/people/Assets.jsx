@@ -1,4 +1,6 @@
 import AssetErase from './AssetErase.jsx';
+import Glyph from '../../icons.jsx';
+import RowMenu from '../RowMenu.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { STANDALONE, api, download, openPage } from '../../api.js';
 import AssetDashboard from './AssetDashboard.jsx';
@@ -39,17 +41,25 @@ import { todayIso } from '../../../../shared/today.js';
  * apart. `gone` is still understood (both together), so nothing that opened
  * the register on it breaks.
  */
+/* v2.57.27: the Asset Register brief's own words - All assets / Assigned /
+   Available / Under repair. The keys are unchanged, so every link into a
+   chip still lands; "available" here still means in the office, nobody
+   holding it, which is what it always meant. */
 const STATUS_CHIPS = [
-  ['all', 'On the register'],
-  ['out', 'Out with staff'],
-  ['office', 'In the office'],
-  ['maintenance', 'Being repaired'],
+  ['all', 'All assets'],
+  ['out', 'Assigned'],
+  ['office', 'Available'],
+  ['maintenance', 'Under repair'],
   ['damaged', 'Damaged'],
   ['missing', 'Missing'],
   ['written_off', 'Written off'],
   ['disposed', 'Disposed'],
 ];
 const GONE_FILTERS = new Set(['gone', 'written_off', 'disposed']);
+/* Every filter box, empty. One list, so Clear filters cannot miss a new one. */
+const NO_PICK = { company_id: '', branch_id: '', department: '', kind: '', location: '', employee_id: '', condition: '', bought: '' };
+/* "Not recorded" as a filter choice - a value no typed condition can be. */
+const NOT_RECORDED = '__none__';
 /** Whether one asset belongs under one status chip. */
 const statusPasses = (a, f) => {
   if (f === 'all') return onRegister(a);
@@ -248,7 +258,10 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
    * was clicked - which is no use to somebody who is already standing on the
    * register. Held here, applied in `shown` with everything else.
    */
-  const [pick, setPick] = useState({ company_id: '', branch_id: '', department: '', kind: '', employee_id: '' });
+  const [pick, setPick] = useState({ ...NO_PICK });
+  /* The less-used filters sit behind a Filters button (v2.57.27); it opens
+     by itself whenever one of them is set, so a filter is never hidden. */
+  const [moreFilters, setMoreFilters] = useState(false);
   /*
    * Fixed / Movable - "different group", one level above Computer and
    * Furniture. '' is everything; 'unsaid' is the pile nobody has decided.
@@ -489,6 +502,17 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     // Folded case-insensitively: Accounts and ACCOUNTS are one room.
     if (pick.department && String(a.department || '').toLowerCase() !== pick.department.toLowerCase()) return false;
     if (pick.kind && a.kind !== pick.kind) return false;
+    if (pick.location && String(a.location || '').trim().toLowerCase() !== pick.location.toLowerCase()) return false;
+    /* Condition is what was said when it last came back - free text, so
+       matched case-insensitively, and "not recorded" is its own choice. */
+    if (pick.condition) {
+      const c = String(a.condition || '').trim().toLowerCase();
+      if (pick.condition === NOT_RECORDED ? c : c !== pick.condition.toLowerCase()) return false;
+    }
+    if (pick.bought) {
+      const d = String(a.purchase_date || '');
+      if (pick.bought === NOT_RECORDED ? d : !d.startsWith(pick.bought)) return false;
+    }
     if (!q) return true;
     // The old code too: his stickers still read BNF-Assets-2456, and
     // somebody holding the mouse has only the sticker.
@@ -501,6 +525,9 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [everything, filter, q, narrowed, group, subgroup, nature, dateFocus, pick, masters]
   );
+  /* How many of the filters behind the Filters button are set. */
+  const moreSet = ['company_id', 'branch_id', 'employee_id', 'condition', 'bought'].filter((k) => pick[k]).length;
+  const moreOpen = moreFilters || moreSet > 0;
   /* The ticked rows, as assets - from the whole register, so a tick survives a filter change. */
   const tickedRows = useMemo(() => everything.filter((a) => ticked.has(a.id)), [everything, ticked]);
   /* Each status chip's number: every other filter applied, the status left out. */
@@ -594,11 +621,19 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
    */
   const choices = useMemo(() => {
     const departments = new Map();
+    const locations = new Map();
+    const conditions = new Map();
+    const years = new Set();
     const kinds = new Set();
     const companyIds = new Set();
     for (const a of assets) {
       const d = String(a.department || '').trim();
       if (d) departments.set(d.toLowerCase(), d);
+      const l = String(a.location || '').trim();
+      if (l) locations.set(l.toLowerCase(), l);
+      const c = String(a.condition || '').trim();
+      if (c) conditions.set(c.toLowerCase(), c);
+      if (/^\d{4}/.test(String(a.purchase_date || ''))) years.add(String(a.purchase_date).slice(0, 4));
       if (a.kind) kinds.add(a.kind);
       if (a.company_id) companyIds.add(Number(a.company_id));
     }
@@ -606,6 +641,9 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     return {
       branches: allBranches.filter((b) => branchIds.has(Number(b.id))),
       departments: [...departments.values()].sort((a, b) => a.localeCompare(b)),
+      locations: [...locations.values()].sort((a, b) => a.localeCompare(b)),
+      conditions: [...conditions.values()].sort((a, b) => a.localeCompare(b)),
+      years: [...years].sort().reverse(),
       kinds: [...kinds].sort(),
       companies: companies.filter((c) => companyIds.has(Number(c.id))),
     };
@@ -1141,32 +1179,53 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         * and nothing said why. They are counted off the list below now, and
         * each says what it counts.
         */}
-      <div className="figures asset-figures">
-        <div className="figure">
-          <span className="k">{shownTotals.narrowed ? 'Listed below' : 'On the register'}</span>
-          <span className="n">{shownTotals.count}</span>
-          <span className="muted small">not written off or disposed{shownTotals.narrowed ? ` · ${totals.count || 0} on the whole register` : ''}</span>
+      {/*
+        * THE PAGE'S OWN HEADING, and five cards that ARE the status chips
+        * (v2.57.27, the Asset Register brief). Each card's number is the
+        * chip's own count - every filter applied except the status - so a
+        * card and the list it opens cannot disagree, and pressing one sets
+        * the chip. Pressing the card already open hands back All assets.
+        */}
+      <div className="ar-head">
+        <span className="ar-head-icon"><Glyph name="asset" size={26} /></span>
+        <div className="ar-head-text">
+          <h2>Asset Register</h2>
+          <p className="muted small">Manage and track all company assets</p>
         </div>
-        <div className="figure">
-          <span className="k">Out with staff</span>
-          <span className="n">{shownTotals.out}</span>
-          <span className="muted small">
-            issued and in use{shownTotals.held > shownTotals.out ? ` · ${shownTotals.held - shownTotals.out} more held but being repaired, damaged or missing` : ''}
-          </span>
-        </div>
-        <div className="figure">
-          <span className="k">Worth, out with staff</span>
-          <span className="n">{rupees(shownTotals.out_value)}</span>
-          <span className="muted small">what those cost to buy</span>
-        </div>
-        <div className="figure">
-          <span className="k">Cost, on the register</span>
-          <span className="n">{rupees(shownTotals.cost)}</span>
-          <span className="muted small">what these cost to buy — no depreciation</span>
+        <div className="ar-asof" title="Not written off or disposed">
+          <b>Total assets: {totals.count ?? statusCounts.all}</b>
+          <span className="muted small">As on {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
         </div>
       </div>
+      <div className="ao-kpis ar-kpis">
+        {[
+          ['all', 'box', 'Total assets', 'All registered assets', 'navy'],
+          ['out', 'people', 'Assigned', 'With employees', 'blue'],
+          ['office', 'building', 'Available', 'In stock, nobody holding it', 'green'],
+          ['maintenance', 'wrench', 'Under repair', 'Being repaired', 'orange'],
+          ['damaged', 'alert', 'Damaged', 'Needs attention', 'red'],
+        ].map(([key, icon, title, hint, tone]) => (
+          <button
+            key={key}
+            type="button"
+            className={`ao-kpi tone-${tone}${filter === key ? ' on' : ''}`}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(filter === key && key !== 'all' ? 'all' : key)}
+            title={`${hint} — list them`}
+          >
+            <span className="ao-kpi-icon"><Glyph name={icon} size={18} /></span>
+            <span className="ao-kpi-text">
+              <span className="k">{title}</span>
+              <span className="n">{statusCounts[key] ?? 0}</span>
+              <span className="h">{hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
       {/* How the first figure is made up, so two screens can be checked
-          against each other line by line (v2.36.0 - they disagreed by four). */}
+          against each other line by line (v2.36.0 - they disagreed by four),
+          and what the list below cost - the two money figures that were
+          cards before the KPI row took their place. */}
       {!goneView ? (
         <p className="muted small asset-sum">
           {shownTotals.out} out with staff + {shownTotals.in_office} in the office
@@ -1175,6 +1234,9 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
           {shownTotals.missing ? ` + ${shownTotals.missing} missing` : ''} = <b>{shownTotals.count}</b>
           {statusCounts.written_off ? ` · ${statusCounts.written_off} written off` : ''}
           {statusCounts.disposed ? ` · ${statusCounts.disposed} disposed` : ''}
+          {' · '}cost {rupees(shownTotals.cost)}
+          {shownTotals.out_value ? `, ${rupees(shownTotals.out_value)} of it out with staff` : ''}
+          {shownTotals.narrowed ? ` · ${totals.count || 0} on the whole register` : ''}
         </p>
       ) : null}
 
@@ -1279,65 +1341,54 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         <input
           className="search"
           type="search"
-          placeholder="Search code, name, serial or employee"
+          placeholder="Search by asset code, name, serial no. or employee"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {choices.companies.length > 1 && (
-          <select value={pick.company_id} onChange={(e) => setPick({ ...pick, company_id: e.target.value })}>
-            <option value="">All companies</option>
-            {choices.companies.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        )}
-        {choices.branches.length > 1 && (
-          <select value={pick.branch_id} onChange={(e) => setPick({ ...pick, branch_id: e.target.value })}>
-            <option value="">All branches</option>
-            {choices.branches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
+        {choices.kinds.length > 1 && (
+          <select value={pick.kind} onChange={(e) => setPick({ ...pick, kind: e.target.value })} aria-label="Category">
+            <option value="">All categories</option>
+            {choices.kinds.map((k) => (
+              <option key={k} value={k}>{k}</option>
             ))}
           </select>
         )}
         {choices.departments.length > 0 && (
-          <select value={pick.department} onChange={(e) => setPick({ ...pick, department: e.target.value })}>
+          <select value={pick.department} onChange={(e) => setPick({ ...pick, department: e.target.value })} aria-label="Department">
             <option value="">All departments</option>
             {choices.departments.map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
         )}
-        {choices.kinds.length > 1 && (
-          <select value={pick.kind} onChange={(e) => setPick({ ...pick, kind: e.target.value })}>
-            <option value="">All asset types</option>
-            {choices.kinds.map((k) => (
-              <option key={k} value={k}>{k}</option>
+        {choices.locations.length > 0 && (
+          <select value={pick.location} onChange={(e) => setPick({ ...pick, location: e.target.value })} aria-label="Location">
+            <option value="">All locations</option>
+            {choices.locations.map((l) => (
+              <option key={l} value={l}>{l}</option>
             ))}
           </select>
         )}
         {/*
-          * EMPLOYEE-WISE. "asset add karne ka option employee wise": pick the
-          * person and the register is their things, and the Add button beside
-          * it adds one straight into their name.
+          * THE LESS-USED FILTERS behind one button (v2.57.27) - company,
+          * branch, the person holding it, condition, year bought. The count
+          * on the button says how many are set, and they open by themselves
+          * when one is, so a filter narrowing the list is never out of sight.
           */}
-        {holders.length > 0 && (
-          <select
-            value={pick.employee_id}
-            onChange={(e) => setPick({ ...pick, employee_id: e.target.value })}
-            title="Only what this person is holding now"
-          >
-            <option value="">Any employee / custodian</option>
-            {holders.map((h) => (
-              <option key={h.id} value={h.id}>{h.name} ({h.count})</option>
-            ))}
-          </select>
-        )}
+        <button
+          type="button"
+          className={`ghost ar-filters-btn${moreOpen ? ' active' : ''}`}
+          aria-expanded={moreOpen}
+          onClick={() => setMoreFilters((v) => !v)}
+        >
+          <Glyph name="filter" size={14} /> Filters{moreSet ? ` (${moreSet})` : ''}
+        </button>
         {(q || Object.values(pick).some(Boolean) || filter !== 'all' || group || subgroup || nature) && (
           <button
             className="link"
             onClick={() => {
               setQuery('');
-              setPick({ company_id: '', branch_id: '', department: '', kind: '', employee_id: '' });
+              setPick({ ...NO_PICK });
               setFilter('all');
               setGroup('');
               setSubgroup('');
@@ -1349,17 +1400,68 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         )}
         <span className="muted small filter-count">{shown.length} shown</span>
         </div>
+        {moreOpen && (
+          <div className="toolbar filter-row ar-more-filters">
+            {choices.companies.length > 1 && (
+              <select value={pick.company_id} onChange={(e) => setPick({ ...pick, company_id: e.target.value })} aria-label="Company">
+                <option value="">All companies</option>
+                {choices.companies.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            )}
+            {choices.branches.length > 1 && (
+              <select value={pick.branch_id} onChange={(e) => setPick({ ...pick, branch_id: e.target.value })} aria-label="Branch">
+                <option value="">All branches</option>
+                {choices.branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            )}
+            {/*
+              * EMPLOYEE-WISE. "asset add karne ka option employee wise": pick the
+              * person and the register is their things, and the Add button beside
+              * it adds one straight into their name.
+              */}
+            <select
+              value={pick.employee_id}
+              onChange={(e) => setPick({ ...pick, employee_id: e.target.value })}
+              title="Only what this person is holding now"
+              aria-label="Assigned employee"
+            >
+              <option value="">Any employee / custodian</option>
+              {holders.map((h) => (
+                <option key={h.id} value={h.id}>{h.name} ({h.count})</option>
+              ))}
+            </select>
+            <select value={pick.condition} onChange={(e) => setPick({ ...pick, condition: e.target.value })} aria-label="Condition">
+              <option value="">Any condition</option>
+              {choices.conditions.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+              <option value={NOT_RECORDED}>Not recorded</option>
+            </select>
+            <select value={pick.bought} onChange={(e) => setPick({ ...pick, bought: e.target.value })} aria-label="Purchase date">
+              <option value="">Bought any year</option>
+              {choices.years.map((y) => (
+                <option key={y} value={y}>Bought in {y}</option>
+              ))}
+              <option value={NOT_RECORDED}>No purchase date</option>
+            </select>
+          </div>
+        )}
       </div>
       <div className="toolbar asset-actions">
         {/* Same weight as on the dashboard, so the way in looks the same on
             both screens. */}
         <button
-          className={adding ? 'ghost' : undefined}
+          className={adding ? 'ghost' : 'primary ar-add'}
           onClick={() => {
             if (!adding && pick.employee_id) setDraft((d) => ({ ...d, employee_id: String(pick.employee_id) }));
             setAdding(!adding);
           }}
         >
+          {adding ? null : <Glyph name="plus" size={14} />}
           {adding
             ? 'Cancel'
             : pick.employee_id
@@ -1433,7 +1535,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                     title={can('destroy') ? 'Set the same values on every ticked asset' : 'Needs an HR, Accounts, Manager or Admin login'}
                     onClick={() => setBulk('update')}
                   >
-                    Bulk update…
+                    Bulk edit…
                   </button>
                   <button role="menuitem" disabled={!tickedRows.length || !can('write')} onClick={() => setBulk('assign')}>
                     Bulk assign to somebody…
@@ -1459,7 +1561,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                 disabled={!shown.some((a) => a.code)}
                 title={ticked.size ? 'A page of QR stickers for the ticked rows' : 'A page of QR stickers for everything this filter shows'}
               >
-                {ticked.size ? `QR labels for ${forLabels().length} ticked` : `QR labels for ${shown.filter((a) => a.code).length}`}
+                {ticked.size ? `Print asset labels (QR) for ${forLabels().length} ticked` : `Print asset labels (QR) for ${shown.filter((a) => a.code).length}`}
               </button>
               <button role="menuitem" onClick={() => labelSheet('patti')} disabled={!shown.some((a) => a.code)}>
                 Description stickers (no QR)
@@ -1474,7 +1576,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                 <>
                   <div className="menu-more-head" role="presentation">Importing</div>
                   <button role="menuitem" onClick={() => download('/people/assets/import/template.xlsx', 'asset-import-template.xlsx').catch((err) => setSaid(err.message))}>
-                    Download the import template
+                    Download the Excel template
                   </button>
                   <button role="menuitem" onClick={() => setImportLog(true)}>
                     Import history
@@ -2009,7 +2111,45 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
       ) : null}
 
       {!shown.length ? (
-        <p className="muted small">Nothing here.</p>
+        /*
+          * TWO DIFFERENT EMPTIES (v2.57.27). A register with nothing on it is
+          * a job to start, and says how; a filter that matches nothing is a
+          * question about the filter, and offers to clear it. One "Nothing
+          * here" for both sent people to add an asset that already existed.
+          */
+        everything.length ? (
+          <div className="ar-empty">
+            <span className="ar-empty-icon"><Glyph name="filter" size={28} /></span>
+            <h3>No assets match these filters</h3>
+            <p className="muted small">{everything.length} on the register in all — the status, the search or a filter box is narrowing it to none.</p>
+            <button
+              className="ghost"
+              onClick={() => {
+                setQuery('');
+                setPick({ ...NO_PICK });
+                setFilter('all');
+                setGroup('');
+                setSubgroup('');
+                setNature('');
+                setDateFocus(null);
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="ar-empty">
+            <span className="ar-empty-icon"><Glyph name="asset" size={30} /></span>
+            <h3>Your asset register is empty</h3>
+            <p className="muted small">Start tracking company equipment, furniture, electronics and other assets from one place.</p>
+            <div className="ar-empty-acts">
+              <button className="primary ar-add" onClick={() => setAdding(true)}>
+                <Glyph name="plus" size={14} /> Add first asset
+              </button>
+              <button className="ghost" onClick={() => setImporting(true)}>Import from Excel</button>
+            </div>
+          </div>
+        )
       ) : (
         <div className="table-wrap">
           {/* The suggestions behind the two typed cells. Suggestions only —
@@ -2053,7 +2193,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
               {show('location') && <Th k="location">Location</Th>}
               {show('cost') && <Th k="cost" className="num">Purchase cost</Th>}
               {show('bought') && <Th k="bought">Purchase date</Th>}
-              <Th k="holder">Assigned to</Th>
+              <Th k="holder">Assigned employee</Th>
+              {show('condition') && <Th k="condition">Condition</Th>}
               {show('since') && <Th k="since">Since</Th>}
               {show('warranty') && <Th k="warranty">Warranty</Th>}
               <Th k="status">Status</Th>
@@ -2065,7 +2206,18 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
             {paged.map((asset, at) => {
               const out = isOut(asset);
               return (
-                <tr key={asset.id}>
+                <tr
+                  key={asset.id}
+                  className="ar-row"
+                  /* The whole row opens the asset (v2.57.27) - but a click on
+                     anything that does something of its own (a cell being
+                     typed in, a tick, a menu, a button) stays that thing's. */
+                  onClick={(e) => {
+                    if (e.target.closest('input, select, textarea, button, a, label, [role="menu"]')) return;
+                    if (window.getSelection?.().toString()) return;
+                    setHistory(asset);
+                  }}
+                >
                   <td className="row-no">
                     <input
                       type="checkbox"
@@ -2137,8 +2289,13 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                   )}
                   <td>
                     {out ? <strong>{asset.employee_name}</strong> : <span className="muted">{whereItIs(asset)}</span>}
-                    {asset.condition && !out && <div className="muted small">{asset.condition}</div>}
                   </td>
+                  {/* What was said when it last came back - free text, so shown as said. */}
+                  {show('condition') && (
+                    <td>
+                      {asset.condition ? <span className="pill ar-cond">{asset.condition}</span> : <span className="muted">—</span>}
+                    </td>
+                  )}
                   {show('since') && <td className="muted small">{out ? asset.issued_on || '—' : asset.returned_on || '—'}</td>}
                   {show('warranty') && <td className={asset.warranty_left_days < 0 ? 'overdue' : undefined}>
                     <SheetCell asset={asset} field="warranty_until" type="date" onSave={saveCell} />
@@ -2171,7 +2328,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                       <div className="muted small">{asset.invoice_no}</div>
                     ) : null}
                   </td>}
-                  <td>
+                  <td className="ar-acts">
                     {/*
                       * What state it is in, when it is one somebody set. The
                       * three derived ones (available / assigned / written off)
@@ -2187,14 +2344,18 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                         </button>
                       </div>
                     )}
+                    {/*
+                      * v2.57.27: ONE everyday action stays on the row - take it
+                      * back, or issue it - and everything else is behind the
+                      * three dots. Every action that was here still is; only
+                      * where it sits changed, and it is the same handler.
+                      */}
                     {asset.written_off_on ? (
                       <span className="muted small">written off {asset.written_off_on}</span>
                     ) : out ? (
-                      <>
-                        <button className="ghost small" onClick={() => back(asset)}>
-                          take it back
-                        </button>{' '}
-                      </>
+                      <button className="ghost small" onClick={() => back(asset)}>
+                        take it back
+                      </button>
                     ) : (
                       /*
                        * `allocationProblem` exists to answer exactly this and
@@ -2219,31 +2380,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                           </option>
                         ))}
                       </select>
-                    )}{' '}
-                    {asset.code && !asset.written_off_on && (
-                      <button className="ghost small" onClick={() => label(asset)}>
-                        label
-                      </button>
-                    )}{' '}
-                    {!asset.written_off_on && (
-                      <button
-                        className="ghost small"
-                        onClick={() => voucher(asset)}
-                        title="The purchase voucher, to hand to accounts"
-                      >
-                        voucher
-                      </button>
-                    )}{' '}
-                    {!asset.written_off_on && !asset.state && (
-                      <select value="" onChange={(e) => e.target.value && setState(asset, e.target.value)}>
-                        <option value="">mark it…</option>
-                        {ASSET_STATES.map(([key, label, hint]) => (
-                          <option key={key} value={key} title={hint}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    )}{' '}
+                    )}
                     {asset.disposal_pending ? (
                       <span
                         className="pill pending"
@@ -2251,16 +2388,28 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
                       >
                         {asset.disposal_pending === 'dispose' ? 'disposal asked' : 'write-off asked'}
                       </span>
-                    ) : !asset.written_off_on &&
-                      (asset.handovers ? (
-                        <button className="ghost small" onClick={() => writeOff(asset)}>
-                          write off
-                        </button>
-                      ) : (
-                        <button className="ghost small" onClick={() => remove(asset)}>
-                          remove
-                        </button>
-                      ))}
+                    ) : null}
+                    <RowMenu
+                      label={`More for ${asset.code || asset.label}`}
+                      items={[
+                        ['View details', () => setHistory(asset)],
+                        ['Documents and invoice', () => setHistory({ ...asset, open: 'papers' })],
+                        asset.code && !asset.written_off_on && ['Print label', () => label(asset)],
+                        !asset.written_off_on && ['Purchase voucher', () => voucher(asset)],
+                        /* "mark it…" - each state somebody sets, by name. */
+                        /* Disposed is not a state to mark: since v2.48 a disposal
+                           goes through its approval, so it is its own item below. */
+                        ...(!asset.written_off_on && !asset.state
+                          ? ASSET_STATES.filter(([key]) => key !== 'disposed').map(([key, text, hint]) => [`Mark it… ${text.toLowerCase()}`, () => setState(asset, key), '', false, hint])
+                          : []),
+                        !asset.written_off_on && asset.state && ['Back in use', () => setState(asset, '')],
+                        !asset.written_off_on && !asset.disposal_pending &&
+                          (asset.handovers
+                            ? ['Write off…', () => writeOff(asset), 'danger']
+                            : ['Remove', () => remove(asset), 'danger']),
+                        !asset.written_off_on && !asset.disposal_pending && ['Dispose of it…', () => dispose(asset), 'danger'],
+                      ]}
+                    />
                   </td>
                 </tr>
               );
@@ -2344,6 +2493,7 @@ const SORTS = {
   since: (a) => (isOut(a) ? a.issued_on : a.returned_on) || '',
   warranty: (a) => a.warranty_until || '',
   status: (a) => assetStatus(a),
+  condition: (a) => lower(a.condition),
 };
 
 /* The columns that may be hidden. Code, name, holder, status and actions
@@ -2356,6 +2506,7 @@ export const OPTIONAL_ASSET_COLUMNS = [
   ['location', 'Location'],
   ['cost', 'Purchase cost'],
   ['bought', 'Purchase date'],
+  ['condition', 'Condition'],
   ['since', 'Since'],
   ['warranty', 'Warranty'],
   ['invoice', 'Invoice'],

@@ -7537,3 +7537,40 @@ button.active .chip-n { background: rgba(255, 255, 255, 0.2); color: #fff; }
 .report-pick .chip { font-size: 0.8rem; padding: 0.2rem 0.55rem; }
 /* The subgroups of the group picked on the asset register. */
 .subgroup-chips { margin-top: -0.1rem; padding-left: 0.6rem; border-left: 2px solid #d6dbe4; }
+
+/* ======================================================================
+ * The Asset Register, v2.57.27 - the brief's heading, five KPI cards that
+ * ARE the status chips, a Filters button, a row menu and two empty states.
+ * The cards reuse the Overview's `.ao-kpi`, so both screens read alike.
+ * ====================================================================== */
+.asset-sections { gap: 0.35rem; }
+.asset-sections button { font-weight: 500; }
+.ar-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ar-head-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #e8ecf4; color: #192c50; flex: none; }
+.ar-head-text { flex: 1 1 14rem; min-width: 0; }
+.ar-head-text h2 { margin: 0; font-size: 1.25rem; }
+.ar-head-text p { margin: 0.1rem 0 0; }
+.ar-asof { display: flex; flex-direction: column; padding: 0.45rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--brand-soft); font-variant-numeric: tabular-nums; }
+.ar-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .ar-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ar-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ao-kpi.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.ar-filters-btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ar-filters-btn.active { border-color: var(--navy); color: var(--navy); }
+.ar-more-filters { padding: 0.45rem 0.6rem; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface); }
+button.primary.ar-add { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ar-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem; padding: 2.2rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ar-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--brand-soft); color: var(--navy); margin-bottom: 0.3rem; }
+.ar-empty h3 { margin: 0; font-size: 1rem; }
+.ar-empty p { margin: 0 0 0.4rem; max-width: 30rem; }
+.ar-empty-acts { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+table.sheet.asset-sheet tr.ar-row { cursor: pointer; }
+table.sheet.asset-sheet tr.ar-row:hover > td { background: var(--brand-soft); }
+table.sheet.asset-sheet td.ar-acts { white-space: nowrap; }
+table.sheet.asset-sheet td.ar-acts > * { vertical-align: middle; }
+table.sheet.asset-sheet td.ar-acts > div { white-space: normal; }
+.pill.ar-cond { background: var(--line-soft); color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .ar-head-icon { background: var(--line); color: var(--text); }
+}
+:root[data-theme='dark'] .ar-head-icon { background: var(--line); color: var(--text); }

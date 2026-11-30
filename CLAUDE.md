@@ -2251,6 +2251,33 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The Asset Register laid out as a register (v2.57.27)
+
+Dinesh's "Asset Register UI/UX Improvement" brief with a mock-up. **Inspected first: most of it already
+existed** (sticky headers, sort, paging, column choice, ticks, bulk actions, scan, codes, export, the
+asset page with tabs). What changed, all in `Assets.jsx` + CSS, no server change:
+
+- **Heading + five KPI cards** (`.ar-head`, `.ar-kpis` reusing the Overview's `.ao-kpi`). **A card IS
+  its status chip**: `statusCounts[key]` (every filter but the status) and `setFilter(key)`; pressing
+  the open one hands back `all`. The two money figures moved into the `.asset-sum` line.
+- **Chip words** are the brief's (All assets / Assigned / Available / Under repair); keys unchanged.
+- **`NO_PICK`** is the one empty filter set every Clear uses; `pick` gained `location`, `condition`
+  (free text, case-insensitive, `NOT_RECORDED` sentinel) and `bought` (year). Company, branch,
+  employee, condition and year sit behind a **Filters** button; `moreOpen` opens it whenever one is set.
+- **`RowMenu` moved out of `admin/Users.jsx` into `components/RowMenu.jsx`** (gained `disabled`/`title`
+  and skips falsy items) and is shared - two copies of a row menu would drift. The Actions cell keeps
+  one everyday action (take it back / issue to…) and the state line; everything else is behind ⋯,
+  same handlers. "Mark it… disposed" is not offered - disposal is its own item (approval, v2.48).
+- **The whole row opens the asset** (`tr.ar-row`), unless the click is on an input/select/button/link/
+  label/menu, or text is being selected - the cells are inputs, so typing still edits.
+- **Two empty states**: an empty register (Add first asset / Import from Excel) vs a filter matching
+  nothing (Clear filters). `Condition` is an optional column and a sort key.
+- Tests that pinned "Being repaired", "mark it…" and "Bulk update…" were rewritten to the new words.
+- **Driver trap worth remembering:** a "close the drawer" loop clicking `button:has-text("Back")`
+  pressed **Back in use** on the register and changed test data. Scope close buttons.
+- And a Playwright click that scrolls the table frame closes `RowMenu` (it closes on any scroll, by
+  design) - scroll the kebab into view first. A person's click does not scroll.
+
 ### Leavers off the missing punch report (v2.57.26)
 
 Dinesh: *"missing punch report me bhi left wale hata do"*. `MissingPunch.jsx` narrows its own copy of

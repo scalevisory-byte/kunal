@@ -20,6 +20,10 @@ export const GLYPHS = {
   building: 'M4 21V4h10v17M14 10h6v11M7 8h4M7 12h4M7 16h4M17 14h1M17 18h1',
   wrench: 'M15.5 3.5a5 5 0 0 0-6.2 6.6L3 16.4 6.6 20l6.3-6.3a5 5 0 0 0 6.6-6.2l-3 3-2.6-2.6Z',
   bars: 'M4.5 20V11M10 20V4.5M15.5 20v-6M21 20V8',
+  /* the Asset Register's toolbar and its empty state */
+  filter: 'M3 5h18l-7 8.5V19l-4 2v-7.5Z',
+  plus: 'M12 5v14M5 12h14',
+  person_check: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 11l2 2 4-4',
 
   /* one per module, in the order the sidebar lists them */
   dashboard: 'M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z',
