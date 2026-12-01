@@ -17,9 +17,9 @@
  * WHO IS NEVER MARKED, each for a reason that has cost money here before:
  *   - NOBODY A PUNCH CAN REACH. Their punches arrive and belong to nobody, so
  *     "no punch" says nothing about them. They are named instead.
- *   - ANYBODY WITH A REQUEST STILL WAITING FOR THAT DAY - leave, work from
- *     home, out of office, a missing-punch correction. They have already told
- *     the office about the day; the decision is the office's, not the clock's.
+ *   - ANYBODY WITH A MISSING-PUNCH, CORRECTION OR SHORT-LEAVE REQUEST WAITING
+ *     FOR THAT DAY - those say they were at work. A LEAVE waiting is NOT
+ *     protected (see APPROVAL_WRITES_MARK): only approved leave is leave.
  *   - A DAY THE MACHINE SENT ALMOST NOTHING. If fewer than `min_share` of the
  *     people due in have any punch or mark, the reader stopped or the feed
  *     broke - the October file read "absent" for 114 people on eight days the
@@ -68,10 +68,36 @@ const hasAnything = (entry) =>
 const wasThere = (entry) =>
   Boolean(entry && (AT_WORK.has(String(entry.code || '').toUpperCase()) || entry.in_time));
 
-/** Does an open request cover this day? `requests` are open ones only. */
+/*
+ * Dinesh, once it was built: "jisne apply kiya he approved uska leave /
+ * jisne apply nahi kiya, approve nahi he, fir bhi absent he uska double".
+ * So AN APPLICATION IS NOT LEAVE UNTIL IT IS APPROVED. A leave, a day at home
+ * or a day out of office still waiting is marked absent like anybody else -
+ * and approving it later writes its own mark over the A (or the AD the
+ * double rule made of it), so nobody is left docked for leave that was
+ * granted. Refused, it simply stays absent.
+ *
+ * What still keeps somebody off: a request that says they WERE at work and
+ * whose approval writes clock times rather than a mark - a missing punch, a
+ * correction, a few hours off. Marking those absent would put an AD under the
+ * very day the approval is meant to put right.
+ */
+export const APPROVAL_WRITES_MARK = new Set(['leave', 'remote', 'official_duty']);
+
+const covers = (r, employeeId, day) =>
+  Number(r.employee_id) === Number(employeeId) &&
+  Number(day) >= Number(r.day) &&
+  Number(day) <= Number(r.to_day || r.day);
+
+/** An open leave / WH / OD application covering the day - not protected, but named. */
+export const applied = (requests = [], employeeId, day) =>
+  requests.some((r) => APPROVAL_WRITES_MARK.has(String(r.kind || '')) && covers(r, employeeId, day));
+
+/** Does an open request that says they were at work cover this day? */
 export function waitingOn(requests = [], employeeId, day) {
   return requests.some(
     (r) =>
+      !APPROVAL_WRITES_MARK.has(String(r.kind || '')) &&
       Number(r.employee_id) === Number(employeeId) &&
       Number(day) >= Number(r.day) &&
       Number(day) <= Number(r.to_day || r.day)
@@ -97,6 +123,8 @@ export function autoAbsentPlan({ rows = [], attendance, period = {}, day, reques
     marks: [],
     unreachable: [],
     waiting: [],
+    // Marked all the same, but they did apply: approving it turns the day into leave.
+    applied: [],
     held: false,
     why: '',
   };
@@ -114,14 +142,17 @@ export function autoAbsentPlan({ rows = [], attendance, period = {}, day, reques
     out.due += 1;
     if (wasThere(entry)) out.present += 1;
     if (hasAnything(entry)) continue;
+    if (applied(requests, row.employee_id, day)) out.applied.push({ employee_id: row.employee_id, name });
     if (waitingOn(requests, row.employee_id, day)) {
       out.waiting.push({ employee_id: row.employee_id, name });
       continue;
     }
     out.marks.push({ employee_id: row.employee_id, name });
   }
+  out.applied = out.applied.filter((a) => out.marks.some((m) => m.employee_id === a.employee_id));
   if (out.due && out.present / out.due < min_share) {
     out.held = true;
+    out.applied = [];
     out.why =
       `only ${out.present} of ${out.due} people due in have a punch or a mark - ` +
       'the reader or the feed probably stopped, so nobody was marked absent';

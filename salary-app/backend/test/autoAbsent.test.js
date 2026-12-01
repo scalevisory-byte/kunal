@@ -23,6 +23,7 @@ delete process.env.DEVICE_PULL_MINUTES;
 const { autoAbsentPlan, autoAbsentEntries, normaliseAutoAbsent, AUTO_ABSENT_REASON } = await import(
   '../../shared/autoAbsent.js'
 );
+await import('../src/server.js'); // every table, logins included
 const db = await import('../src/db.js');
 const { daysDue, markDay } = await import('../src/autoAbsent.js');
 const { applyPunches } = await import('../src/punchApply.js');
@@ -65,18 +66,20 @@ test('NOBODY A PUNCH CANNOT REACH IS MARKED - they are named instead', () => {
   assert.deepEqual(numeric.marks.map((m) => m.employee_id), [9]);
 });
 
-test('LEAVE ALREADY ASKED FOR: a request still waiting on that day keeps them off', () => {
-  const rows = [person(1), person(2), person(3), person(4), person(5)];
+test('ONLY APPROVED LEAVE IS LEAVE: an application still waiting is marked absent, and named', () => {
+  const rows = [person(1), person(2), person(3), person(4), person(5), person(6)];
   const attendance = { 1: { 3: at('P') }, 2: { 3: at('P') }, 3: { 3: at('P') } };
   const requests = [
     { employee_id: 4, day: 2, to_day: 5, kind: 'leave', status: 'pending' }, // spans the 3rd
     { employee_id: 5, day: 3, kind: 'remote', status: 'recommended' },
+    { employee_id: 6, day: 3, kind: 'missing_punch', status: 'pending' }, // says they were IN
   ];
   const plan = autoAbsentPlan({ rows, attendance, period: NOV, day: 3, requests });
-  assert.equal(plan.marks.length, 0);
-  assert.deepEqual(plan.waiting.map((p) => p.employee_id), [4, 5]);
+  assert.deepEqual(plan.marks.map((m) => m.employee_id), [4, 5]);
+  assert.deepEqual(plan.applied.map((p) => p.employee_id), [4, 5]);
+  assert.deepEqual(plan.waiting.map((p) => p.employee_id), [6], 'a missing-punch request still protects the day');
   // Approved leave is already on the grid as CL, which is "something on the day".
-  const approved = autoAbsentPlan({ rows, attendance: { ...attendance, 4: { 3: at('CL') }, 5: { 3: at('WH') } }, period: NOV, day: 3 });
+  const approved = autoAbsentPlan({ rows, attendance: { ...attendance, 4: { 3: at('CL') }, 5: { 3: at('WH') }, 6: { 3: at('P') } }, period: NOV, day: 3 });
   assert.equal(approved.marks.length, 0);
 });
 
@@ -179,4 +182,22 @@ test('a fresh database starts with it off; nothing is marked until somebody swit
   assert.match(on.from, /^\d{4}-\d{2}-\d{2}$/, 'switching it on starts from today, never reaching back');
   assert.equal(on.at, '23:00');
   assert.equal(db.setAutoAbsentRule({ at: '25:99' }, 'test').at, '23:00', 'a nonsense time falls back');
+});
+
+test('applied, absent and doubled - then approving the leave turns the day into leave', async () => {
+  const { createRequest, decideRequest } = await import('../src/attendanceSelf.js');
+  const period = db.findPeriod(2026, 11);
+  const staff = db.listEmployees().filter((e) => e.name.startsWith('Staff '));
+  // Four in on the 5th (a Thursday); Staff 5 applied for leave and is not approved yet.
+  db.setAttendance(period.id, staff.slice(0, 4).map((e) => ({ employee_id: e.id, day: 5, code: 'P', in_time: '09:30', out_time: '18:30' })));
+  const asked = createRequest({ employee_id: staff[4].id, period_id: period.id, kind: 'leave', day: 5, code: 'CL', reason: 'fever' });
+  const rule = normaliseAutoAbsent({ on: true, at: '23:00', from: '2026-11-01' });
+  const r = markDay('2026-11-05', rule);
+  assert.deepEqual(r.marked, ['Staff 5']);
+  assert.deepEqual(r.applied, ['Staff 5']);
+  assert.equal(db.attendanceByEmployee(period.id).get(staff[4].id)[5].code, 'AD', 'not approved: absent, and double');
+  decideRequest(asked.id ?? asked.request?.id, { approve: true, by: 'HR' });
+  const after = db.attendanceByEmployee(period.id).get(staff[4].id)[5];
+  assert.equal(after.code, 'CL', 'approved: it is leave');
+  assert.equal(after.doubled_from, undefined);
 });

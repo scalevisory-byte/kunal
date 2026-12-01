@@ -2274,6 +2274,12 @@ Attendance tab. **A blank day is paid until marked**, which is why it exists.
   automatic reason. A hand-typed AD stays protected (tested).
 - `ensureAutoAbsentRule`: a database with months -> ON from the update day (he asked for it on a
   running payroll); empty -> off, so fixtures are unmoved. `listPayrollRows` gained `e.device_code`.
+- **v2.57.45, Dinesh: *"jisne apply kiya he approved uska leave / jisne apply nahi kiya, approve
+  nahi he, fir bhi absent he uska double"*.** ONLY APPROVED LEAVE IS LEAVE. `APPROVAL_WRITES_MARK`
+  (leave, remote, official_duty): a waiting application of those kinds no longer protects the day -
+  it is marked A (named in `applied`), doubled like any undecided A, and approving it later writes
+  CL/WH/OD over the AD (doubled_from cleared). Missing-punch/correction/short-leave requests still
+  protect, since their approval writes times, not a mark. Tested end to end with `decideRequest`.
 
 ### Open the calendar month from the picker (v2.57.43)
 

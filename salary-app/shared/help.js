@@ -661,12 +661,13 @@ export const HELP = [
     title: 'Absent marked automatically when there is no punch',
     tab: 'attendance',
     keywords: [
-      'absent kab lagega', 'automatic absent', 'auto absent', 'punch nahi', 'jiska punch nahi',
+      'absent kab lagega', 'automatic absent', 'leave apply', 'approve nahi', 'leave pending', 'auto absent', 'punch nahi', 'jiska punch nahi',
       'not marked', 'blank day', 'absent automatic', 'apne aap absent', '23:00', 'raat ko',
     ],
     lines: [
       'A blank day is paid as a normal day until somebody marks it. So, every day at the time on the strip at the top of the **Attendance** tab (23:00 unless changed), anybody still with **no punch and no mark** is marked **A**.',
-      'Never marked: people with **no Punch ID** (a punch cannot reach them, so "no punch" says nothing), anybody whose **leave or other request is still waiting for approval** that day, their **weekly off**, a day before they joined or after they left, and a day the machine sent **almost nothing**.',
+      '**Only approved leave is leave.** Applied and not approved yet is marked absent like anybody else \u2014 approving it later turns the day into the leave; refused, it stays absent (and double).',
+      'Never marked: people with **no Punch ID** (a punch cannot reach them, so "no punch" says nothing), anybody with a **missing-punch or correction request** waiting (that says they were in), their **weekly off**, a day before they joined or after they left, and a day the machine sent **almost nothing**.',
       'Before it runs it reads the punches in once more, and **if a punch arrives later it turns the A back to P by itself**.',
       'The strip says who it would mark today before it does. *Switch off* stops it; it never reaches back before the day it was switched on.',
     ],

@@ -90,7 +90,8 @@ export default function AutoAbsent({ onChanged }) {
                   { on: true },
                   'Switch the automatic absent on?\n\nEvery day at 23:00, anybody still with no punch and no mark is marked A. ' +
                     'With the double deduction on, an absence nobody approved costs two days.\n\n' +
-                    'Never marked: people with no Punch ID, anybody whose leave is waiting for approval, ' +
+                    'Leave counts only once it is approved: applied and not approved is marked absent too. ' +
+                    'Never marked: people with no Punch ID, a missing-punch request waiting, ' +
                     'their weekly off, and a day the machine sent almost nothing.'
                 )
               }
@@ -107,7 +108,11 @@ export default function AutoAbsent({ onChanged }) {
             <b>Would be marked absent ({preview.marked?.length || 0}):</b> {names(preview.marked)}
           </p>
           <p>
-            <b>Not marked - leave or a request waiting for approval ({preview.waiting?.length || 0}):</b>{' '}
+            <b>Applied for leave, not approved yet - marked absent all the same ({preview.applied?.length || 0}):</b>{' '}
+            {names(preview.applied)}. Approving the leave turns the day into leave; refused, it stays absent.
+          </p>
+          <p>
+            <b>Not marked - a missing-punch or correction request waiting ({preview.waiting?.length || 0}):</b>{' '}
             {names(preview.waiting)}
           </p>
           <p>

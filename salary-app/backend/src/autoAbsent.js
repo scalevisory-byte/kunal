@@ -78,6 +78,7 @@ export function markDay(iso, rule = autoAbsentRule(), { dryRun = false } = {}) {
     period: period.label,
     marked: plan.marks.map((p) => p.name),
     waiting: plan.waiting.map((p) => p.name),
+    applied: plan.applied.map((p) => p.name),
     unreachable: plan.unreachable.map((p) => p.name),
     due: plan.due,
     present: plan.present,

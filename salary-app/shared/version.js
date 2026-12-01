@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.44';
+export const VERSION = '2.57.45';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.45',
+    date: '1 Dec 2026',
+    title: 'Only approved leave is leave',
+    items: [
+      'Applied and approved: the day is the leave. Applied and not approved yet, or not applied at all: the automatic absent marks it A, and the double deduction makes it AD like any absence nobody approved.',
+      'Approving the leave later turns the day into the leave and takes the double off. Refused, it stays absent.',
+      'A missing-punch or correction request still waiting keeps the day unmarked, because it says the person was in.',
+      'The strip on the Attendance tab lists who applied and is being marked absent anyway.',
+    ],
+  },
   {
     version: '2.57.44',
     date: '1 Dec 2026',
