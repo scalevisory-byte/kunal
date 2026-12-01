@@ -21,8 +21,15 @@
 
 /** What a column can be called. The first one found wins. */
 export const ASSET_COLUMNS = [
-  ['label', ['asset', 'asset name', 'name', 'item', 'item name', 'description', 'particulars', 'label']],
-  ['kind', ['kind', 'type', 'category', 'asset type']],
+  /*
+   * "Which one" and "What" are the Add asset form's own boxes. Dinesh built
+   * his lights sheet off that form, so its columns read What / Which One /
+   * Serial/Number / Branch / Department - and none of the first two were
+   * recognised, so the whole sheet came back "no header row found".
+   */
+  ['label', ['asset', 'asset name', 'name', 'item', 'item name', 'description', 'particulars', 'label', 'which one']],
+  ['kind', ['kind', 'type', 'category', 'asset type', 'what']],
+  ['department', ['department', 'dept', 'department name']],
   /*
    * "Modal" is not a typo to correct, it is what the column is called in
    * every asset sheet this office has ever written. Recognising only "model"
@@ -41,6 +48,14 @@ export const ASSET_COLUMNS = [
   ['identifier', ['serial', 'serial no', 'serial number', 'imei', 'identifier', 'sim', 'sim no']],
   ['code', ['code', 'asset code', 'tag', 'asset id', 'asset no']],
   ['company', ['company', 'firm', 'entity', 'branch']],
+  /*
+   * A BRANCH IS ITS OWN COLUMN when the sheet also names the company. Before,
+   * "branch" was only ever another word for the company, so a sheet with both
+   * read the company and threw HEADOFFICE away. A sheet with ONLY a Branch
+   * column still means the company by it - detectLayout drops the branch
+   * field when both land on the same column.
+   */
+  ['branch', ['branch', 'branch office', 'branch name']],
   ['purchase_cost', ['cost', 'value', 'amount', 'purchase cost', 'price', 'rate']],
   ['purchase_date', ['purchase date', 'purchased date', 'bought', 'date of purchase', 'bill date', 'date']],
   ['vendor', ['vendor', 'supplier', 'seller', 'party', 'shop']],
@@ -128,6 +143,7 @@ export function detectLayout(rows = []) {
         }
       }
     }
+    if (found.branch !== undefined && found.branch === found.company) delete found.branch;
     // A label column is the one thing an asset cannot do without.
     if (found.label !== undefined) return { headerRow: r, columns: found };
   }
@@ -329,7 +345,7 @@ export function stateOf(status) {
  * person. Matching is on the CODE first and the serial second - two laptops
  * can share a model name, they cannot share a serial.
  */
-export function planAssetImport({ rows = [], existing = [], employees = [], companies = [] } = {}) {
+export function planAssetImport({ rows = [], existing = [], employees = [], companies = [], branches = [] } = {}) {
   const { headerRow, columns } = detectLayout(rows);
   if (headerRow < 0) {
     return {
@@ -420,6 +436,13 @@ export function planAssetImport({ rows = [], existing = [], employees = [], comp
       ? companies.find((c) => sameName(c.name, companyName)) || null
       : null;
 
+    // A branch is looked for inside the row's own company first, so two
+    // companies that both call their office HEADOFFICE cannot be crossed.
+    const branchName = clean(at('branch'));
+    const branch = branchName
+      ? branches.find((b) => sameName(b.name, branchName) && (!company || Number(b.company_id) === Number(company.id))) || null
+      : null;
+
     const asset = {
       row: r + 1,
       label,
@@ -433,6 +456,7 @@ export function planAssetImport({ rows = [], existing = [], employees = [], comp
       warranty_until: dateOf(at('warranty_until')),
       model: clean(at('model')),
       location: clean(at('location')),
+      department: clean(at('department')),
       floor_room: clean(at('floor_room')),
       condition: clean(at('condition')),
       /* Only the states that cannot be derived; see stateOf. */
@@ -449,6 +473,11 @@ export function planAssetImport({ rows = [], existing = [], employees = [], comp
       // silently dropped - somebody is holding that laptop.
       holder_unknown: Boolean(holderName && !holder),
       company_unknown: Boolean(companyName && !company),
+      branch_id: branch?.id ?? null,
+      branch_name: branch?.name || branchName,
+      // Named, never invented: a branch that does not exist yet is added on
+      // the Branches screen, not quietly by an import.
+      branch_unknown: Boolean(branchName && !branch),
     };
 
     /*
@@ -475,6 +504,8 @@ export function planAssetImport({ rows = [], existing = [], employees = [], comp
     skipped,
     problem: '',
     holders_unknown: [...create, ...update].filter((a) => a.holder_unknown),
+    branches_unknown: [...create, ...update].filter((a) => a.branch_unknown),
+    companies_unknown: [...create, ...update].filter((a) => a.company_unknown),
     // No code and no serial: nothing to recognise it by on a second import.
     unmatchable: create.filter((a) => a.unmatchable),
     companies_unknown: [...create, ...update].filter((a) => a.company_unknown),

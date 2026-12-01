@@ -130,6 +130,22 @@ export default function AssetImport({ companies = [], onDone, onError }) {
               by hand afterwards.
             </p>
           )}
+          {plan.companies_unknown?.length > 0 && (
+            <p className="small warn">
+              <strong>{plan.companies_unknown.length}</strong> name a company that is not set up
+              here — {[...new Set(plan.companies_unknown.map((a) => a.company_name))].slice(0, 4).join(', ')}.
+              Those come in with no company (or the one picked above). Check the spelling against
+              Employees → Companies.
+            </p>
+          )}
+          {plan.branches_unknown?.length > 0 && (
+            <p className="small warn">
+              <strong>{plan.branches_unknown.length}</strong> name a branch that is not set up for
+              their company — {[...new Set(plan.branches_unknown.map((a) => a.branch_name))].slice(0, 4).join(', ')}.
+              Those come in with no branch; nothing is invented. Add the branch first and look
+              again if it should be filled in.
+            </p>
+          )}
           {plan.failed?.length > 0 && (
             <p className="small warn">
               {/*
@@ -179,6 +195,8 @@ export default function AssetImport({ companies = [], onDone, onError }) {
                     <th>Asset</th>
                     <th>Kind</th>
                     <th>Serial</th>
+                    <th>Company / branch</th>
+                    <th>Department</th>
                     <th className="num">Cost</th>
                     <th>Bought</th>
                     <th>Holder</th>
@@ -191,6 +209,11 @@ export default function AssetImport({ companies = [], onDone, onError }) {
                       <td>{a.label}</td>
                       <td>{a.kind}</td>
                       <td>{a.identifier || <span className="muted">—</span>}</td>
+                      <td className={a.company_unknown || a.branch_unknown ? 'warn' : undefined}>
+                        {a.company_name || <span className="muted">—</span>}
+                        {a.branch_name ? <span className="muted"> · {a.branch_name}</span> : null}
+                      </td>
+                      <td>{a.department || <span className="muted">—</span>}</td>
                       <td className="num">
                         {a.purchase_cost ? rupees(a.purchase_cost) : <span className="muted">—</span>}
                       </td>

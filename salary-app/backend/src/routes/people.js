@@ -43,7 +43,7 @@ import { config } from '../config.js';
 import ExcelJS from 'exceljs';
 import multer from 'multer';
 import { planAssetImport } from '../../../shared/assetImport.js';
-import { db, listCompanies, listEmployees } from '../db.js';
+import { db, listBranches, listCompanies, listEmployees } from '../db.js';
 import { licensesCsv, seatsCsv, suggestRenewal } from '../../../shared/licenses.js';
 import { assetAlerts } from '../../../shared/assetAlerts.js';
 import { assetLedger, ledgerCsv, ledgerTransactions, transactionsCsv } from '../../../shared/assetLedger.js';
@@ -2218,6 +2218,7 @@ peopleRouter.post('/assets/import', assetSheet.single('file'), async (req, res, 
        */
       employees: listEmployees({}),
       companies: listCompanies(),
+      branches: listBranches({}),
     });
     if (plan.problem) return res.status(400).json(plan);
 
@@ -2279,6 +2280,8 @@ peopleRouter.post('/assets/import', assetSheet.single('file'), async (req, res, 
         warranty_until: asset.warranty_until || null,
         model: asset.model || null,
         location: asset.location || null,
+        department: asset.department || null,
+        branch_id: asset.branch_id || null,
         floor_room: asset.floor_room || null,
         condition: asset.condition || null,
         note: asset.note,
@@ -2315,12 +2318,13 @@ peopleRouter.post('/assets/import', assetSheet.single('file'), async (req, res, 
       const patch = {};
       for (const field of [
         'identifier', 'vendor', 'invoice_no', 'note',
-        'model', 'location', 'floor_room', 'condition',
+        'model', 'location', 'floor_room', 'condition', 'department',
       ]) {
         if (asset[field]) patch[field] = asset[field];
       }
       // Fill a company in where the asset has none; never move one that has.
       if (asset.company_id && !asset.was?.company_id) patch.company_id = asset.company_id;
+      if (asset.branch_id && !asset.was?.branch_id) patch.branch_id = asset.branch_id;
       for (const field of ['purchase_date', 'warranty_until']) {
         if (asset[field]) patch[field] = asset[field];
       }

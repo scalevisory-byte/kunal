@@ -2251,6 +2251,21 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Importing a sheet laid out like the Add asset form (v2.57.46)
+
+Dinesh sent `light_assets.xlsx` (102 lights, serials 21-122, BOOKNFLY PRIVATE LIMITED / HEADOFFICE,
+eleven departments): *"need to add this in bulk"*. Its headers were the Add form's own boxes -
+Company / Branch / What / Which One / Serial/Number / Department - and `detectLayout` found no label
+column, so the import refused the whole sheet. `ASSET_COLUMNS` gained `which one` (label), `what`
+(kind), a `department` field, and a **`branch` field of its own** (still also a company alias; when
+both land on one column the branch is dropped, so a sheet with only "Branch" keeps meaning the
+company). `planAssetImport` takes `branches` and resolves the branch **inside the row's company**
+(two companies can both have HEADOFFICE); unknown branches/companies are named
+(`branches_unknown`, `companies_unknown`), never created. Create writes `department` + `branch_id`;
+update fills department and a missing branch. Verified on his real file through the real route:
+102 created, codes BPL-ASSETS-000001..102, departments intact, a second look matches all 102 as
+updates (no duplicates). **The branch must exist first** (HEADOFFICE under the company).
+
 ### No punch by the end of the day - absent, automatically (v2.57.44)
 
 Dinesh: *"not marked matlab absent hi hua na"*, *"to absent kab lagega"*, *"automatic"*, and

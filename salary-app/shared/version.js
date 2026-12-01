@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.45';
+export const VERSION = '2.57.46';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.46',
+    date: '1 Dec 2026',
+    title: 'Import a sheet laid out like the Add asset form',
+    items: [
+      'Assets: Import from Excel now reads the Add asset form\'s own column names: What, Which one, Serial/Number, Branch and Department. A sheet made that way used to come back "no header row found".',
+      'Branch is its own column now, matched inside the row\'s company, and Department goes onto the asset. A branch or company that is not set up yet is named in the preview, never made up.',
+      'The preview shows each row\'s company, branch and department before anything is written.',
+    ],
+  },
   {
     version: '2.57.45',
     date: '1 Dec 2026',
