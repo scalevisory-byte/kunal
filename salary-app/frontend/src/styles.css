@@ -7578,3 +7578,11 @@ table.sheet.asset-sheet td.ar-acts > div { white-space: normal; }
 /* Brand and model are two boxes in one cell: stacked, so the second cannot
    run on into the Serial no. column beside it (it did - "moseial"). */
 table.sheet.asset-sheet td.brand-cell .cell-input { display: block; width: 100%; min-width: 7rem; }
+
+/* Automatic absent strip on the Attendance tab (v2.57.44). */
+.banner.auto-absent { margin-bottom: 0; }
+.auto-absent .aa-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.auto-absent .aa-actions { display: flex; gap: 0.6rem; align-items: center; }
+.auto-absent .aa-time { width: auto; padding: 0.05rem 0.3rem; font-size: 0.8rem; }
+.auto-absent .aa-detail { margin-top: 0.4rem; }
+.auto-absent .aa-detail p { margin: 0.25rem 0; }

@@ -12,6 +12,7 @@ import { config } from './config.js';
 import { log } from './logger.js';
 import { todayIso } from '../../shared/today.js';
 import { MISSING_OUT_CODE, MISSING_OUT_KEY, missingOutRule } from '../../shared/missingOut.js';
+import { DEFAULT_AUTO_ABSENT, normaliseAutoAbsent } from '../../shared/autoAbsent.js';
 
 /**
  * Today, by the clock on this machine rather than in UTC.
@@ -1859,6 +1860,9 @@ export function listPayrollRows(periodId, { company_id } = {}) {
               -- When they arrived and when they went, so the attendance check
               -- never asks somebody to explain a day before they joined.
               e.joined_on, e.left_on,
+              -- what a reader calls them, so the automatic absent knows who a
+              -- punch can reach at all
+              e.device_code,
               -- Still on this month because they are OWED something, while no
               -- longer on the staff list. Without this the grid shows a name
               -- that the Employees tab and the Excel both say is gone, and it
@@ -2543,6 +2547,45 @@ export function ensureAutoDoubleRule({ today = todayIso() } = {}) {
   );
   if (running) log.info(`Leave without approval now costs double automatically, from ${today}.`);
   return autoDoubleRule();
+}
+
+/* ================================================================= *
+ * No punch by the end of the day - absent, automatically (v2.57.44)
+ * ================================================================= */
+
+/**
+ * The rule itself is shared/autoAbsent.js; this is only where it is kept.
+ * `from` is the first day it may mark: a rule switched on today must not
+ * reach back over a month already looked at. On an install being UPDATED it
+ * starts on from that day, because it was asked for on a running payroll; an
+ * empty database starts off, which is what keeps every test fixture as it was.
+ */
+export const AUTO_ABSENT_KEY = 'auto_absent';
+
+export function autoAbsentRule() {
+  return normaliseAutoAbsent(getSetting(AUTO_ABSENT_KEY, null) || {});
+}
+
+export function setAutoAbsentRule(input = {}, by) {
+  const was = autoAbsentRule();
+  const next = normaliseAutoAbsent({ ...was, ...input });
+  // Switching it on starts from today unless a date was given.
+  if (next.on && (!was.on || !next.from)) next.from = /^\d{4}-\d{2}-\d{2}$/.test(String(input.from || '')) ? input.from : todayIso();
+  setSetting(AUTO_ABSENT_KEY, next, by);
+  return autoAbsentRule();
+}
+
+export function ensureAutoAbsentRule({ today = todayIso() } = {}) {
+  if (getSetting(AUTO_ABSENT_KEY, null)) return autoAbsentRule();
+  const running = db.prepare(`SELECT 1 FROM periods LIMIT 1`).get();
+  const rule = { ...DEFAULT_AUTO_ABSENT, on: Boolean(running), from: running ? today : '' };
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+    AUTO_ABSENT_KEY,
+    JSON.stringify(rule),
+    running ? 'the v2.57.44 update' : null
+  );
+  if (running) log.info(`Anybody with no punch by ${rule.at} is now marked absent automatically, from ${today}.`);
+  return autoAbsentRule();
 }
 
 /*
@@ -3733,3 +3776,4 @@ export function clearAttendance(periodId, employeeId) {
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensureLeavePolicy();
+ensureAutoAbsentRule();

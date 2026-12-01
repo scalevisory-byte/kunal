@@ -1,3 +1,4 @@
+import AutoAbsent from './components/AutoAbsent.jsx';
 import { codesFor } from '../../shared/calc.js';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthError, STANDALONE, api, clearToken } from './api.js';
@@ -1221,6 +1222,7 @@ function Shell() {
 
         {tab === 'attendance' && period && payroll && (
           <div className="stack">
+            <AutoAbsent onChanged={() => loadPayroll(periodId)} />
             {/*
               * Folded away by default. It is half a screen of explanation and
               * it is needed a few times a year, while the grid under it is

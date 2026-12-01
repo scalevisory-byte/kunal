@@ -2251,6 +2251,30 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### No punch by the end of the day - absent, automatically (v2.57.44)
+
+Dinesh: *"not marked matlab absent hi hua na"*, *"to absent kab lagega"*, *"automatic"*, and
+mid-build *"jisne already leave apply kiya hua he uska"*. `shared/autoAbsent.js` (the rule),
+`backend/src/autoAbsent.js` (timer every 10 min, `daysDue` / `markDay`), `settings.auto_absent`
+`{on, at: '23:00', min_share: 0.3, from}`, `GET/PUT /api/leave/auto-absent` (PUT needs
+`approve`; GET returns a dry-run `preview` of today), `AutoAbsent.jsx` strip at the top of the
+Attendance tab. **A blank day is paid until marked**, which is why it exists.
+
+- Marks plain **A** (reason `AUTO_ABSENT_REASON`) only for somebody on staff that day, not on
+  their weekly off, **reachable by a punch** (`reachOf` != none), whose day has NOTHING (no mark,
+  time, reason or decision) and **no open request covering the day** (`waitingOn`, any kind - a
+  pending leave, WH, OD or missing-punch correction). Unreachable and waiting people are named.
+- **A day where fewer than `min_share` of the people due in have a punch or a mark is held
+  whole** - the October 912-absences lesson. Zero due is also nothing marked.
+- Runs only after `at`, from `from`, at most 7 days back, each day once (`auto_absent_done`);
+  a month not open yet is retried, a locked one is skipped. It runs the switched-on feeds once
+  first so a 22:55 punch counts.
+- The double-deduction rule then makes it AD like any undecided A. **`punchApply` treats a
+  rule-made AD (`doubled_from`) as the A it was**, so a late punch turns it to P, and clears the
+  automatic reason. A hand-typed AD stays protected (tested).
+- `ensureAutoAbsentRule`: a database with months -> ON from the update day (he asked for it on a
+  running payroll); empty -> off, so fixtures are unmoved. `listPayrollRows` gained `e.device_code`.
+
 ### Open the calendar month from the picker (v2.57.43)
 
 Dinesh on 1 December: *"december start ho gaya, new month show nahi kar raha"*. Nothing opens a

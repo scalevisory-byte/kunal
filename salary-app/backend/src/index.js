@@ -5,6 +5,7 @@ import { countUsers } from './users.js';
 import { startBackups } from './backup.js';
 import { startAutoSync } from './bizcompass.js';
 import { startDevicePulls } from './devices.js';
+import { startAutoAbsent } from './autoAbsent.js';
 
 /*
  * Refuse to run wide open unless somebody asked for it.
@@ -41,6 +42,8 @@ app.listen(config.port, () => {
      and never writes into a locked one. */
   startAutoSync();
   startDevicePulls();
+  // Anybody with no punch by the rule's time is marked absent; off unless on.
+  startAutoAbsent();
   if (!guarded) {
     log.warn('Running OPEN - no logins and no API key (ALLOW_OPEN=true).');
     log.warn('Create the first admin on the sign-in screen to close it.');

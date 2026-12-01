@@ -12,6 +12,7 @@ import { punchesToMarks } from '../../shared/punches.js';
 import { settleOffDays, sundayHoursFor } from '../../shared/sundayDuty.js';
 import { listAttendance, listEmployees, missingOutSetting, setAttendance } from './db.js';
 import { MISSING_OUT_CODE, wroteByRule } from '../../shared/missingOut.js';
+import { AUTO_ABSENT_REASON } from '../../shared/autoAbsent.js';
 import { buildPayroll } from './payroll.js';
 
 /**
@@ -53,8 +54,19 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
   // Days whose mark the missing-out rule wrote, and nobody has changed since.
   const byRule = new Set();
   const hadMinutes = new Map();
+  // Absences the automatic rule wrote: a punch arriving later is the better
+  // evidence, so the day is judged as the plain A it was and the rule's note
+  // goes with it.
+  const autoAbsent = new Set();
   for (const row of listAttendance(period.id)) {
-    if (row.code) had.set(`${row.employee_id}:${row.day}`, row.code);
+    /*
+     * An AD the double-deduction rule made out of an A is, to a punch, still
+     * that A. Otherwise a punch that arrived late - a reader whose key was set
+     * the next morning - could never undo an absence it disproves.
+     */
+    const code = row.code === 'AD' && row.doubled_from ? row.doubled_from : row.code;
+    if (code) had.set(`${row.employee_id}:${row.day}`, code);
+    if (row.reason === AUTO_ABSENT_REASON) autoAbsent.add(`${row.employee_id}:${row.day}`);
     hadMinutes.set(`${row.employee_id}:${row.day}`, Number(row.minutes) || 0);
     if (row.lunch_out || row.lunch_in) hadLunch.add(`${row.employee_id}:${row.day}`);
     if (wroteByRule(row)) byRule.add(`${row.employee_id}:${row.day}`);
@@ -133,6 +145,9 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
    * `lunch_found` never reaches the database: it is this module's flag.
    */
   let lunchKept = 0;
+  guarded.entries = guarded.entries.map((entry) =>
+    entry.code && autoAbsent.has(`${entry.employee_id}:${entry.day}`) ? { ...entry, reason: '' } : entry
+  );
   for (const entry of guarded.entries) {
     if (!entry.lunch_found) continue;
     delete entry.lunch_found;

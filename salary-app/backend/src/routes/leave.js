@@ -5,6 +5,8 @@ import { daysAwayInYear, leaveByMonthInYear, leavePolicy, setLeavePolicy, unpaid
 import { usedOf, yearlyLeave } from '../../../shared/leavePolicy.js';
 import { applyAutoDouble, autoDoubleRule, autoDoubledIn, missingOutSetting, setAutoDoubleRule, setMissingOutSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
+import { autoAbsentRule, setAutoAbsentRule } from '../db.js';
+import { lastAutoAbsentRun, markDay } from '../autoAbsent.js';
 import {
   addLeaveCredit,
   getSetting,
@@ -489,6 +491,23 @@ leaveRouter.put('/auto-double', requireAbility('approve'), (req, res) => {
   const periodId = Number(req.body?.period_id) || null;
   const did = periodId ? applyAutoDouble(periodId) : { doubled: 0, restored: 0, held: [] };
   res.json({ rule, did, doubled: periodId ? autoDoubledIn(periodId) : [] });
+});
+
+/*
+ * No punch by the end of the day - absent, automatically (shared/autoAbsent.js).
+ * Reading it, and seeing who TODAY would mark, is for anybody with Leave;
+ * switching it or moving the time decides pay, so it needs approve.
+ */
+leaveRouter.get('/auto-absent', (req, res) => {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? req.query.day : todayIso();
+  res.json({ rule: autoAbsentRule(), last: lastAutoAbsentRun(), preview: markDay(day, autoAbsentRule(), { dryRun: true }) });
+});
+
+leaveRouter.put('/auto-absent', requireAbility('approve'), (req, res) => {
+  const body = req.body || {};
+  const input = {};
+  for (const k of ['on', 'at', 'min_share', 'from']) if (k in body) input[k] = body[k];
+  res.json({ rule: setAutoAbsentRule(input, req.actor?.name || 'office') });
 });
 
 /*

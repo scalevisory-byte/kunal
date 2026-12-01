@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.43';
+export const VERSION = '2.57.44';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.44',
+    date: '1 Dec 2026',
+    title: 'No punch by the end of the day - absent, automatically',
+    items: [
+      'Every day at 23:00, anybody still with no punch and no mark is marked A. The time can be changed, and it can be switched off, from the strip at the top of the Attendance tab. That strip also says who it would mark today, before it does.',
+      'Never marked: people with no Punch ID, anybody whose leave or other request is waiting for approval that day, the weekly off, a day before joining or after leaving, and a day the machine sent almost nothing (fewer than 3 in 10 people due in had a punch).',
+      'Before marking, it reads the punches in once more. A punch that arrives later, for example from a reader connected the next day, turns the absence back to P by itself, even after the double deduction has made it AD.',
+      'With the double deduction on, an automatic absence costs two days like any absence nobody approved. Tick Allowed on the day to make it one.',
+      'Switched on from today on this server. It never goes back over earlier days.',
+    ],
+  },
   {
     version: '2.57.43',
     date: '1 Dec 2026',

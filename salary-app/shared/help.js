@@ -657,6 +657,22 @@ export const HELP = [
     note: 'IT IS NOT ATTENDANCE. This counts the raw events the machine recorded; what a punch BECOMES — present, half day, the hours — is worked out separately and lives on the attendance grid, which is what the salary is paid from. And "—" is not "0": a dash means the person has no number the readers can match, so nobody ever looked for them; 0 means they were looked for and not seen.',
   },
   {
+    id: 'auto-absent',
+    title: 'Absent marked automatically when there is no punch',
+    tab: 'attendance',
+    keywords: [
+      'absent kab lagega', 'automatic absent', 'auto absent', 'punch nahi', 'jiska punch nahi',
+      'not marked', 'blank day', 'absent automatic', 'apne aap absent', '23:00', 'raat ko',
+    ],
+    lines: [
+      'A blank day is paid as a normal day until somebody marks it. So, every day at the time on the strip at the top of the **Attendance** tab (23:00 unless changed), anybody still with **no punch and no mark** is marked **A**.',
+      'Never marked: people with **no Punch ID** (a punch cannot reach them, so "no punch" says nothing), anybody whose **leave or other request is still waiting for approval** that day, their **weekly off**, a day before they joined or after they left, and a day the machine sent **almost nothing**.',
+      'Before it runs it reads the punches in once more, and **if a punch arrives later it turns the A back to P by itself**.',
+      'The strip says who it would mark today before it does. *Switch off* stops it; it never reaches back before the day it was switched on.',
+    ],
+    note: 'WITH THE DOUBLE DEDUCTION ON, AN AUTOMATIC ABSENCE COSTS TWO DAYS like any absence nobody approved. Tick Allowed on the day to make it one. Give everybody a Punch ID and connect every reader first \u2014 the rule cannot tell somebody who was in from somebody whose punch never arrived.',
+  },
+  {
     id: 'fix-a-punch',
     title: 'Somebody forgot to punch \u2014 adding the time by hand',
     tab: 'attendance',
