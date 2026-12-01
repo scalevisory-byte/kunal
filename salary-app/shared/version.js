@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.46';
+export const VERSION = '2.57.47';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.47',
+    date: '1 Dec 2026',
+    title: 'A sample file for the asset import, inside the import box',
+    items: [
+      'Assets: Import from Excel now has a Download sample file button right in the box, not only in the More actions menu.',
+      'The sample\'s Assets sheet is ready to fill. Company, Branch, Department, Type, Condition and Status have a dropdown of your own names, so they match what the import looks for. Anything you type is still accepted.',
+      'An Example sheet shows four filled-in rows with your own company, branch and departments. It is not imported; only the Assets sheet is read.',
+      'Branch and Department are now columns in the sample, and How to fill explains each column.',
+    ],
+  },
   {
     version: '2.57.46',
     date: '1 Dec 2026',

@@ -2251,6 +2251,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A sample file inside the asset import box (v2.57.47)
+
+Dinesh: *"import karne ke liye sample file dedo jisme data dal k import kar sake / software me hi"*.
+A headings-only template existed since v2.56.0 but only behind More actions, and it had no example
+and no Branch/Department columns. `GET /people/assets/import/template.xlsx` now returns
+`asset-import-sample.xlsx`: sheet 1 **Assets** still HEADINGS ONLY (an example row there would be
+imported as a real asset; the importer reads `worksheets[0]`), with list dropdowns on Company,
+Branch, Department, Asset type, Condition, Status read from a hidden **Lists** sheet filled from
+this database (`showErrorMessage: false` - a dropdown suggests, never refuses); an **Example** sheet
+of four rows using the office's own first company, its branch and real departments (never read);
+and **How to fill**. `ASSET_TEMPLATE_HEADINGS` gained Branch and Department. `AssetImport.jsx` has a
+**Download sample file** banner at the top of the card. Tested: the Example rows copied onto Assets
+import with 0 unknown companies/branches.
+
 ### Importing a sheet laid out like the Add asset form (v2.57.46)
 
 Dinesh sent `light_assets.xlsx` (102 lights, serials 21-122, BOOKNFLY PRIVATE LIMITED / HEADOFFICE,

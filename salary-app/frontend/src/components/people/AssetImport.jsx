@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { api } from '../../api.js';
+import { STANDALONE, api, download } from '../../api.js';
 import { rupees } from '../../format.js';
 
 /**
@@ -51,6 +51,24 @@ export default function AssetImport({ companies = [], onDone, onError }) {
   return (
     <div className="card">
       <h3>Bring in an asset list from Excel</h3>
+      {/* The sample sits where the import is, not three menus away - Dinesh
+          asked for one "software me hi" with the menu item already there. */}
+      {!STANDALONE && (
+        <div className="banner sample-file">
+          <span>
+            <strong>Not sure how to lay it out?</strong> Download the sample file: the{' '}
+            <b>Assets</b> sheet is ready to fill (Company, Branch, Department and Type
+            have a dropdown of your own names), and the <b>Example</b> sheet shows filled-in
+            rows. Type your rows on Assets, save, and choose the file below.
+          </span>
+          <button
+            className="primary small"
+            onClick={() => download('/people/assets/import/template.xlsx', 'asset-import-sample.xlsx').catch(onError)}
+          >
+            Download sample file
+          </button>
+        </div>
+      )}
       <p className="muted small">
         Any .xlsx with one row per asset. The columns are read off the sheet&apos;s own
         header — <strong>Asset / Item / Item Name / Name</strong> is the only one it cannot

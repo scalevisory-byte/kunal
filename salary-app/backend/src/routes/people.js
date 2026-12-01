@@ -1058,11 +1058,40 @@ peopleRouter.post('/assets/bulk/verify', (req, res) => {
 /* Every real import, newest first: who, which file, what came in, what failed. */
 peopleRouter.get('/assets/imports', (_req, res) => res.json({ imports: listImports() }));
 
-/* A blank sheet the importer reads back as it is. */
+/*
+ * The sample file for the asset import - Dinesh: "import karne ke liye sample
+ * file dedo jisme data dal ke import kar sake, software me hi".
+ *
+ * Sheet 1 "Assets" is HEADINGS ONLY, deliberately: it is the one the importer
+ * reads, and an example row left in it would come in as a real asset. Its
+ * Company, Branch, Department, Asset type, Condition and Status cells offer a
+ * dropdown built from THIS office's own lists, so the names already match what
+ * the importer looks for. A dropdown only suggests - anything typed is kept
+ * (showErrorMessage off), because a new department is not an error.
+ * Sheet 2 "Example" is filled in with this office's own names, and is never
+ * read. "How to fill" says what each column does; "Lists" is hidden.
+ */
 peopleRouter.get('/assets/import/template.xlsx', async (_req, res, next) => {
   try {
+    const companies = listCompanies().filter((c) => c.active !== 0);
+    const branches = listBranches({}).filter((b) => b.active !== 0);
+    const staff = listEmployees({ active: true });
+    const uniq = (list) =>
+      [...new Set(list.map((v) => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const lists = {
+      Company: uniq(companies.map((c) => c.name)),
+      Branch: uniq(branches.map((b) => b.name)),
+      Department: uniq(staff.map((e) => e.department)),
+      'Asset type': uniq(listMasters('type').filter((m) => m.active !== 0).map((m) => m.name)),
+      Condition: ['New', 'Good', 'Fair', 'Poor'],
+      Status: ['Repair', 'Damaged', 'Missing'],
+    };
+    if (!lists['Asset type'].length) {
+      lists['Asset type'] = ['AC', 'Chair', 'Cupboard', 'Desktop', 'Laptop', 'Light', 'Monitor', 'Printer', 'Table'];
+    }
+
     const wb = new ExcelJS.Workbook();
-    const sheet = wb.addWorksheet('Assets');
+    const sheet = wb.addWorksheet('Assets', { views: [{ state: 'frozen', ySplit: 1 }] });
     sheet.addRow(ASSET_TEMPLATE_HEADINGS);
     sheet.getRow(1).font = { bold: true };
     sheet.columns.forEach((c) => {
@@ -1070,13 +1099,79 @@ peopleRouter.get('/assets/import/template.xlsx', async (_req, res, next) => {
     });
     // Serial numbers as text, so Excel cannot round an IMEI into 8.6E+14.
     sheet.getColumn(ASSET_TEMPLATE_HEADINGS.indexOf('Serial no') + 1).numFmt = '@';
+
+    // The lists the dropdowns read, one column each, on a hidden sheet.
+    const listSheet = wb.addWorksheet('Lists', { state: 'hidden' });
+    const letter = (n) => {
+      let out = '';
+      for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) out = String.fromCharCode(65 + ((i - 1) % 26)) + out;
+      return out;
+    };
+    Object.entries(lists).forEach(([heading, values], i) => {
+      const col = i + 1;
+      listSheet.getCell(1, col).value = heading;
+      values.forEach((v, r) => {
+        listSheet.getCell(r + 2, col).value = v;
+      });
+      const at = ASSET_TEMPLATE_HEADINGS.indexOf(heading);
+      if (at < 0 || !values.length) return;
+      const L = letter(at + 1);
+      sheet.dataValidations.add(`${L}2:${L}2000`, {
+        type: 'list',
+        allowBlank: true,
+        showErrorMessage: false,
+        formulae: [`Lists!$${letter(col)}$2:$${letter(col)}$${values.length + 1}`],
+      });
+    });
+
+    // Filled in with this office's own names, and never read by the importer.
+    const firstCompany = companies[0];
+    const ownBranch = branches.find((b) => firstCompany && Number(b.company_id) === Number(firstCompany.id));
+    const company = firstCompany?.name || 'Your company, as named in the app';
+    const branch = ownBranch?.name || '';
+    const dept = (i) => lists.Department[i] || ['Accounts', 'Sales', 'MD cabin'][i];
+    const example = wb.addWorksheet('Example');
+    example.addRow(ASSET_TEMPLATE_HEADINGS);
+    example.getRow(1).font = { bold: true };
+    const rows = [
+      {
+        'Asset name': 'Dell Latitude 5420 laptop', 'Asset type': 'Laptop', 'Serial no': '5CG1234XYZ',
+        Model: 'Latitude 5420', Company: company, Branch: branch, Department: dept(0), Location: 'First floor',
+        Room: 'Accounts', Condition: 'Good', 'Purchase cost': 54000, 'Purchase date': '15-04-2025',
+        Vendor: 'Shree Computers', 'Invoice no': 'SC/2025/118', 'Warranty until': '14-04-2028', Remarks: 'Charger with it',
+      },
+      {
+        'Asset name': 'Office chair - high back', 'Asset type': 'Chair', Company: company, Branch: branch,
+        Department: dept(1), Location: 'Ground floor', Condition: 'New', 'Purchase cost': 6500,
+        'Purchase date': '02-11-2026', Vendor: 'Furniture World',
+      },
+      {
+        'Asset name': 'LED panel light 18W', 'Asset type': 'Light', 'Serial no': '21', Company: company,
+        Branch: branch, Department: dept(2), Location: 'Ground floor', Condition: 'Good',
+      },
+      {
+        'Asset name': 'Split AC 1.5 ton', 'Asset type': 'AC', 'Serial no': 'LG-AC-77881', Model: 'LG 1.5T 5 star',
+        Company: company, Branch: branch, Department: dept(0), Status: 'Repair', 'Purchase cost': 38500,
+        'Purchase date': '10-05-2024', 'Warranty until': '09-05-2029', Remarks: 'Gas refill booked',
+      },
+    ];
+    for (const r of rows) example.addRow(ASSET_TEMPLATE_HEADINGS.map((h) => r[h] ?? ''));
+    example.columns.forEach((c) => {
+      c.width = 18;
+    });
+    example.addRow([]);
+    example.addRow(['This sheet is only an example and is NOT imported. Type your own rows on the "Assets" sheet.']).font = {
+      italic: true,
+      color: { argb: 'FF9A3412' },
+    };
+
     const how = wb.addWorksheet('How to fill');
     how.addRow(['Column', 'What goes in it']);
     how.getRow(1).font = { bold: true };
     for (const line of ASSET_TEMPLATE_NOTES) how.addRow(line);
     how.getColumn(1).width = 28;
     how.getColumn(2).width = 100;
-    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment('asset-import-template.xlsx');
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment('asset-import-sample.xlsx');
     res.send(Buffer.from(await wb.xlsx.writeBuffer()));
   } catch (err) {
     next(err);

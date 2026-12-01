@@ -7586,3 +7586,7 @@ table.sheet.asset-sheet td.brand-cell .cell-input { display: block; width: 100%;
 .auto-absent .aa-time { width: auto; padding: 0.05rem 0.3rem; font-size: 0.8rem; }
 .auto-absent .aa-detail { margin-top: 0.4rem; }
 .auto-absent .aa-detail p { margin: 0.25rem 0; }
+
+/* The asset import's sample file: the words and the button on one line. */
+.banner.sample-file { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; border-left-color: var(--accent, #1d4ed8); }
+.banner.sample-file > span { flex: 1 1 22rem; }

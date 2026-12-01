@@ -184,7 +184,7 @@ test('nothing ticked is refused', async () => {
 test('the import template is read back by the importer as it is, and has no example row', async () => {
   const { headerRow, columns } = detectLayout([ASSET_TEMPLATE_HEADINGS]);
   assert.equal(headerRow, 0);
-  for (const field of ['label', 'kind', 'code', 'identifier', 'company', 'purchase_cost', 'purchase_date', 'vendor', 'invoice_no', 'warranty_until', 'holder', 'note', 'location', 'floor_room', 'status', 'model', 'condition']) {
+  for (const field of ['label', 'kind', 'code', 'identifier', 'company', 'branch', 'department', 'purchase_cost', 'purchase_date', 'vendor', 'invoice_no', 'warranty_until', 'holder', 'note', 'location', 'floor_room', 'status', 'model', 'condition']) {
     assert.ok(columns[field] !== undefined, `the template's headings must map ${field}`);
   }
   const res = await fetch(`${base}/api/people/assets/import/template.xlsx`, { headers: { cookie: admin } });
@@ -195,6 +195,52 @@ test('the import template is read back by the importer as it is, and has no exam
   assert.equal(sheet.rowCount, 1, 'headings only - an example row would be imported as a real asset');
   assert.deepEqual(sheet.getRow(1).values.slice(1), ASSET_TEMPLATE_HEADINGS);
   assert.ok(wb.getWorksheet('How to fill'));
+});
+
+test('the sample file: dropdowns of this office\'s own names, and an Example sheet that imports as shown', async () => {
+  const branch = db.createBranch({ company_id: company.id, name: 'HEADOFFICE' });
+  db.updateEmployee(amit.id, { department: 'Accounts' });
+  const res = await fetch(`${base}/api/people/assets/import/template.xlsx`, { headers: { cookie: admin } });
+  assert.match(res.headers.get('content-disposition') || '', /asset-import-sample\.xlsx/);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
+  assert.equal(wb.worksheets[0].name, 'Assets', 'the sheet the importer reads comes first');
+
+  // The dropdowns read the hidden Lists sheet, filled from this database.
+  const lists = wb.getWorksheet('Lists');
+  assert.equal(lists.state, 'hidden');
+  const column = (heading) => {
+    const col = lists.getRow(1).values.indexOf(heading);
+    const out = [];
+    for (let r = 2; r <= lists.rowCount; r += 1) if (lists.getCell(r, col).value) out.push(lists.getCell(r, col).value);
+    return out;
+  };
+  assert.ok(column('Company').includes('BOOKNFLY PVT LTD'));
+  assert.ok(column('Branch').includes('HEADOFFICE'));
+  assert.ok(column('Department').includes('Accounts'));
+  const sheet = wb.getWorksheet('Assets');
+  const companyCol = ASSET_TEMPLATE_HEADINGS.indexOf('Company') + 1;
+  const v = sheet.getCell(5, companyCol).dataValidation;
+  assert.equal(v?.type, 'list');
+  assert.match(v.formulae[0], /^Lists!/);
+  assert.notEqual(v.showErrorMessage, true, 'a dropdown suggests; it never refuses a name typed in');
+
+  // The Example rows, copied onto Assets as they are, import cleanly.
+  const example = wb.getWorksheet('Example');
+  assert.ok(example.rowCount >= 5);
+  const copy = new ExcelJS.Workbook();
+  const ws = copy.addWorksheet('Assets');
+  for (let r = 1; r <= 5; r += 1) ws.addRow(example.getRow(r).values.slice(1));
+  const form = new FormData();
+  form.append('file', new Blob([Buffer.from(await copy.xlsx.writeBuffer())]), 'filled.xlsx');
+  const look = await fetch(`${base}/api/people/assets/import`, { method: 'POST', headers: { cookie: admin }, body: form });
+  const plan = await look.json();
+  assert.equal(look.status, 200);
+  assert.equal(plan.create.length, 4);
+  assert.equal(plan.companies_unknown.length, 0);
+  assert.equal(plan.branches_unknown.length, 0);
+  assert.ok(plan.create.every((a) => a.branch_id === branch.id));
+  assert.equal(plan.create[0].department, 'Accounts');
 });
 
 test('a real import is logged, a look is not', async () => {

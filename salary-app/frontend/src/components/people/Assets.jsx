@@ -1657,7 +1657,7 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
               {!STANDALONE && (
                 <>
                   <div className="menu-more-head" role="presentation">Importing</div>
-                  <button role="menuitem" onClick={() => download('/people/assets/import/template.xlsx', 'asset-import-template.xlsx').catch((err) => setSaid(err.message))}>
+                  <button role="menuitem" onClick={() => download('/people/assets/import/template.xlsx', 'asset-import-sample.xlsx').catch((err) => setSaid(err.message))}>
                     Download the Excel template
                   </button>
                   <button role="menuitem" onClick={() => setImportLog(true)}>
