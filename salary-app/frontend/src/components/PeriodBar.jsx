@@ -41,6 +41,7 @@ const rememberedOpen = () => {
  */
 export default function PeriodBar({
   periods, period, onSelect, onCreate, onPatch, onSync, onDelete, allowSettings = true,
+  mayOpen = true,
 }) {
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(rememberedOpen);
@@ -70,6 +71,63 @@ export default function PeriodBar({
     hours_per_day: 9,
   });
   const [error, setError] = useState('');
+
+  /*
+   * THE CALENDAR MONTH, OPENED FROM WHEREVER YOU ARE STANDING.
+   *
+   * Dinesh, on 1 December, looking at a picker that still offered only
+   * November: "december start ho gaya, new month show nahi kar raha". Nothing
+   * opens a month by itself - that is deliberate, the punch pull refuses to
+   * as well - but the only way to open one was Salary sheet -> Settings ->
+   * New month, two clicks behind a button that reads as month settings.
+   *
+   * So when the month the calendar is in has not been opened, the strip says
+   * so on every screen that carries it, and one press (after a confirmation)
+   * opens it. It carries the hours and the PT slab from the newest month,
+   * because a figure somebody changed there should not quietly go back to
+   * the default; everything else is what any new month starts on.
+   */
+  const thisYear = now.getFullYear();
+  const thisMonth = now.getMonth() + 1;
+  const calendarMonthMissing =
+    periods.length > 0 && !periods.some((p) => Number(p.year) === thisYear && Number(p.month) === thisMonth);
+  const newest = periods.reduce(
+    (best, p) => (!best || p.year * 12 + p.month > best.year * 12 + best.month ? p : best),
+    null
+  );
+  const thisMonthName = `${MONTHS[thisMonth - 1]} ${thisYear}`;
+  const openThisMonth = async () => {
+    const ok = window.confirm(
+      `Open ${thisMonthName}?\n\nEverybody on the staff list goes onto it. ` +
+        `${newest ? `${newest.label} stays exactly as it is. ` : ''}` +
+        'It is paid on 26 working days' +
+        (newest ? `, ${newest.hours_per_day || 9} hours a day, PT as in ${newest.label}.` : '.')
+    );
+    if (!ok) return;
+    setError('');
+    try {
+      const created = await onCreate({
+        year: thisYear,
+        month: thisMonth,
+        hours_per_day: Number(newest?.hours_per_day) || 9,
+        ...(newest?.pt_threshold != null ? { pt_threshold: Number(newest.pt_threshold) } : {}),
+        ...(newest?.pt_amount != null ? { pt_amount: Number(newest.pt_amount) } : {}),
+      });
+      /* Punches already collected are written as the month opens (only where
+         an automatic feed is switched on) - say how many, or why none. */
+      const fed = created?.punches;
+      if (fed) {
+        const parts = [];
+        for (const [name, f] of [['Bizcompass', fed.spool], ['Readers', fed.readers]]) {
+          if (f) parts.push(`${name}: ${f.written} marks written${f.why ? ` (${f.why})` : ''}`);
+        }
+        if (fed.error) parts.push(`Could not read the punches: ${fed.error}`);
+        if (parts.length) window.alert(`${thisMonthName} is open.\n\n${parts.join('\n')}`);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const create = async (e) => {
     e.preventDefault();
@@ -113,6 +171,17 @@ export default function PeriodBar({
           {settings ? 'Hide settings' : 'Settings'}
         </button>
       )}
+
+      {mayOpen && calendarMonthMissing && (
+        <button
+          className="primary open-this-month"
+          onClick={openThisMonth}
+          title={`${thisMonthName} has started and has not been opened yet`}
+        >
+          Open {thisMonthName}
+        </button>
+      )}
+      {error && !open && <span className="error small">{error}</span>}
 
       {canCreate && (showSettings || !periods.length) && (
         <button onClick={() => setOpen((v) => !v)}>{open ? 'Cancel' : 'New month'}</button>

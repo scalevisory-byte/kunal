@@ -322,7 +322,15 @@ test('a GPS punch marks the day, instead of leaving a blank that is paid in full
     monthly_salary: 26000,
   });
   const who = made.body.id;
-  await api('GET', `/api/periods/${periodId}/payroll`);
+  /*
+   * A phone punch lands on TODAY, so it needs the month the calendar is in -
+   * not this file's pinned November. Written on 1 December, when the pinned
+   * month stopped being today's and this test failed on perfectly good code.
+   */
+  const now = new Date();
+  const opened = await api('POST', '/api/periods', { year: now.getFullYear(), month: now.getMonth() + 1 });
+  const todayPeriod = opened.body.id || opened.body.period.id;
+  await api('GET', `/api/periods/${todayPeriod}/payroll`);
 
   const link = await api('GET', `/api/employees/${who}/punch-link`);
   const token = link.body.path.split('/punch/')[1];
@@ -334,7 +342,8 @@ test('a GPS punch marks the day, instead of leaving a blank that is paid in full
   assert.equal(punched.status, 201);
 
   const today = new Date().getDate();
-  const entry = await dayOf(who, today);
+  const grid = await api('GET', `/api/periods/${todayPeriod}/attendance`);
+  const entry = grid.body.employees.find((e) => e.employee_id === who)?.attendance?.[today] || null;
   assert.ok(entry, 'the punch reached the grid');
   // Marked, not left blank. On a Sunday - the weekly off - an arrival with no
   // departure is the off day (v2.30.0: SP only once six hours are done), so

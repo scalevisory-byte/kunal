@@ -2,6 +2,8 @@ import { may } from '../../../shared/rights.js';
 import { approveSundayPay, assertSundayPayable, withdrawSundayApproval } from '../sundayApproval.js';
 import { requireArea } from '../auth.js';
 import { Router } from 'express';
+import { autoMinutes, autoSyncOnce } from '../bizcompass.js';
+import { pullMinutes, importStored } from '../devices.js';
 import { requireAbility, requireApproval } from '../auth.js';
 import {
   applyHoliday,
@@ -176,6 +178,39 @@ periodsRouter.post('/:id/attendance-sheet', sheetUpload.single('file'), async (r
 
 periodsRouter.get('/', (req, res) => res.json({ periods: listPeriods(), codes: ATTENDANCE_CODES }));
 
+/*
+ * PUNCHES ALREADY WAITING, WRITTEN THE MOMENT THE MONTH IS OPENED.
+ *
+ * Dinesh, 1 December: "dec open ho gya but attendance show nahi hui". The
+ * automatic feeds never open a month, so until somebody does, punches are
+ * collected and wait. Opening it was then followed by a blank grid until the
+ * timer's next pass - which reads as the feed being broken.
+ *
+ * So opening the CALENDAR month runs that same pass once, straight away -
+ * but only for a feed the office already switched on (BIZCOMPASS_AUTO_MINUTES
+ * or DEVICE_PULL_MINUTES). It is the timer's own call, with every guard it
+ * has: it never overrules a mark, never writes a locked month. A month opened
+ * in advance or after the fact is left to the import screens, as before.
+ */
+export function catchUpPunches(period, now = new Date()) {
+  if (period.year !== now.getFullYear() || period.month !== now.getMonth() + 1) return null;
+  const out = {};
+  try {
+    if (autoMinutes()) {
+      const run = autoSyncOnce(now);
+      out.spool = run.ok ? { written: run.written } : { written: 0, why: run.why };
+    }
+    if (pullMinutes()) {
+      const got = importStored(period.id, { dryRun: false });
+      out.readers = got.error ? { written: 0, why: got.error } : { written: got.body?.written ?? 0 };
+    }
+  } catch (err) {
+    // Opening the month must never fail because a feed did.
+    out.error = err.message;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 periodsRouter.post('/', (req, res) => {
   const { year, month } = req.body || {};
   const existing = findPeriod(Number(year), Number(month));
@@ -183,7 +218,7 @@ periodsRouter.post('/', (req, res) => {
   try {
     const period = createPeriod(req.body || {});
     syncPayrollRows(period.id);
-    res.status(201).json(period);
+    res.status(201).json({ ...period, punches: catchUpPunches(period) });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

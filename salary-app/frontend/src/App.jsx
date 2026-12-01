@@ -579,6 +579,7 @@ function Shell() {
     const created = await api.post('/periods', body);
     await loadPeriods();
     setPeriodId(created.id);
+    return created;
   };
 
   const deletePeriod = async () => {
@@ -1070,6 +1071,8 @@ function Shell() {
             onDelete={deletePeriod}
             /* The Salary sheet is the one screen those settings pay from. */
             allowSettings={tab === 'sheet'}
+            /* The server refuses a login that cannot write; do not offer it. */
+            mayOpen={STANDALONE || !Array.isArray(me?.abilities) || me.abilities.includes('write')}
           />
           )}
           {/* The company filter stays everywhere but Admin: assets, candidates

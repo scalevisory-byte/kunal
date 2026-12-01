@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.42';
+export const VERSION = '2.57.43';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.43',
+    date: '1 Dec 2026',
+    title: 'Open the new month from the month picker, with its punches',
+    items: [
+      'When a new calendar month has started and has not been opened yet, an "Open December 2026" button appears beside the month picker on every screen that has one. Before, opening a month meant Salary sheet, then Settings, then New month.',
+      'It asks first, then opens the month with everybody on the staff list, carrying the hours per day and the PT slab from the last month. The last month is left exactly as it was.',
+      'Nothing opens a month by itself. The button only appears; somebody still has to press it.',
+      'Opening the month you are in now writes the punches already waiting for it, straight away, where the automatic punch feed is switched on. Before, the attendance stayed blank until the feed next ran. A message says how many marks went in.',
+    ],
+  },
   {
     version: '2.57.42',
     date: '30 Nov 2026',

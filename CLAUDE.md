@@ -2251,6 +2251,26 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Open the calendar month from the picker (v2.57.43)
+
+Dinesh on 1 December: *"december start ho gaya, new month show nahi kar raha"*. Nothing opens a
+month by itself (deliberate), and New month sat behind Salary sheet → Settings. `PeriodBar.jsx`
+now shows **Open <Month Year>** beside the picker on every screen that has it, whenever the
+calendar month has no period and the login may write (`mayOpen` from App: standalone, no
+abilities list, or `write`). It confirms, then `onCreate` with the newest month's
+`hours_per_day`/`pt_threshold`/`pt_amount`; policy, grace and leave rule are whatever a new month
+starts on. The old month is untouched. Still a press, never a timer.
+
+Then *"dec open ho gya but attendance show nahi hui"*: the automatic feeds never open a month, so
+punches waited, and after opening the grid stayed blank until the timer's next pass.
+`catchUpPunches(period, now)` in `routes/periods.js` runs on `POST /periods`: only for the
+CALENDAR month, and only for a feed already switched on (`BIZCOMPASS_AUTO_MINUTES` ->
+`autoSyncOnce`, `DEVICE_PULL_MINUTES` -> `importStored`), so every guard of the timer holds. It
+never throws; the response carries `punches` and the picker's button says how many marks went in.
+With no feed on it writes nothing, and the import screens remain the way. `attendanceWrites`'s GPS
+test assumed today was in the file's pinned November and failed on 1 December; it now opens the
+calendar month.
+
 ### Leavers off the late coming summary (v2.57.42)
 
 Dinesh: *"late coming register me bhi left wale hata do"*. Reports → Late coming already dropped

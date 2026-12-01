@@ -666,3 +666,13 @@ test('the late coming summary leaves out people who have left, everywhere it cou
   assert.equal(before.rows.reduce((t, r) => t + r.staff, 0), 2, 'no today, everybody counted');
   assert.match(read('frontend/src/components/PartReports.jsx'), /lateSummary\(payroll, \{ today \}\)/);
 });
+
+test('the month picker offers to open the calendar month when it has not been opened', () => {
+  const bar = read('frontend/src/components/PeriodBar.jsx');
+  assert.match(bar, /calendarMonthMissing/);
+  assert.match(bar, /\{mayOpen && calendarMonthMissing && \(/, 'only when missing and the login may write');
+  assert.match(bar, /window\.confirm\(/, 'it asks before opening');
+  assert.match(bar, /hours_per_day: Number\(newest\?\.hours_per_day\) \|\| 9/, 'carries the hours from the newest month');
+  const app = read('frontend/src/App.jsx');
+  assert.match(app, /mayOpen=\{STANDALONE \|\| !Array\.isArray\(me\?\.abilities\) \|\| me\.abilities\.includes\('write'\)\}/);
+});
