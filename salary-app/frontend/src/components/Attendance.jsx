@@ -138,8 +138,14 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
    * the end are the row's own, from `countMarks`, which is what the sheet is
    * paid from.
    */
-  const printMuster = () => {
-    const lines = filtered.map((row) => {
+  /*
+   * The lines and the month columns are worked out ONCE and read by both the
+   * printed muster and the Excel export, so the paper and the spreadsheet say
+   * what the grid says. A third copy of these tallies is exactly how the old
+   * muster came to leave official duty out of P.
+   */
+  const musterLines = () =>
+    filtered.map((row) => {
       const merged = effectiveAttendance(row);
       return {
         row,
@@ -149,12 +155,51 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
         absent: absentDaysFromAttendance(merged, period),
       };
     });
-    const tally = (line, ...codes) => codes.reduce((sum, c) => sum + (line.counts[c] || 0), 0);
+  const tally = (line, ...codes) => codes.reduce((sum, c) => sum + (line.counts[c] || 0), 0);
+  /*
+   * THE SAME COLUMNS AS THE GRID ABOVE, and that is the point of them.
+   * The printout once had a third set: its P left OUT official duty, which
+   * the screen counts, so somebody out on the company's business was present
+   * on screen and nowhere on the paper; and its one Leave column added UNPAID
+   * leave in with the paid codes, hiding the only one of them that costs a
+   * day's pay. A muster that is signed must say what the screen it came from
+   * says.
+   */
+  const MUSTER_SUMMARY = [
+    ['P', (l) => daysPresent(l.counts)],
+    ['A', (l) => tally(l, 'A', 'AD')],
+    ['HF', (l) => tally(l, 'HF')],
+    ['WO', (l) => tally(l, 'S', 'SP')],
+    ['HOL', (l) => tally(l, 'PH', 'HP')],
+    ['PL', (l) => paidLeaveDays(l.counts)],
+    ['LWP', (l) => tally(l, 'UL')],
+    ['Days lost', (l) => l.absent, 'In days of PAY - a half day costs 0.5 and a double absence costs 2.'],
+    ['OT/LT min', (l) => l.minutes],
+  ];
+  const musterSubtitle = () =>
+    [
+      `${monthName} ${period.year}`,
+      query.trim() && `matching “${query.trim()}”`,
+      branch && branch,
+      department && department,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+  /**
+   * The month as a muster roll — one line per person, one column per day.
+   *
+   * It reads the SAME marks the grid is showing, unsaved edits included
+   * (`effectiveAttendance`), so the paper is what is on the screen in front
+   * of whoever pressed the button. Nothing is counted twice: the tallies at
+   * the end are the row's own, from `countMarks`, which is what the sheet is
+   * paid from.
+   */
+  const printMuster = () => {
+    const lines = musterLines();
     printReport({
       title: 'Attendance muster',
-      subtitle: [`${monthName} ${period.year}`, query.trim() && `matching “${query.trim()}”`]
-        .filter(Boolean)
-        .join(' · '),
+      subtitle: musterSubtitle(),
       meta: [`${lines.length} ${lines.length === 1 ? 'person' : 'people'} · ${total} days`],
       landscape: true,
       compact: true,
@@ -175,24 +220,7 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
           get: (l) => shownMark((l.merged[d]?.code || l.merged[d] || '').toString()),
           align: 'mid',
         })),
-        /*
-         * THE SAME COLUMNS AS THE GRID ABOVE, and that is the point of them.
-         * This printout had a third set: its P left OUT official duty, which
-         * the screen counts, so somebody out on the company's business was
-         * present on screen and nowhere on the paper; and its one Leave
-         * column added UNPAID leave in with the paid codes, hiding the only
-         * one of them that costs a day's pay. A muster that is signed must
-         * say what the screen it came from says.
-         */
-        num('P', (l) => daysPresent(l.counts) || ''),
-        num('A', (l) => tally(l, 'A', 'AD') || ''),
-        num('HF', (l) => tally(l, 'HF') || ''),
-        num('WO', (l) => tally(l, 'S', 'SP') || ''),
-        num('HOL', (l) => tally(l, 'PH', 'HP') || ''),
-        num('PL', (l) => paidLeaveDays(l.counts) || ''),
-        num('LWP', (l) => tally(l, 'UL') || ''),
-        num('Days lost', (l) => l.absent || ''),
-        num('OT/LT min', (l) => l.minutes || ''),
+        ...MUSTER_SUMMARY.map(([head, get]) => num(head, (l) => get(l) || '')),
       ],
       rows: lines,
       /* The codes, because a muster is read by somebody who did not mark it. */
@@ -200,6 +228,68 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
         .map(([code, meta]) => `${code} ${meta.label}`)
         .join(' · ')}. Days lost is in days of PAY — a half day costs 0.5 and a double absence costs 2.`,
     });
+  };
+
+  /**
+   * THE SAME MUSTER, AS AN EXCEL FILE. Dinesh: "excel export ka option nahi
+   * he". It existed only inside Reports → Import (the round-trip file, marks
+   * only, everybody regardless of the filters). This one is what is on the
+   * screen: the filtered people, the marks as the grid shows them, the month
+   * columns, and the hours clocked each day on a second sheet. ExcelJS is
+   * loaded only when the button is pressed, so the page does not carry it.
+   */
+  const [exporting, setExporting] = useState('');
+  const exportExcel = async () => {
+    setExporting('Making the file…');
+    try {
+      const [{ default: ExcelJS }, { buildAttendanceWorkbook }] = await Promise.all([
+        import('exceljs'),
+        import('../../../shared/attendanceExcel.js'),
+      ]);
+      const lines = musterLines();
+      const wb = buildAttendanceWorkbook(ExcelJS, {
+        title: `Attendance - ${monthName} ${period.year}`,
+        subtitle: musterSubtitle(),
+        days: dayList.map((d) => ({
+          day: d,
+          weekday: weekday(period.year, period.month, d),
+          off: isSunday(period.year, period.month, d),
+        })),
+        summary: MUSTER_SUMMARY.map(([head, , note]) => ({ head, note })),
+        people: lines.map((l) => ({
+          name: l.row.employee_name,
+          code: l.row.employee_code,
+          company: l.row.company_name,
+          department: l.row.department,
+          marks: Object.fromEntries(
+            dayList.map((d) => [d, shownMark((l.merged[d]?.code || l.merged[d] || '').toString())])
+          ),
+          worked: Object.fromEntries(
+            dayList.map((d) => {
+              const entry = l.merged[d];
+              const w = entry && typeof entry === 'object' ? readTimes(entry, { deductLunch: !period.lunch_paid }).worked : null;
+              return [d, w === null || w === undefined ? null : Math.round(w)];
+            })
+          ),
+          figures: MUSTER_SUMMARY.map(([, get]) => get(l) || null),
+        })),
+        legend: Object.entries(ATTENDANCE_CODES).map(([code, meta]) => [code, meta.label]),
+      });
+      const blob = new Blob([await wb.xlsx.writeBuffer()], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Attendance-${monthName}-${period.year}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExporting('');
+    } catch (err) {
+      setExporting(`Could not make the file: ${err.message}`);
+    }
   };
 
   const entryOf = (row, day) => {
@@ -607,6 +697,15 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
         <button className="ghost" onClick={printMuster} disabled={!filtered.length}>
           Print the muster
         </button>
+        <button
+          className="ghost"
+          onClick={exportExcel}
+          disabled={!filtered.length || exporting === 'Making the file…'}
+          title="The people on screen, their marks, the month's figures, and the hours clocked each day"
+        >
+          {exporting === 'Making the file…' ? exporting : 'Export to Excel'}
+        </button>
+        {exporting && exporting !== 'Making the file…' ? <span className="error small">{exporting}</span> : null}
         <span className="muted small">Click any day to set the mark and its short hours.</span>
         <span className="grow" />
         {status && <span className="pill saving">{status}</span>}

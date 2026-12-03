@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.47';
+export const VERSION = '2.57.48';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.48',
+    date: '3 Dec 2026',
+    title: 'Export the attendance grid to Excel',
+    items: [
+      'Attendance: an Export to Excel button beside Print the muster. It takes exactly what is on screen - the search, company and department filters - with a mark per day and the month\'s P / A / HF / WO / HOL / PL / LWP / Days lost / OT-LT columns, plus a Total row.',
+      'A second sheet, Hours, has the hours clocked each day as real Excel time, with a total per person. A day nobody clocked is left blank, not 0:00.',
+      'The Excel and the printed muster read the same list of columns, so the two cannot disagree. Sundays are shaded; the names stay frozen while you scroll across.',
+    ],
+  },
   {
     version: '2.57.47',
     date: '1 Dec 2026',

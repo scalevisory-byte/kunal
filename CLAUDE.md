@@ -2251,6 +2251,19 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Export the attendance grid to Excel (v2.57.48)
+
+Dinesh, off the live Attendance tab: *"excel export ka option nahi he"*. An Excel existed only
+inside Reports → Import (the round-trip file: marks only, everybody, no filters). **Export to
+Excel** now sits beside Print the muster. `shared/attendanceExcel.js` (`buildAttendanceWorkbook`,
+ExcelJS passed in) LAYS OUT, computes nothing: Attendance sheet (filtered people, `shownMark` per
+day, the month columns + SUM Total row, Sundays shaded, names frozen), Hours sheet (`readTimes`
+worked per day as Excel time `[h]:mm`, blank where unclocked, SUM per person), Marks legend.
+**`MUSTER_SUMMARY` in `Attendance.jsx` is the one list of month columns read by both the print
+and the Excel** (`musterLines()` too) - a test refuses a hand-written `num('P', ...)`. ExcelJS is
+`import()`ed on the press, not carried by the page. Trap: ExcelJS reading a time-formatted number
+back returns a Date, so the test checks the workbook before writing.
+
 ### A sample file inside the asset import box (v2.57.47)
 
 Dinesh: *"import karne ke liye sample file dedo jisme data dal k import kar sake / software me hi"*.
