@@ -2251,6 +2251,48 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Designations from a list, appraisals given, employee of the month (v2.57.52)
+
+Five messages off his live screens. `shared/designations.js`, `frontend/src/designationList.js`,
+`Designations.jsx`, `shared/starOfMonth.js`, `backend/src/starOfMonth.js`, `StarOfMonth.jsx`,
+`my/MyAppraisals.jsx`. Tests in `backend/test/designationsAppraisalsStar.test.js`.
+
+- **Designations** (*"sab ke letter sahi chahiye / dropdown se hi select"*): the joining form
+  offered a datalist of what was on file, so every typo (CONSULANT, CONSUTANT, GURD) became a
+  suggestion. Now the form, the staff-table cell and the record (`kind 'designation'`) are
+  `<select>`s over ONE list - `settings.designations`, via `GET/PUT /api/employees/designations`;
+  until the office saves one it is what is on the records, corrected (`designationList`).
+  An off-list value already on a record stays as that person's option (`designationOptions`),
+  never blanked. `tidyDesignation` = capitals, no dot after JR/SR, one space. `correctWord`
+  mends only within 1 (2 from seven letters) of ONE word in `WORDS`, or a cut-off prefix of
+  exactly one word; CONSUL stays (two answers). **It only proposes**: Employees →
+  Designations ticks each change, `POST /designations/apply` moves people through
+  `updateEmployee` with a history note. Department is still typed (not asked).
+- **Leave registers: Company and Department are two columns** - the single cell rendered
+  `department || company_name`. Leave.jsx, LeaveYearly.jsx (both views + prints), LeaveRegister.jsx.
+- **Document view**: `?view=1` on the signed `/files/document/:id` (and candidate documents and
+  `/api/me/documents/:id/file`) serves INLINE via `sendDocumentFile`, but only pdf/png/jpg/gif/
+  webp (`viewableType`) with `nosniff`; anything else still downloads. `view` is outside the
+  signature, which still gates it (tested).
+- **WHY THE CELEBRATION NEVER CAME**: `applyAppraisal` refused an appraisal with no new salary
+  (*"set the new salary before applying it"*), so a Good work / Target achieved / Promotion
+  appraisal could never be applied - and only applied ones reach the employee. Now applying one
+  with no salary GIVES it (`applied_at` set, salary untouched, audit `given`); the office button
+  reads **Give to employee**. `celebrationFor` parties for an applied rise OR an applied
+  `CELEBRATE_KINDS` (target/good_work/promotion) with no change; never a cut, never an annual
+  review with no rise. The popup has a no-figures wording for those. A saved increment that
+  was never applied is still a draft - that remains a likely reason on his live data.
+  Two tests that pinned the old refusal (server and standalone) were rewritten.
+- **My appraisals** on the staff portal (`GET /api/me/appraisals`, `myAppraisals` whitelist):
+  given ones only, with rating and summary (once given they are theirs, as on paper).
+- **Office dashboard**: *Appraisals given* this month in the joinees/birthdays card (rise
+  shown only with the salary right); `listAllAppraisals` now carries `e.company_id`.
+- **Employee of the month** (*"full month photo ke saath sabko dikhna chahiye"*):
+  `employee_of_month` (month PK), chosen on the dashboard card by a login with `write`
+  (`PUT/DELETE /api/people/star/:month`), never by a rule. Staff read `GET /api/me/star` in
+  `STAR_FIELDS` only (no salary, tested) and `/api/me/star/photo`, which can only serve THIS
+  month's star. Shown on the office dashboard and every staff dashboard for the calendar month.
+
 ### Fixed and Movable tabs on the asset Overview (v2.57.51)
 
 Dinesh, on Assets -> Overview: *"yaha pe fixed and movable ka alag alag tab chiaye"*. Tabs above

@@ -96,6 +96,35 @@ export function documentLinkValid(doc, exp, sig, { scope = 'document' } = {}) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/**
+ * VIEW, NOT ONLY DOWNLOAD (v2.57.52). Dinesh: "jo document upload kiya he uska
+ * view ka bhi option chahiye". `?view=1` opens the file in the browser tab -
+ * but ONLY for a picture or a PDF. Anything else (an .html, an .svg) would run
+ * as a page of this app if shown inline, so it is still handed over as a
+ * download. nosniff stops a browser second-guessing the type we name.
+ */
+const VIEWABLE = {
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+};
+
+export function viewableType(name) {
+  return VIEWABLE[path.extname(String(name || '')).toLowerCase()] || null;
+}
+
+export function sendDocumentFile(res, file, name, view) {
+  const type = view ? viewableType(name) || viewableType(file) : null;
+  if (!type) return res.download(file, name || path.basename(file));
+  res.setHeader('content-type', type);
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('content-disposition', `inline; filename="${String(name || 'document').replace(/[^\w.\- ]/g, '_')}"`);
+  return res.sendFile(file);
+}
+
 export function documentFile(doc) {
   if (!doc?.file_path) return null;
   // basename, so the column can never walk out of the folder.

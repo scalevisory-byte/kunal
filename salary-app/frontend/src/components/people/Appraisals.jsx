@@ -141,6 +141,16 @@ export default function Appraisals({ employees, onError, onReload, only = null }
   };
 
   const apply = async (row) => {
+    if (!row.to_salary) {
+      if (!window.confirm(`Give this appraisal to ${row.employee_name}?\n\nIt appears on their login with a congratulations. Their salary does not change.`)) return;
+      try {
+        await api.post(`/people/appraisals/${row.id}/apply`, {});
+        await load();
+      } catch (err) {
+        onError(err);
+      }
+      return;
+    }
     const rise = row.increment > 0 ? `up ${rupees(row.increment)}` : `down ${rupees(-row.increment)}`;
     if (
       !window.confirm(
@@ -377,13 +387,22 @@ export default function Appraisals({ employees, onError, onReload, only = null }
                 <td>{row.effective_from || '—'}</td>
                 <td>
                   {row.applied ? (
-                    <span className="muted small">applied {String(row.applied_at).slice(0, 10)}</span>
+                    <span className="muted small">
+                      {row.to_salary ? 'applied' : 'given'} {String(row.applied_at).slice(0, 10)} · on their login
+                    </span>
                   ) : row.to_salary ? (
                     <button onClick={() => apply(row)}>Apply the increment</button>
                   ) : (
-                    <button className="ghost small" onClick={() => remove(row)}>
-                      remove
-                    </button>
+                    <>
+                      {/* Until it is given, it is the office's draft - the
+                          employee does not see it and gets no celebration. */}
+                      <button onClick={() => apply(row)} title="Show it on their login, with a congratulations">
+                        Give to employee
+                      </button>{' '}
+                      <button className="ghost small" onClick={() => remove(row)}>
+                        remove
+                      </button>
+                    </>
                   )}
                 </td>
               </tr>

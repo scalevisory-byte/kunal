@@ -20,6 +20,9 @@ import PastEmployees from './PastEmployees.jsx';
 
 import BulkEmployees from './BulkEmployees.jsx';
 import PunchIdImport from './PunchIdImport.jsx';
+import Designations from './Designations.jsx';
+import { designationOptions } from '../../../shared/designations.js';
+import { useDesignations } from '../designationList.js';
 /* The people with nothing in that field - a group, not a gap. */
 const NOT_SET = '\u0000none';
 
@@ -143,6 +146,9 @@ export default function Employees({
   const [picked, setPicked] = useState(() => new Set());
   /* The capitalisation tidy: shown first, applied only on the button. */
   const [tidying, setTidying] = useState(false);
+  const [designing, setDesigning] = useState(false);
+  const [designReload, setDesignReload] = useState(0);
+  const designationList = useDesignations(employees, designReload);
   const [bulkReligion, setBulkReligion] = useState('');
   const [bulkDepartment, setBulkDepartment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -470,6 +476,13 @@ export default function Employees({
           >
             Tidy names
           </button>
+          <button
+            className={designing ? 'active' : undefined}
+            onClick={() => setDesigning((v) => !v)}
+            title="The list every designation box picks from, and the spellings to correct"
+          >
+            Designations
+          </button>
           <span className="grow" />
           <span className="muted small">
             {/* "of N" counts against the people a filter COULD show, so it
@@ -543,6 +556,19 @@ export default function Employees({
               Tick only what is on screen
             </button>
           </div>
+        )}
+
+        {designing && (
+          <Designations
+            employees={employees}
+            onBulkPatch={onBulkPatch}
+            onChanged={() => {
+              setDesignReload((n) => n + 1);
+              onReload?.();
+            }}
+            onClose={() => setDesigning(false)}
+            onError={(err) => setError(err.message || String(err))}
+          />
         )}
 
         {tidying && (
@@ -943,16 +969,20 @@ export default function Employees({
                     </select>
                   </td>
                   <td>
-                    <input
-                      key={`designation-${emp.id}-${emp.designation || ''}`}
+                    {/* Picked from the list, never typed (v2.57.52). Somebody
+                        already carrying a spelling that is off the list keeps
+                        it as their option until it is corrected. */}
+                    <select
                       className="cell-input wide"
-                      defaultValue={emp.designation || ''}
-                      placeholder="-"
-                      onBlur={(e) =>
-                        e.target.value !== (emp.designation || '') &&
-                        onPatch(emp.id, { designation: e.target.value })
-                      }
-                    />
+                      value={emp.designation || ''}
+                      onChange={(e) => onPatch(emp.id, { designation: e.target.value })}
+                      aria-label={`Designation of ${emp.name}`}
+                    >
+                      <option value="">-</option>
+                      {designationOptions(designationList, emp.designation).map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
                   </td>
                   <td>
                     <input

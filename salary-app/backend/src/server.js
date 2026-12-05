@@ -22,7 +22,7 @@ import { meRouter } from './routes/me.js';
 import { deskRouter } from './routes/desk.js';
 import { getCandidate, getCandidateDocument } from './hiring.js';
 import { getDocument } from './db.js';
-import { documentFile, documentLinkValid } from './documents.js';
+import { documentFile, documentLinkValid, sendDocumentFile } from './documents.js';
 import { resumeFile, resumeLinkValid } from './resumes.js';
 import { hiringRouter } from './routes/hiring.js';
 import { publicRouter } from './routes/public.js';
@@ -127,7 +127,7 @@ export function createServer() {
     }
     const file = documentFile(doc);
     if (!file) return res.status(410).json({ error: 'the file is missing from disk' });
-    res.download(file, doc.file_name || path.basename(file));
+    sendDocumentFile(res, file, doc.file_name, req.query.view === '1');
   });
 
   /**
@@ -146,7 +146,7 @@ export function createServer() {
     }
     const file = documentFile(doc);
     if (!file) return res.status(410).json({ error: 'the file is missing from disk' });
-    res.download(file, doc.file_name || path.basename(file));
+    sendDocumentFile(res, file, doc.file_name, req.query.view === '1');
   });
 
   /*

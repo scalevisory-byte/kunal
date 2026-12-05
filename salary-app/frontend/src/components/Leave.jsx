@@ -450,10 +450,11 @@ export default function Leave({
             <thead>
               <tr>
                 <th className="sticky-name" rowSpan={2}>Employee</th>
-                {/* It renders `department || company_name`, so calling it
-                    Company was wrong on every row that has a department -
-                    which on the live server is nearly all of them. */}
-                <th rowSpan={2}>Company / department</th>
+                {/* Two columns (v2.57.52). One cell showing `department ||
+                    company_name` read as the wrong company on every row that
+                    has a department - Dinesh: "company aur department wrong". */}
+                <th rowSpan={2}>Company</th>
+                <th rowSpan={2}>Department</th>
                 {LEAVE_TYPES.map((t) => (
                   <th key={t.code} colSpan={3} className="leave-group">
                     {t.label} ({t.code})
@@ -488,7 +489,8 @@ export default function Leave({
                       {row.name}
                     </button>
                   </td>
-                  <td className="muted">{row.department || row.company_name}</td>
+                  <td className="muted">{row.company_name || '-'}</td>
+                  <td className="muted">{row.department || '-'}</td>
                   {LEAVE_TYPES.map((t) => {
                     const left = row.quotas[t.code] - row.taken[t.code];
                     return [
@@ -519,7 +521,7 @@ export default function Leave({
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={12} className="empty">
+                  <td colSpan={13} className="empty">
                     {onlyOver ? 'Nobody is over their entitlement.' : 'Nobody on the list yet.'}
                   </td>
                 </tr>

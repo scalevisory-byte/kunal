@@ -19,6 +19,8 @@ import Glyph from '../icons.jsx';
 import { actionCenter } from '../../../shared/actionCenter.js';
 import { shiftOfMonth } from '../standardTimes.js';
 import DailyReport from './DailyReport.jsx';
+import StarOfMonth from './StarOfMonth.jsx';
+import { appraisalKindLabel } from '../../../shared/appraisal.js';
 import { dayStats } from '../../../shared/frontOffice.js';
 import { hoursForEmployee, shiftTimesFor } from '../../../shared/lateEarly.js';
 
@@ -75,6 +77,7 @@ export default function Dashboard({
    * does not pass it behave exactly as before.
    */
   mayUse = () => true,
+  mayWrite = true,
 }) {
   const [leave, setLeave] = useState([]);
   const [history, setHistory] = useState([]); // the last few months, for the trend
@@ -130,6 +133,31 @@ export default function Dashboard({
   const [monthDetail, setMonthDetail] = useState(false);
   const [page, setPage] = useState(1);
   const [saving, setSaving] = useState(0);
+  /* Appraisals GIVEN this month (v2.57.52) - Dinesh: "jo appraisal diya he o
+     bhi yaha pe show hona chahiye". Only applied ones: a draft is not news. */
+  const [given, setGiven] = useState([]);
+  useEffect(() => {
+    let cancelled = false;
+    if (STANDALONE || !period || !mayUse('people')) {
+      setGiven([]);
+      return undefined;
+    }
+    const ym = `${period.year}-${String(period.month).padStart(2, '0')}`;
+    api
+      .get('/people/appraisals')
+      .then(({ appraisals }) =>
+        !cancelled &&
+        setGiven(
+          (appraisals || []).filter(
+            (a) => a.applied_at && String(a.applied_at).slice(0, 7) === ym && (!companyId || a.company_id === companyId)
+          )
+        )
+      )
+      .catch(() => !cancelled && setGiven([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [period?.id, companyId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2661,6 +2689,8 @@ export default function Dashboard({
 
       </div>
 
+      {mayUse('people') && <StarOfMonth employees={employees} mayChoose={mayWrite} />}
+
       <div className="dash-grid upcoming">
         <div className="card dates-card" data-go="employees">
           <h2>
@@ -2706,6 +2736,34 @@ export default function Dashboard({
               note={(e) => `${e.years} year${e.years === 1 ? '' : 's'}`}
               empty="No anniversaries this month."
             />
+            <div className="date-group appraisals-given">
+              <h3>
+                <span className="date-icon" aria-hidden="true">⭐</span>
+                Appraisals given
+                {given.length > 0 && <span className="count">{given.length}</span>}
+              </h3>
+              {given.length ? (
+                <ul>
+                  {given.map((a) => (
+                    <li key={a.id}>
+                      <span className="date-day">
+                        {Number(String(a.applied_at).slice(8, 10))} {MONTHS[period.month - 1].slice(0, 3)}
+                      </span>
+                      <span className="date-name">{a.employee_name}</span>
+                      <span className="muted small">
+                        {appraisalKindLabel(a.kind) || 'Appraisal'}
+                        {a.to_salary && a.increment > 0 && mayUse('salary') ? ` · +${rupees(a.increment)}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted small">
+                  None given this month. An appraisal shows here — and on the person's own login — once it is
+                  applied (People → Appraisals).
+                </p>
+              )}
+            </div>
             <DateGroup
               icon="👋"
               title="Left this month"

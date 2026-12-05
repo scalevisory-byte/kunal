@@ -31,6 +31,7 @@ import MyHelpdesk from './my/MyHelpdesk.jsx';
 import { waitingSentence } from '../../../shared/taskDesk.js';
 import MyProfileForm from './my/MyProfileForm.jsx';
 import MyRecord from './my/MyRecord.jsx';
+import MyAppraisals from './my/MyAppraisals.jsx';
 import MyNotices from './my/MyNotices.jsx';
 
 /*
@@ -73,6 +74,7 @@ const TABS = [
   ['pay', 'My salary', '\u20b9'],
   ['notices', 'Notices & jobs', '\u2691'],
   ['record', 'My record', '\u2605'],
+  ['appraisals', 'My appraisals', '\u2191'],
   ['me', 'My profile', '\u25cf'],
   ['holidays', 'Holidays', '\u2600'],
   ['documents', 'Documents', '\u25a4'],
@@ -301,6 +303,7 @@ export default function MyPage({ me, onError, onSignOut }) {
           {tab === 'me' && <MyDetails employee={employee} onError={onError} />}
           {tab === 'notices' && <MyNotices onError={onError} />}
           {tab === 'record' && <MyRecord onError={onError} />}
+          {tab === 'appraisals' && <MyAppraisals onError={onError} />}
           {tab === 'holidays' && <MyHolidays onError={onError} />}
           {tab === 'documents' && <MyDocuments onError={onError} />}
           {tab === 'assets' && <MyAssets onError={onError} />}

@@ -148,16 +148,19 @@ test('an applied increment cannot be edited or deleted away', async () => {
   assert.equal(gone.status, 400);
 });
 
-test('an appraisal with no new salary is a review, not a rise', async () => {
+test('an appraisal with no new salary is GIVEN to the employee, never a rise (v2.57.52)', async () => {
+  const before = (await api('GET', `/api/employees/${employeeId}`)).body;
   const created = await api('POST', '/api/people/appraisals', {
     employee_id: employeeId,
     reviewed_on: '2026-10-02',
     rating: 'B',
     summary: 'doing well, revisit in April',
   });
-  const applied = await api('POST', `/api/people/appraisals/${created.body.id}/apply`);
-  assert.equal(applied.status, 400);
-  assert.match(applied.body.error, /set the new salary/);
+  const given = await api('POST', `/api/people/appraisals/${created.body.id}/apply`);
+  assert.equal(given.status, 200);
+  assert.ok(given.body.appraisal.applied_at, 'given, so it reaches their login');
+  const salaryOf = (b) => (b.employee || b).monthly_salary;
+  assert.equal(salaryOf(given.body.employee), salaryOf(before), 'and nobody is paid differently');
 });
 
 /* ---------------- assets ---------------- */

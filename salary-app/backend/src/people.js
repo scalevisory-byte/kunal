@@ -1057,7 +1057,7 @@ export function listAllAppraisals({ cycle, pending, limit = 300 } = {}) {
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   return db
     .prepare(
-      `SELECT a.*, e.name AS employee_name, e.monthly_salary, c.name AS company_name
+      `SELECT a.*, e.name AS employee_name, e.monthly_salary, e.company_id, c.name AS company_name
        FROM appraisals a
        JOIN employees e ON e.id = a.employee_id
        LEFT JOIN companies c ON c.id = e.company_id
@@ -1158,7 +1158,15 @@ export function applyAppraisal(id, { by } = {}) {
   if (!row) throw new Error('not found');
   if (row.applied_at) return { appraisal: withIncrement(row), employee: getEmployee(row.employee_id), applied: false };
   const to = Number(row.to_salary);
-  if (!(to > 0)) throw new Error('set the new salary before applying it');
+  /* No new salary - Good work, Target achieved, a promotion with no rise
+     (v2.57.52). Applying GIVES it to the employee: it reaches their login and
+     their celebration, and nobody's pay moves. It used to be refused, so a
+     recognition could never leave the office. */
+  if (!(to > 0)) {
+    db.prepare(`UPDATE appraisals SET applied_at = datetime('now') WHERE id = ?`).run(id);
+    audit({ who: by, action: 'given', entity: 'appraisals', entity_id: id, label: `appraisal for ${nameOf(row.employee_id)}` });
+    return { appraisal: withIncrement(getAppraisal(id)), employee: getEmployee(row.employee_id), applied: true };
+  }
 
   const employee = updateEmployee(row.employee_id, {
     monthly_salary: to,

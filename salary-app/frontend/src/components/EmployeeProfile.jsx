@@ -8,6 +8,8 @@ import AssetLedger from './people/AssetLedger.jsx';
 import EmployeePhoto from './EmployeePhoto.jsx';
 import { EMPLOYMENT_TYPES, MASKED } from '../../../shared/employeeMaster.js';
 import { RELIGIONS } from '../../../shared/festivals.js';
+import { designationOptions } from '../../../shared/designations.js';
+import { useDesignations } from '../designationList.js';
 
 /**
  * One employee's full record.
@@ -28,7 +30,7 @@ const SECTIONS = [
       // A branch is optional. Blank means "not in a branch", which is where
       // everybody starts and is a perfectly normal answer.
       ['branch_id', 'Branch', 'branch', 'leave empty if the company has only one place'],
-      ['designation', 'Designation', 'text'],
+      ['designation', 'Designation', 'designation'],
       ['department', 'Department', 'text'],
       ['employment_type', 'Employment type', 'select', '', ['', ...EMPLOYMENT_TYPES]],
       ['work_location', 'Work location', 'text', 'if they do not sit at the branch address'],
@@ -169,6 +171,7 @@ const JUMPS = [
 ];
 
 export default function EmployeeProfile({ employee, companies, employees: allEmployees = [], onPatch, onClose }) {
+  const designations = useDesignations(allEmployees);
   const [draft, setDraft] = useState(employee);
   /*
    * What this person is holding, from their own record.
@@ -306,6 +309,20 @@ export default function EmployeeProfile({ employee, companies, employees: allEmp
             />
             <span className="muted small">{hint}</span>
           </span>
+        ) : kind === 'designation' ? (
+          /* Picked from the office's list (Employees -> Designations), never typed. */
+          <select
+            value={value}
+            onChange={(e) => {
+              setDraft({ ...draft, [field]: e.target.value });
+              commit(field, e.target.value);
+            }}
+          >
+            <option value="">—</option>
+            {designationOptions(designations, value).map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
         ) : kind === 'select' ? (
           <select
             value={value}

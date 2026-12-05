@@ -12,6 +12,8 @@ import {
 import { employeeCodeProblem, tidyEmployeeCode } from '../../../shared/employeeCode.js';
 import { rupees } from '../format.js';
 import { todayIso } from '../../../shared/today.js';
+import { designationOptions } from '../../../shared/designations.js';
+import { useDesignations } from '../designationList.js';
 
 /**
  * ADDING SOMEBODY, PROPERLY.
@@ -73,6 +75,7 @@ export default function EmployeeForm({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [problems, setProblems] = useState({});
+  const designations = useDesignations(employees);
   const dupTimer = useRef(null);
 
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
@@ -458,8 +461,20 @@ function Field({ f, value, disabled = false, starred, problem, companies, branch
         );
       }
       case 'master':
-        /* Typed, with what the office already uses as suggestions - a fixed
-           list would mean a new designation needs a developer. */
+        /* A designation is PICKED from the office's own list (v2.57.52) - typed,
+           every typo became a suggestion the next person picked. The list is
+           kept on Employees -> Designations, so a new post needs no developer. */
+        if (f.master === 'designation') {
+          return (
+            <select value={v} onChange={(e) => onChange(e.target.value)}>
+              <option value="">Choose…</option>
+              {designationOptions(designations, v).map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          );
+        }
+        /* A department is still typed, with what the office uses as suggestions. */
         return (
           <>
             <input

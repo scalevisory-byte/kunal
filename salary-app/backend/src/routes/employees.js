@@ -18,7 +18,10 @@ import {
   updateEmployee,
   audit,
   verifyDocument,
+  getSetting,
+  setSetting,
 } from '../db.js';
+import { designationList, designationProposals, tidyDesignation } from '../../../shared/designations.js';
 import fs from 'node:fs';
 import { deleteDocumentFile, documentFile, documentLink, uploadDocument } from '../documents.js';
 import { documentStatus } from '../../../shared/documents.js';
@@ -138,6 +141,70 @@ employeesRouter.post('/sheet', upload.single('file'), async (req, res, next) => 
   } catch (err) {
     next(err);
   }
+});
+
+/*
+ * THE DESIGNATION LIST (v2.57.52). Dinesh: "uske sab ke letter sahi chahiye /
+ * ye dropdown se hi select hone chahiye". One list the forms pick from, kept
+ * in settings; until the office saves one it is what is on the records, each
+ * spelt right. Registered before /:id so the word is not read as an id.
+ */
+const designationBody = () => {
+  const employees = listEmployees({});
+  const stored = getSetting('designations', null);
+  const list = designationList(stored, employees);
+  const inUse = new Map();
+  for (const e of employees) {
+    const v = String(e.designation || '').trim();
+    if (v && e.active) inUse.set(v, (inUse.get(v) || 0) + 1);
+  }
+  return {
+    list,
+    stored: Array.isArray(stored) && stored.length > 0,
+    in_use: [...inUse].map(([name, count]) => ({ name, count, on_list: list.includes(name) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    proposals: designationProposals(employees),
+  };
+};
+
+employeesRouter.get('/designations', (req, res) => res.json(designationBody()));
+
+/** Save the list itself - add, remove, put right. Every entry in one format. */
+employeesRouter.put('/designations', (req, res) => {
+  const raw = Array.isArray(req.body?.list) ? req.body.list : null;
+  if (!raw) return res.status(400).json({ error: 'send the list' });
+  const list = [...new Set(raw.map(tidyDesignation).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  setSetting('designations', list, req.actor?.name || 'office');
+  res.json(designationBody());
+});
+
+/**
+ * Put the records right: each { from, to } renames everybody carrying `from`
+ * (left staff too, so a past payslip reprint reads the same) through
+ * updateEmployee, so every change is in that person's history. `to` joins the
+ * list. Nothing here is guessed - the office ticked each line.
+ */
+employeesRouter.post('/designations/apply', (req, res) => {
+  const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
+  const by = req.actor?.name || 'office';
+  const clean = changes
+    .map((c) => ({ from: String(c?.from || '').trim(), to: tidyDesignation(c?.to) }))
+    .filter((c) => c.from && c.to && c.from !== c.to);
+  if (!clean.length) return res.status(400).json({ error: 'nothing to change' });
+  let moved = 0;
+  const employees = listEmployees({});
+  for (const { from, to } of clean) {
+    for (const e of employees.filter((x) => String(x.designation || '').trim() === from)) {
+      updateEmployee(e.id, { designation: to, history_note: `Designation put right by ${by}` });
+      moved += 1;
+    }
+  }
+  const before = designationList(getSetting('designations', null), employees);
+  const gone = new Set(clean.map((c) => tidyDesignation(c.from)).filter((f) => !clean.some((c) => c.to === f)));
+  const list = [...new Set([...before.filter((d) => !gone.has(d)), ...clean.map((c) => c.to)])]
+    .sort((a, b) => a.localeCompare(b));
+  setSetting('designations', list, by);
+  res.json({ moved, ...designationBody() });
 });
 
 employeesRouter.get('/', (req, res) => {

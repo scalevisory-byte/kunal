@@ -20,6 +20,15 @@
 
 export const CELEBRATE_WITHIN_DAYS = 60;
 
+/**
+ * Recognition with no money in it is a party too (v2.57.52). Dinesh: "jisko
+ * appraisal mila tha uske login me nahi aa raha" - a Target achieved or a
+ * Good work appraisal had no new salary, so it could never be applied and was
+ * never celebrated. It is given (applied) like an increment, and then counts.
+ * An annual review or "other" with no rise is not a party; a cut never is.
+ */
+export const CELEBRATE_KINDS = ['target', 'good_work', 'promotion'];
+
 export const CELEBRATION_FIELDS = [
   'id',
   'cycle',
@@ -44,7 +53,7 @@ export function celebrationFor(appraisals = [], { today, within = CELEBRATE_WITH
       const to = Number(a.to_salary) || 0;
       return { ...a, from, to, rise: to - from, applied_on: dayOf(a.applied_at) };
     })
-    .filter((a) => a.rise > 0)
+    .filter((a) => a.rise > 0 || (CELEBRATE_KINDS.includes(a.kind) && (a.to <= 0 || a.rise === 0)))
     .filter((a) => {
       if (!now) return true;
       const age = daysBetween(a.applied_on, now);
@@ -58,11 +67,46 @@ export function celebrationFor(appraisals = [], { today, within = CELEBRATE_WITH
     cycle: best.cycle || '',
     kind: best.kind || '',
     from_salary: best.from,
-    to_salary: best.to,
-    increment: best.rise,
-    increment_pct: best.from > 0 ? Math.round((best.rise / best.from) * 1000) / 10 : null,
+    to_salary: best.rise > 0 ? best.to : null,
+    increment: best.rise > 0 ? best.rise : 0,
+    increment_pct: best.rise > 0 && best.from > 0 ? Math.round((best.rise / best.from) * 1000) / 10 : null,
     effective_from: best.effective_from || '',
     applied_on: best.applied_on,
   };
   return Object.fromEntries(CELEBRATION_FIELDS.map((k) => [k, out[k]]));
+}
+
+/**
+ * WHAT AN EMPLOYEE SEES OF THEIR OWN APPRAISALS (v2.57.52) - Dinesh: "employee
+ * login me appraisal show nahi ho raha, uska bhi option hona chahiye".
+ *
+ * Only what has been GIVEN (applied): a proposal can still change or be dropped,
+ * and somebody reading their own increment off a draft is told something the
+ * office has not decided. Once given, the review is theirs - the rating and the
+ * reviewer's summary included, as it would be handed to them on paper. Newest
+ * first; a whitelist, so a column added to the table does not travel by itself.
+ */
+export const MY_APPRAISAL_FIELDS = [
+  'id', 'cycle', 'kind', 'reviewed_on', 'reviewed_by', 'rating', 'summary',
+  'from_salary', 'to_salary', 'increment', 'increment_pct', 'effective_from', 'given_on',
+];
+
+export function myAppraisals(appraisals = []) {
+  return appraisals
+    .filter((a) => a && a.applied_at)
+    .map((a) => {
+      const from = Number(a.from_salary) || 0;
+      const to = Number(a.to_salary) || 0;
+      const rise = to > 0 ? to - from : 0;
+      const row = {
+        ...a,
+        from_salary: from || null,
+        to_salary: to > 0 ? to : null,
+        increment: rise,
+        increment_pct: rise && from > 0 ? Math.round((rise / from) * 1000) / 10 : null,
+        given_on: dayOf(a.applied_at),
+      };
+      return Object.fromEntries(MY_APPRAISAL_FIELDS.map((k) => [k, row[k] ?? null]));
+    })
+    .sort((x, y) => (x.given_on === y.given_on ? y.id - x.id : x.given_on < y.given_on ? 1 : -1));
 }

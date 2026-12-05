@@ -4,6 +4,9 @@ import { DOCUMENT_KINDS, kindLabel } from '../../../shared/documents.js';
 
 const when = (value) => String(value || '').replace('T', ' ').slice(0, 16);
 
+/** A picture or a PDF opens in the browser; the server says the same. */
+const viewable = (name) => /\.(pdf|png|jpe?g|gif|webp)$/i.test(String(name || ''));
+
 /**
  * Who somebody reports to.
  *
@@ -236,6 +239,17 @@ export default function EmployeeRecord({ employee, employees, onPatch, onError, 
                   <a href={doc.link?.url} target="_blank" rel="noreferrer">
                     {kindLabel(doc.kind)}
                   </a>
+                  {/* View opens it in a tab (a picture or a PDF); the name still
+                      downloads it. Anything else downloads either way - the
+                      server will not show an uploaded page as part of this app. */}
+                  {doc.link?.url && viewable(doc.file_name) && (
+                    <>
+                      {' '}
+                      <a className="linkish small" href={`${doc.link.url}&view=1`} target="_blank" rel="noreferrer">
+                        view
+                      </a>
+                    </>
+                  )}
                   <span className="muted small">
                     {' '}
                     — {doc.file_name}

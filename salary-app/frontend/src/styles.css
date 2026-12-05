@@ -576,7 +576,8 @@ table.sheet {
 table.sheet.leave-register { width: 100%; }
 table.sheet.leave-register th.sticky-name,
 table.sheet.leave-register td.sticky-name { width: 24%; }
-table.sheet.leave-register thead tr:first-child th:nth-child(2) { width: 20%; }
+table.sheet.leave-register thead tr:first-child th:nth-child(2) { width: 12%; }
+table.sheet.leave-register thead tr:first-child th:nth-child(3) { width: 10%; }
 /*
  * TWO SHAPES OF PANEL, AND THEY WANT OPPOSITE THINGS.
  *
@@ -7665,3 +7666,17 @@ table.sheet.ly-person tfoot td { font-weight: 600; border-top: 1px solid var(--l
 .ao-nature-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .ao-nature-tabs button { display: inline-flex; align-items: center; gap: 0.45rem; }
 .ao-nature-tabs button .chip-n { font-size: 0.75rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
+
+/* Employee of the month (v2.57.52) - one card, office dashboard and staff portal alike. */
+.star-card { border-left: 3px solid #d4a017; }
+.star-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.star-head h3 { margin: 0; flex: 1; }
+.star-badge { font-size: 1.4rem; }
+.star-acts { display: inline-flex; gap: 0.3rem; }
+.star-body { display: flex; gap: 1rem; align-items: center; margin-top: 0.75rem; }
+.star-body p { margin: 0.15rem 0; }
+.star-name { font-size: 1.15rem; }
+.star-reason { font-style: italic; }
+.avatar-xl { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-xl.avatar-none { display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+.star-choose .button-row { flex-wrap: wrap; }

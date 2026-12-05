@@ -1,3 +1,5 @@
+import { getStar } from '../starOfMonth.js';
+import { monthOf, starForStaff } from '../../../shared/starOfMonth.js';
 import { Router } from 'express';
 import { leaveBalanceFor, withLeaveContext } from '../leaveBalance.js';
 import { requireSelf } from '../auth.js';
@@ -20,7 +22,7 @@ import {
   updateEmployee,
 } from '../db.js';
 import { buildPayroll } from '../payroll.js';
-import { deleteDocumentFile, documentFile, uploadDocument } from '../documents.js';
+import { deleteDocumentFile, documentFile, sendDocumentFile, uploadDocument } from '../documents.js';
 import {
   createRequest,
   decideRequest,
@@ -52,7 +54,7 @@ import {
   listRecoveries,
   listAppraisals,
 } from '../people.js';
-import { celebrationFor } from '../../../shared/celebration.js';
+import { celebrationFor, myAppraisals } from '../../../shared/celebration.js';
 import { employeeReport } from '../../../shared/employeeReport.js';
 import { attendanceStatement } from '../../../shared/attendanceStatement.js';
 import { punchesByDay } from '../devices.js';
@@ -750,7 +752,7 @@ meRouter.get('/documents/:id/file', (req, res) => {
   const file = documentFile(doc);
   if (!file) return res.status(404).json({ error: 'the file is missing' });
   res.setHeader('cache-control', 'private, max-age=60');
-  res.download(file, doc.file_name || 'document');
+  sendDocumentFile(res, file, doc.file_name || 'document', req.query.view === '1');
 });
 
 /** They may take back one THEY sent in — not one the office filed. */
@@ -943,6 +945,28 @@ meRouter.get('/holidays', (req, res) => {
  */
 meRouter.get('/celebration', (req, res) => {
   res.json({ celebration: celebrationFor(listAppraisals(req.employeeId), { today: todayIso() }) });
+});
+
+/**
+ * EMPLOYEE OF THE MONTH - the one thing on a staff login about somebody else,
+ * so it travels in STAR_FIELDS only (shared/starOfMonth.js): who, their post,
+ * the reason. The photo route can only ever serve THIS month's star.
+ */
+meRouter.get('/star', (req, res) => {
+  res.json({ star: starForStaff(getStar(monthOf(todayIso()))) });
+});
+meRouter.get('/star/photo', (req, res) => {
+  const star = getStar(monthOf(todayIso()));
+  const doc = star && newestPhoto(star.employee_id);
+  const file = doc && documentFile(doc);
+  if (!file) return res.status(404).json({ error: 'no photograph on file' });
+  res.setHeader('cache-control', 'private, max-age=3600');
+  res.sendFile(file);
+});
+
+/** Their own appraisals, once given - never a draft (shared/celebration.js). */
+meRouter.get('/appraisals', (req, res) => {
+  res.json({ appraisals: myAppraisals(listAppraisals(req.employeeId)) });
 });
 
 meRouter.get('/record', (req, res) => {

@@ -1170,6 +1170,7 @@ function Shell() {
         {tab === 'dashboard' && (
           <Dashboard
             mayUse={mayUse}
+            mayWrite={!Array.isArray(me?.abilities) || me.abilities.includes('write')}
             period={period}
             periods={periods}
             payroll={payroll && { ...payroll, rows: visibleRows }}

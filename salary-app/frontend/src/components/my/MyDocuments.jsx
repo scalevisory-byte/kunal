@@ -150,7 +150,14 @@ export default function MyDocuments({ onError }) {
                     <td className="right">
                       <a className="linkish small" href={`/api/me/documents/${d.id}/file`} download>
                         Download
-                      </a>{' '}
+                      </a>{/\.(pdf|png|jpe?g|gif|webp)$/i.test(d.file_name || '') && (
+                        <>
+                          {' '}
+                          <a className="linkish small" href={`/api/me/documents/${d.id}/file?view=1`} target="_blank" rel="noreferrer">
+                            View
+                          </a>
+                        </>
+                      )}{' '}
                       {state.key === 'unchecked' && (
                         <button className="ghost small" onClick={() => takeBack(d)}>
                           Remove

@@ -2956,7 +2956,14 @@ export async function handle(method, path, body) {
           };
         }
         const to = Number(row.to_salary);
-        if (!(to > 0)) throw new HttpError(400, 'set the new salary before applying it');
+        /* No new salary: GIVE it - it reaches their login, nobody's pay moves
+           (v2.57.52, the same rule as the server). */
+        if (!(to > 0)) {
+          row.applied_at = stampNow();
+          auditLine({ who: by, action: 'given', entity: 'appraisals', entity_id: id, label: `appraisal for ${employeeOf(row.employee_id)?.name || ''}` });
+          save();
+          return { appraisal: withIncrement(withPerson(row)), employee: employeeOf(row.employee_id), applied: true };
+        }
         const employee = await handle('PATCH', `/employees/${row.employee_id}`, {
           monthly_salary: to,
         });

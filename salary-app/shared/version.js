@@ -20,10 +20,25 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.51';
+export const VERSION = '2.57.52';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.52',
+    date: '5 Dec 2026',
+    title: 'Designations from a list, appraisals on the employee login, Employee of the month',
+    items: [
+      'Designation is now picked from a list everywhere - the joining form, the staff table and the employee record. Nobody types it, so no new misspelling can appear.',
+      'Employees -> Designations lists every misspelt or differently written designation on file (JR HOTEL CONSULANT, CONSUTANT, GURD...) with the right spelling beside it. Tick and press Correct - each person moves, and it is in their history. Add, rename or remove designations from the same panel.',
+      'Leave -> Balances shows Company and Department as two separate columns (it used to show the department in place of the company).',
+      'An uploaded document has a "view" link that opens a PDF or a photo straight in the browser. The name still downloads it.',
+      'Appraisals: a Good work, Target achieved or Promotion appraisal with no salary change can now be given ("Give to employee"). Until now it could never be applied, so it never reached the employee and no celebration popup came.',
+      'Staff login: a new "My appraisals" page lists every appraisal given to them, with the rating, the summary and any increment. Drafts are not shown.',
+      'The office dashboard lists the appraisals given this month beside joinees and birthdays.',
+      'Employee of the month: choose one person on the dashboard. Their photo, post and the reason show on the dashboard and on every staff login for the whole month.',
+    ],
+  },
   {
     version: '2.57.51',
     date: '5 Dec 2026',

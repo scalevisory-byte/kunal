@@ -132,7 +132,7 @@ function LopRegister({ payroll }) {
                     <td className="row-no">{i + 1}</td>
                     <td className="sticky-name" title={l.employee_code || ''}>
                       {l.employee_name}
-                      <div className="muted small">{l.department || l.company_name || ''}</div>
+                      <div className="muted small">{[l.company_name, l.department].filter(Boolean).join(' · ')}</div>
                     </td>
                     <td className="num">{dash(l.marks.CL)}</td>
                     <td className="num">{dash(l.marks.SL)}</td>
@@ -368,7 +368,8 @@ function RuleMonth({ lines, totals }) {
             <tr>
               <th className="row-no">#</th>
               <th className="sticky-name">Employee</th>
-              <th>Company / department</th>
+              <th>Company</th>
+              <th>Department</th>
               <th className="num" title="Casual leave">CL</th>
               <th className="num" title="Sick leave">SL</th>
               <th className="num" title="Unpaid leave">UL</th>
@@ -384,7 +385,8 @@ function RuleMonth({ lines, totals }) {
               <tr key={l.employee_id}>
                 <td className="row-no">{i + 1}</td>
                 <td className="sticky-name" title={l.employee_code || ''}>{l.employee_name}</td>
-                <td className="muted">{l.department || l.company_name || ''}</td>
+                <td className="muted">{l.company_name || '-'}</td>
+                <td className="muted">{l.department || '-'}</td>
                 <td className="num">{dash(l.marks.CL)}</td>
                 <td className="num">{dash(l.marks.SL)}</td>
                 <td className="num">{dash(l.marks.UL)}</td>

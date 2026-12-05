@@ -132,6 +132,19 @@ export const HELP = [
     note: 'The office’s own working notes about you are NOT here. Only what was issued to you — a warning, an appreciation, a penalty you were told about — is yours to read.',
   },
   {
+    id: 'my-appraisals',
+    staff: true,
+    title: 'My appraisals, and employee of the month',
+    tab: 'appraisals',
+    keywords: ['appraisal', 'increment', 'rise', 'rating', 'review', 'promotion', 'good work', 'target', 'employee of the month', 'star', 'badhotri', 'pagar badha'],
+    lines: [
+      '**My appraisals** lists every appraisal the office has given you — what it was for, the rating, what the reviewer wrote, and any change in salary with the date it starts.',
+      '**A congratulations pops up** on your dashboard the first time you sign in after an increment, a promotion, a target achieved or a good-work appraisal is given to you.',
+      '**Employee of the month** is on your dashboard for the whole month, with their photograph and why they were chosen.',
+    ],
+    note: 'An appraisal the office is still working on is not shown. It appears only once it is given to you.',
+  },
+  {
     id: 'my-hours',
     staff: true,
     title: 'My hours \u2014 in, out and what the day came to',
@@ -1251,6 +1264,18 @@ export const HELP = [
     note: 'A name somebody has ALREADY mixed — McDonald, D’Souza, DiMaggio — is left exactly as it is. There is no telling a deliberate capital from an accidental one, and “fixing” those is how a register ends up with names their owners do not recognise. This only takes the shouting out.',
   },
   {
+    id: 'designations',
+    title: 'Designations — one list, spelt right',
+    tab: 'employees',
+    keywords: ['designation', 'post', 'pad', 'job title', 'spelling', 'consultant', 'dropdown', 'list', 'galat spelling'],
+    lines: [
+      '**Every designation box is a dropdown** - on the joining form, the staff table and the employee record. Nobody types one, so a new misspelling cannot appear.',
+      '**Employees → Designations** lists what on the records is misspelt or written another way (JR HOTEL CONSULANT, GURD, Jr. Hotel consultant) with the right spelling beside it. Untick anything you disagree with and press *Correct*: everybody carrying it moves, and it is in their history.',
+      'The same panel keeps the list: add a new designation, rename one (everybody on it moves with it), or remove one nobody carries.',
+    ],
+    note: 'A word is mended only when it is one or two letters from a real one, and only when exactly one real word is that close. Anything else is left as typed for you to decide.',
+  },
+  {
     id: 'bulk-employees',
     title: 'Updating the staff list in Excel',
     tab: 'employees',
@@ -1365,9 +1390,12 @@ export const HELP = [
     keywords: [
       'appraisal', 'appraisal sheet', 'increment', 'target', 'good work', 'uniform', 'discipline', 'punctual',
       'auto appraisal', 'performance', 'rating', 'kaam accha', 'target achieved', 'salary increase',
+      'give to employee', 'celebration', 'popup', 'employee of the month', 'star of the month',
     ],
     lines: [
       '**People → Performance Reviews → Record an appraisal** now asks **what it is for**: salary increment, target achieved, good work, promotion, yearly review or something else. Only an increment needs a new salary.',
+      '**Give it to them.** An increment is applied with *Apply the increment*; an appraisal with no new salary (good work, target achieved, a promotion with no rise) is given with *Give to employee*. Only then does it reach their login - *My appraisals*, the congratulations popup, and the dashboard\'s *Appraisals given* list. A saved appraisal that was never applied or given is still the office\'s draft.',
+      '**Employee of the month** is chosen on the dashboard card of that name - pick the person, write why, Save. Their photo (from their Employees record) shows there and on every staff login for the whole month.',
       '**Reports → Monthly appraisal sheet** lays the month out for everybody against five things: **uniform** (the morning walk), **discipline** (warnings on file this month), **time** (late in or early out against their own shift), **attendance** (days of pay lost) and **target** (ticked by you — met or not met).',
       'Filter to *Clear on all five*, *Nothing against them* or *Something against them*; print it or take it to Excel; **appraise** on a row opens People.',
     ],

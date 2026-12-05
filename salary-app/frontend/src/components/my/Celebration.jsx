@@ -96,10 +96,24 @@ export default function Celebration({ name }) {
       <div className="modal celebrate" role="dialog" aria-label="Congratulations" onClick={(e) => e.stopPropagation()}>
         <div className="celebrate-burst" aria-hidden="true">🎉</div>
         <h2>Congratulations{first ? `, ${first}` : ''}!</h2>
-        <p className="celebrate-lead">
-          Your {kind && kind !== 'Salary increment' ? `${kind.toLowerCase()} ` : ''}increment is through
-          {party.cycle ? ` for ${party.cycle}` : ''}.
-        </p>
+        {party.increment > 0 ? (
+          <p className="celebrate-lead">
+            Your {kind && kind !== 'Salary increment' ? `${kind.toLowerCase()} ` : ''}increment is through
+            {party.cycle ? ` for ${party.cycle}` : ''}.
+          </p>
+        ) : (
+          /* Recognition with no money in it - Good work, Target achieved, a
+             promotion. Said as what it is, with no figures. */
+          <p className="celebrate-lead">
+            {party.kind === 'promotion'
+              ? 'You have been promoted'
+              : party.kind === 'target'
+                ? 'You have achieved your target'
+                : 'Your good work has been recognised'}
+            {party.cycle ? ` (${party.cycle})` : ''}. It is on your record - see My appraisals.
+          </p>
+        )}
+        {party.increment > 0 && (
         <div className="celebrate-figures">
           <div>
             <b>+{rupees(party.increment)}</b>
@@ -110,7 +124,8 @@ export default function Celebration({ name }) {
             <em>your new monthly salary</em>
           </div>
         </div>
-        {party.effective_from ? (
+        )}
+        {party.increment > 0 && party.effective_from ? (
           <p className="muted small">From {longDate(party.effective_from)}. It shows on your payslip from that month.</p>
         ) : null}
         <button className="primary" onClick={close}>Thank you</button>

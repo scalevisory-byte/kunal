@@ -8,6 +8,7 @@ import { kindIcon } from '../../../../shared/announcements.js';
 import { hoursForEmployee } from '../../../../shared/lateEarly.js';
 import PunchNow from '../PunchNow.jsx';
 import Celebration from './Celebration.jsx';
+import StarOfMonth from '../StarOfMonth.jsx';
 import { isClosed, isOverdue } from '../../../../shared/taskDesk.js';
 import { todayIso } from '../../../../shared/today.js';
 
@@ -165,6 +166,8 @@ export default function MyDashboard({ employee, months, onGo, onError }) {
           nine to do. Everything below is a report on a day already worked. */}
       <MyPunch onPunched={() => setTick((n) => n + 1)} />
       <Celebration name={employee?.name} />
+      {/* The month's star, on every staff login for the whole month. */}
+      <StarOfMonth staff />
 
       <div className="my-cards">
         <article className={`my-card tone-${stateTone}`}>

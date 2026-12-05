@@ -3677,11 +3677,16 @@ test('THE FILTER BAR ACTUALLY FILTERS', () => {
   assert.ok([...body.matchAll(/payroll=\{shown\}/g)].length >= 8);
 });
 
-test('the leave register column says what it actually shows', () => {
-  /* It renders `department || company_name`, so "Company" was wrong on
-     every row that has a department — nearly all of them on the live
-     server. */
-  assert.match(src('components/Leave.jsx'), /Company \/ department/);
+test('the leave register shows Company and Department as two columns (v2.57.52)', () => {
+  /* One cell rendering `department || company_name` read as the wrong company
+     on every row with a department - Dinesh: "company aur department wrong".
+     Each is its own column now, on every leave register that lists people. */
+  for (const file of ['components/Leave.jsx', 'components/LeaveYearly.jsx', 'components/LeaveRegister.jsx']) {
+    const body = src(file);
+    assert.doesNotMatch(body, /department \|\| (row|l)\.company_name/, file);
+    assert.match(body, /<th[^>]*>Company<\/th>/, file);
+    assert.match(body, /<th[^>]*>Department<\/th>/, file);
+  }
 });
 
 test('the profile in the corner is a BUTTON, not something that looks like one', () => {

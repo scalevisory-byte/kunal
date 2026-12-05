@@ -1,3 +1,5 @@
+import { clearStar, getStar, listStars, setStar } from '../starOfMonth.js';
+import { monthOf, validMonth } from '../../../shared/starOfMonth.js';
 import { cancelTransfer, createTransfer, getTransfer, listTransfers, receiveTransfer, transfersForAsset } from '../assetTransfers.js';
 import { deleteSavedReport, getSavedReport, listSavedReports, saveReport, updateSavedReport } from '../assetSavedReports.js';
 import { runSavedReport } from '../../../shared/savedAssetReport.js';
@@ -391,6 +393,22 @@ peopleRouter.delete('/notes/:id', (req, res) => {
 });
 
 /* ---------------- appraisals ---------------- */
+
+/* ---------------- employee of the month (v2.57.52) ---------------- */
+peopleRouter.get('/star', (req, res) => {
+  const month = validMonth(req.query.month) ? req.query.month : monthOf(todayIso());
+  res.json({ month, star: getStar(month), recent: listStars(12) });
+});
+peopleRouter.put('/star/:month', (req, res) => {
+  try {
+    res.json({ star: setStar(req.params.month, req.body || {}, who(req)) });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+peopleRouter.delete('/star/:month', (req, res) => {
+  res.json({ removed: clearStar(req.params.month, who(req)) });
+});
 
 peopleRouter.get('/appraisals', (req, res) => {
   const employeeId = Number(req.query.employee_id) || null;

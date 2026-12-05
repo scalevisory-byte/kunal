@@ -114,7 +114,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   const printPerson = (row) =>
     printReport({
       title: `${row.name} — leave month by month`,
-      subtitle: `${year} · ${row.department || row.company_name || ''}`,
+      subtitle: `${year} · ${[row.company_name, row.department].filter(Boolean).join(' · ')}`,
       meta: [`Used ${days(row.yearly.used)} of ${policy.yearly_limit}`, `Left ${days(row.yearly.left)}`],
       columns: [
         col('Month', (l) => MONTH_LONG[l.m - 1]),
@@ -171,7 +171,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             columns: [
               col('#', (_r, i) => i + 1, '4%'),
               col('Employee', (r) => r.name),
-              col('Company / department', (r) => r.department || r.company_name || ''),
+              col('Company', (r) => r.company_name || ''),
+              col('Department', (r) => r.department || ''),
               num('CL', (r) => dash(monthOf(r, show).CL)),
               num('SL', (r) => dash(monthOf(r, show).SL)),
               num('Unpaid (UL)', (r) => dash(monthOf(r, show).UL)),
@@ -191,7 +192,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
       columns: [
         col('#', (_r, i) => i + 1, '4%'),
         col('Employee', (r) => r.name),
-        col('Company / department', (r) => r.department || r.company_name || ''),
+        col('Company', (r) => r.company_name || ''),
+              col('Department', (r) => r.department || ''),
         num('CL', (r) => dash(r.yearly.CL)),
         num('SL', (r) => dash(r.yearly.SL)),
         num('Unpaid (UL)', (r) => dash(off(r, 'UL'))),
@@ -284,7 +286,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             <thead>
               <tr>
                 <th className="sticky-name">Employee</th>
-                <th>Company / department</th>
+                <th>Company</th>
+                <th>Department</th>
                 {monthsWithData.map((m) => (
                   <th key={m} className="num" title={`Days counted towards the limit in ${MONTH_LONG[m - 1]}`}>
                     {MONTHS[m - 1]}
@@ -304,7 +307,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                       </button>
                     ) : row.name}
                   </td>
-                  <td className="muted">{row.department || row.company_name}</td>
+                  <td className="muted">{row.company_name || '-'}</td>
+                  <td className="muted">{row.department || '-'}</td>
                   {monthsWithData.map((m) => {
                     const line = monthOf(row, m);
                     const n = usedOf(line);
@@ -321,7 +325,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={monthsWithData.length + 4} className="empty">Nobody on the list.</td>
+                  <td colSpan={monthsWithData.length + 5} className="empty">Nobody on the list.</td>
                 </tr>
               )}
             </tbody>
@@ -334,7 +338,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           <thead>
             <tr>
               <th className="sticky-name">Employee</th>
-              <th>Company / department</th>
+              <th>Company</th>
+                <th>Department</th>
               <th className="num" title="Casual leave">CL</th>
               <th className="num" title="Sick leave">SL</th>
               <th className="num" title="Unpaid leave">UL</th>
@@ -374,7 +379,8 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                       </button>
                     ) : row.name}
                   </td>
-                  <td className="muted">{row.department || row.company_name}</td>
+                  <td className="muted">{row.company_name || '-'}</td>
+                  <td className="muted">{row.department || '-'}</td>
                   <td className="num">{dash(src.CL)}</td>
                   <td className="num">{dash(src.SL)}</td>
                   <td className="num">{dash(src.UL)}</td>
@@ -402,7 +408,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                 </tr>
                 {isOpen && (
                   <tr className="ly-person-months">
-                    <td colSpan={12}>
+                    <td colSpan={13}>
                       {lines.length ? (
                         <table className="sheet ly-person">
                           <thead>
@@ -457,7 +463,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             })}
             {!filtered.length && (
               <tr>
-                <td colSpan={12} className="empty">
+                <td colSpan={13} className="empty">
                   {onlyNear ? 'Nobody is close to the limit.' : onlyAway ? 'Nobody has a day away this year.' : 'Nobody on the list yet.'}
                 </td>
               </tr>

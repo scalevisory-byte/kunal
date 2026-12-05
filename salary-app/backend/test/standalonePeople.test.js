@@ -123,10 +123,14 @@ test('an applied increment cannot be edited or deleted', async () => {
   await assert.rejects(() => api('DELETE', `/people/appraisals/${a.id}`), /stays on the record/);
 });
 
-test('an increment with no new salary cannot be applied', async () => {
+test('an appraisal with no new salary is GIVEN, and nobody is paid differently (v2.57.52)', async () => {
   const { api, employee } = await freshStore();
-  const a = await api('POST', '/people/appraisals', { employee_id: employee.id, rating: 'B' });
-  await assert.rejects(() => api('POST', `/people/appraisals/${a.id}/apply`, {}), /set the new salary/);
+  const before = employee.monthly_salary;
+  const a = await api('POST', '/people/appraisals', { employee_id: employee.id, rating: 'B', kind: 'good_work' });
+  const given = await api('POST', `/people/appraisals/${a.id}/apply`, {});
+  assert.equal(given.applied, true);
+  assert.ok(given.appraisal.applied_at, 'it is given, so it reaches their login');
+  assert.equal(given.employee.monthly_salary, before, 'and the salary does not move');
 });
 
 /* ---------------- expense claims ---------------- */
