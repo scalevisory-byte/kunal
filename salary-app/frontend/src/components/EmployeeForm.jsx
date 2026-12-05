@@ -298,6 +298,7 @@ export default function EmployeeForm({
                   companies={companies}
                   branches={branches}
                   employees={employees}
+                  designations={designations}
                   onChange={(v) => {
                     if (f.field === 'code') {
                       setCodeTouched(true);
@@ -385,7 +386,7 @@ function groupsOf(fields) {
   return out;
 }
 
-function Field({ f, value, disabled = false, starred, problem, companies, branches, employees, onChange }) {
+function Field({ f, value, disabled = false, starred, problem, companies, branches, employees, designations = [], onChange }) {
   const v = value === undefined || value === null ? '' : value;
   /*
    * THE TEXT AND THE STAR MUST BE ONE ELEMENT.

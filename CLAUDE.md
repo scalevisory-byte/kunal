@@ -2287,6 +2287,10 @@ Five messages off his live screens. `shared/designations.js`, `frontend/src/desi
   given ones only, with rating and summary (once given they are theirs, as on paper).
 - **Office dashboard**: *Appraisals given* this month in the joinees/birthdays card (rise
   shown only with the salary right); `listAllAppraisals` now carries `e.company_id`.
+- **v2.57.53 hotfix, found by taking screenshots after shipping:** the list was read in
+  `EmployeeForm` and used inside `Field`, a SEPARATE component, so the Add employee form's
+  Employment tab threw *"designations is not defined"* and went blank. Vite does not catch an
+  undefined name (fourth time). `Field` now takes `designations` as a prop; a test pins it.
 - **Employee of the month** (*"full month photo ke saath sabko dikhna chahiye"*):
   `employee_of_month` (month PK), chosen on the dashboard card by a login with `write`
   (`PUT/DELETE /api/people/star/:month`), never by a rule. Staff read `GET /api/me/star` in

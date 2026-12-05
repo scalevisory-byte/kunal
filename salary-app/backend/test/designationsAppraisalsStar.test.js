@@ -181,3 +181,13 @@ test('a Good work appraisal is GIVEN, reaches the employee, and gets a celebrati
   assert.equal((await call('PUT', `/api/people/star/${month}`, { employee_id: pid })).status, 403, 'a staff login cannot choose');
   cookie = officeCookie;
 });
+
+test('the joining form hands the list to the field that draws it (v2.57.52 hotfix)', () => {
+  /* The list was read in EmployeeForm and used inside Field, a separate
+     component - so the Employment tab threw "designations is not defined" and
+     the Add employee form went blank. Vite does not catch an undefined name. */
+  const form = read('frontend/src/components/EmployeeForm.jsx');
+  const field = form.slice(form.indexOf('function Field('));
+  assert.match(field.slice(0, field.indexOf(')')), /designations/, 'Field takes the list as a prop');
+  assert.match(form, /<Field[\s\S]{0,400}designations=\{designations\}/, 'and is given it');
+});

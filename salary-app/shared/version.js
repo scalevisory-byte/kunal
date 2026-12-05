@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.52';
+export const VERSION = '2.57.53';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.53',
+    date: '5 Dec 2026',
+    title: 'Add employee form fixed',
+    items: [
+      'In 2.57.52 the Add employee form went blank on its second tab (the job details) because of the new designation list. Fixed - the form opens on every tab and the designation is picked from the list.',
+    ],
+  },
   {
     version: '2.57.52',
     date: '5 Dec 2026',
