@@ -905,9 +905,8 @@ reportsRouter.get('/leave.csv', (req, res) => {
       ['Employee', (r) => r.name],
       ['Company', (r) => r.company_name || ''],
       ['Department', (r) => r.department || ''],
-      ['CL', (r) => r.yearly.CL || 0],
-      ['SL', (r) => r.yearly.SL || 0],
-      ['UL', (r) => r.yearly.off.UL || 0],
+      // One Leave column, as the screen has it (v2.57.54): CL + SL + UL.
+      ['Leave', (r) => (r.yearly.CL || 0) + (r.yearly.SL || 0) + (r.yearly.off.UL || 0)],
       ['Absent', (r) => r.yearly.off.A || 0],
       ['No approval (AD counts 2)', (r) => r.yearly.off.AD || 0],
       ['Used', (r) => r.yearly.used],

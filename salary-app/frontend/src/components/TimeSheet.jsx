@@ -455,6 +455,42 @@ export default function TimeSheet({ period, rows, onSave, onPatchPeriod, locked,
     return found;
   }, [rows, total, grace, deductLunch, period]);
 
+  /*
+   * TICKING "LUNCH IS INSIDE THE DAY" RE-WORKS THE DAYS ALREADY STORED
+   * (v2.57.54). Each day keeps the minutes it was saved with, so switching
+   * the rule alone left every clocked day carrying the old figure - Vishal
+   * Katariya's 1 December went on reading -33 after lunch stopped coming off.
+   *
+   * Only a day whose stored figure is exactly what the OLD rule gives is
+   * re-worked: that one came off the clock. A figure somebody typed over the
+   * clock is not the clock's, is left as it is, and is counted in the
+   * confirmation. The whole month, not the view, as Count every minute does.
+   */
+  const lunchRework = (nextDeduct) => {
+    const change = [];
+    let typed = 0;
+    for (const row of rows) {
+      const att = row.attendance || {};
+      for (let d = 1; d <= total; d += 1) {
+        const entry = att[d];
+        if (!entry || !hasTimes(entry)) continue;
+        const code = String(entry.code || '').trim().toUpperCase();
+        const now = Number(entry.minutes) || 0;
+        const judge = (deduct) =>
+          minutesForMark(entry, { hoursPerDay: hoursOf(row), code, deductLunch: deduct, graceMinutes: grace });
+        const was = judge(deductLunch);
+        const next = judge(nextDeduct);
+        if (was === next) continue;
+        if (now !== was) {
+          typed += 1;
+          continue;
+        }
+        change.push({ employee_id: row.employee_id, day: d, minutes: next });
+      }
+    }
+    return { change, typed };
+  };
+
   const countEveryMinute = async () => {
     if (!graceDays.length) return;
     const who = new Set(graceDays.map(({ row }) => row.employee_name));
@@ -880,7 +916,30 @@ export default function TimeSheet({ period, rows, onSave, onPatchPeriod, locked,
                 ) {
                   return;
                 }
-                onPatchPeriod({ lunch_paid: on ? 1 : 0 });
+                const { change, typed } = lunchRework(!on);
+                if (
+                  typed &&
+                  !window.confirm(
+                    `${typed} ${typed === 1 ? 'day carries a figure' : 'days carry figures'} typed over the clock. ` +
+                      `${typed === 1 ? 'It is' : 'They are'} left as typed; the other ${change.length} ` +
+                      `${change.length === 1 ? 'day is' : 'days are'} worked out again.`
+                  )
+                ) {
+                  return;
+                }
+                (async () => {
+                  try {
+                    await onPatchPeriod({ lunch_paid: on ? 1 : 0 });
+                    if (change.length) {
+                      setStatus('Working the days out again…');
+                      await onSave(change);
+                      setStatus(`${change.length} ${change.length === 1 ? 'day' : 'days'} worked out again`);
+                      onReload?.();
+                    }
+                  } catch (err) {
+                    setStatus(err.message || 'could not be saved');
+                  }
+                })();
               }}
             />
             Lunch is inside the day

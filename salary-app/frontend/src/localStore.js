@@ -1839,6 +1839,14 @@ export async function handle(method, path, body) {
     if (db.periods.some((p) => p.year === year && p.month === month)) {
       throw new HttpError(409, 'that month already exists');
     }
+    /* The office's usual day carries in from the latest month before this
+       one, exactly as the server does it (USUAL_DAY_FIELDS in db.js). */
+    const before =
+      [...db.periods]
+        .sort((a, b) => b.year * 12 + b.month - (a.year * 12 + a.month))
+        .find((p) => p.year * 12 + p.month < year * 12 + month) ||
+      [...db.periods].sort((a, b) => b.year * 12 + b.month - (a.year * 12 + a.month))[0] ||
+      null;
     const period = {
       id: nextId(),
       year,
@@ -1846,10 +1854,10 @@ export async function handle(method, path, body) {
       label: String(body.label || '').trim() || `${MONTH_NAMES[month - 1]} ${year}`,
       // Fixed at 26, exactly as the server does it.
       working_days: STANDARD_WORKING_DAYS,
-      hours_per_day: Number(body.hours_per_day) || 9,
+      hours_per_day: Number(body.hours_per_day) || Number(before?.hours_per_day) || 9,
       pt_threshold: body.pt_threshold === undefined ? 12000 : Number(body.pt_threshold),
       pt_amount: body.pt_amount === undefined ? 200 : Number(body.pt_amount),
-      lunch_paid: body.lunch_paid ? 1 : 0,
+      lunch_paid: body.lunch_paid !== undefined ? (body.lunch_paid ? 1 : 0) : before?.lunch_paid ? 1 : 0,
       // The late/early rule, per month. 'hours' is the default and charges
       // nothing for lateness as such - exactly as the server has it.
       /* One of three. Anything unrecognised falls back to 'hours', the
@@ -1860,10 +1868,10 @@ export async function handle(method, path, body) {
       late_concession_minutes:
         body.late_concession_minutes === undefined ? 300 : Number(body.late_concession_minutes),
       late_grace_minutes: Number(body.late_grace_minutes) || 0,
-      shift_in: body.shift_in || '09:30',
-      shift_lunch_out: body.shift_lunch_out || '',
-      shift_lunch_in: body.shift_lunch_in || '',
-      shift_out: body.shift_out || '18:30',
+      shift_in: body.shift_in || before?.shift_in || '09:30',
+      shift_lunch_out: body.shift_lunch_out ?? before?.shift_lunch_out ?? '',
+      shift_lunch_in: body.shift_lunch_in ?? before?.shift_lunch_in ?? '',
+      shift_out: body.shift_out || before?.shift_out || '18:30',
       locked: 0,
     };
     db.periods.push(period);

@@ -127,14 +127,15 @@ test("the leave balance file is the Leave tab's register, figure for figure", as
   assert.equal(res.status, 200);
   const text = (await res.text()).replace(/^﻿/, '');
   const [head, ...lines] = text.trim().split('\n');
-  assert.match(head, /CL,SL,UL,Absent,No approval \(AD counts 2\),Used,Left of 20,Half day/);
+  // v2.57.54: one Leave column, as the screen has it.
+  assert.match(head, /Department,Leave,Absent,No approval \(AD counts 2\),Used,Left of 20,Half day/);
   assert.doesNotMatch(head, /allowed|PL/, 'not the old quota file');
   const mine = lines.find((l) => l.includes('File Person'));
   assert.ok(mine, 'the person is in the file');
   assert.ok(!lines.some((l) => l.includes('Not In This Company')), 'the company filter narrows the file');
   const cells = mine.split(',');
   const at = (name) => cells[head.split(',').indexOf(name)];
-  assert.equal(Number(at('CL')), reg.yearly.CL);
+  assert.equal(Number(at('Leave')), reg.yearly.CL + reg.yearly.SL + (reg.yearly.off.UL || 0));
   assert.equal(Number(at('Absent')), reg.yearly.off.A);
   assert.equal(Number(at('Used')), reg.yearly.used);
   assert.equal(Number(at('Left of 20')), reg.yearly.left);

@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.53';
+export const VERSION = '2.57.54';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.54',
+    date: '5 Dec 2026',
+    title: 'A new month keeps the lunch rule; one Leave column and every month on the leave register',
+    items: [
+      'Opening a month from the month picker now carries the office\'s usual day from the month before it: whether lunch is inside the day, the usual in and out time, and the usual lunch. Before this, December started with lunch coming off the hours and 09:30-18:30, whatever November had - which is why a 10:17-19:14 day with a 30-minute lunch read -33.',
+      'The late/early rule, the grace and the leave rule are not carried - a new month still starts on today\'s rules for those.',
+      'Ticking or unticking "Lunch is inside the day" on the Time tab now works out again every clocked day already on the month, so the - / + minutes follow the new rule straight away. A figure somebody typed over the clock is left as typed and counted in the question.',
+      'A month already open is not changed by this update. If December reads lunch as coming off, tick "Lunch is inside the day" on its Time tab once.',
+      'Leave -> Balances: CL, SL and UL are one Leave column now (hover the figure for the split). Absent and No approval stay apart. The printout and the downloaded file match.',
+      'Leave -> Balances: "Whole year" and "Month by month" are two buttons at the top. Month by month shows every month, January to December, with a dash where nothing was counted. One month on its own is still in the box beside them.',
+    ],
+  },
   {
     version: '2.57.53',
     date: '5 Dec 2026',

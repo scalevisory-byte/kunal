@@ -1726,15 +1726,48 @@ export function findPeriod(year, month) {
   return db.prepare(`SELECT * FROM periods WHERE year = ? AND month = ?`).get(year, month) || null;
 }
 
+/*
+ * THE OFFICE'S USUAL DAY CARRIES INTO A NEW MONTH (v2.57.54).
+ *
+ * Dinesh, on Vishal Katariya's 1 December: 10:17-19:14 with a 30-minute
+ * lunch read "-33 minutes". November ran with "Lunch is inside the day"
+ * ticked; December was opened from the month picker, which named only the
+ * hours and the PT slab - so every column below fell back to its default
+ * (lunch deducted, 09:30-18:30, no usual lunch) and the office's day quietly
+ * changed on the 1st with nobody deciding it.
+ *
+ * These five describe how the office works, not a rule chosen for a month,
+ * so a new month starts from the latest month before it. The late/early
+ * policy, the grace and the leave rule are deliberately NOT here: each has
+ * its own constant for what a month opened today starts on. Anything the
+ * caller names still wins, and a month already in the table is never touched.
+ */
+export const USUAL_DAY_FIELDS = ['lunch_paid', 'shift_in', 'shift_out', 'shift_lunch_out', 'shift_lunch_in'];
+
+function usualDayBefore(year, month) {
+  const all = db.prepare('SELECT * FROM periods ORDER BY year DESC, month DESC').all();
+  const at = year * 12 + month;
+  return all.find((p) => p.year * 12 + p.month < at) || all[0] || null;
+}
+
 export function createPeriod(input) {
+  const before = usualDayBefore(Number(input.year), Number(input.month));
+  const usual = {
+    lunch_paid: input.lunch_paid !== undefined ? (input.lunch_paid ? 1 : 0) : before ? (before.lunch_paid ? 1 : 0) : 0,
+    shift_in: input.shift_in || before?.shift_in || '09:30',
+    shift_out: input.shift_out || before?.shift_out || '18:30',
+    shift_lunch_out: input.shift_lunch_out ?? before?.shift_lunch_out ?? '',
+    shift_lunch_in: input.shift_lunch_in ?? before?.shift_lunch_in ?? '',
+  };
   const row = {
+    ...usual,
     year: Number(input.year),
     month: Number(input.month),
     label: String(input.label || '').trim(),
     // Always 26 - the app pays every month on 26 days. Stored per period only
     // so the export and the payslip can print it without a special case.
     working_days: STANDARD_WORKING_DAYS,
-    hours_per_day: Number(input.hours_per_day) || config.hoursPerDay,
+    hours_per_day: Number(input.hours_per_day) || Number(before?.hours_per_day) || config.hoursPerDay,
     pt_threshold: input.pt_threshold === undefined ? config.ptThreshold : Number(input.pt_threshold),
     pt_amount: input.pt_amount === undefined ? config.ptAmount : Number(input.pt_amount),
     /*
@@ -1764,8 +1797,10 @@ export function createPeriod(input) {
   if (!row.label) row.label = `${MONTH_NAMES[row.month - 1]} ${row.year}`;
   const info = db
     .prepare(
-      `INSERT INTO periods (year, month, label, working_days, hours_per_day, pt_threshold, pt_amount, late_policy, day_grace_minutes, leave_unpaid)
-       VALUES (@year, @month, @label, @working_days, @hours_per_day, @pt_threshold, @pt_amount, @late_policy, @day_grace_minutes, @leave_unpaid)`
+      `INSERT INTO periods (year, month, label, working_days, hours_per_day, pt_threshold, pt_amount, late_policy, day_grace_minutes, leave_unpaid,
+                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in)
+       VALUES (@year, @month, @label, @working_days, @hours_per_day, @pt_threshold, @pt_amount, @late_policy, @day_grace_minutes, @leave_unpaid,
+               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in)`
     )
     .run(row);
   return getPeriod(info.lastInsertRowid);

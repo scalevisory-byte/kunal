@@ -2251,6 +2251,29 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A new month keeps the office's day; one Leave column (v2.57.54)
+
+Dinesh, on Vishal Katariya's 1 December (10:17-19:14, 30-min lunch, "-33 minutes"): *"is this
+ok"*. The sum was right for a month that DEDUCTS lunch - but November ran with "Lunch is inside
+the day", and **the picker's Open <Month> button named only hours and PT**, so `lunch_paid`,
+`shift_in/out` and `shift_lunch_out/in` fell back to their column defaults. Same day under
+November's rule: -3.
+- `USUAL_DAY_FIELDS` in `db.js`: `createPeriod` copies those five from the latest month BEFORE
+  the new one (else the newest), unless the caller names them; `localStore` mirrors it.
+  **The late policy, the grace and `leave_unpaid` are deliberately NOT carried** - each has its
+  own new-month default. No stored month is touched, so his live December needs the tick once.
+- **Ticking "Lunch is inside the day" now re-works the stored days** (`lunchRework` in
+  TimeSheet.jsx): only a day whose stored minutes equal the OLD rule's figure (it came off the
+  clock); a typed-over figure is left and counted in the confirm. Before, the tick changed the
+  month and every stored day kept the old figure.
+- Leave -> Balances (*"cl sl ul ka bifucation nahi chioaye / month wise ka option bhi chiaye,
+  april may june july wese"*): CL+SL+UL are ONE **Leave** column (`leaveOf`; split on the
+  tooltip) on screen, all three prints and `/leave.csv`; Absent and No approval stay apart.
+  Whole year / Month by month are a `.time-seg` toggle (the select had hidden it), and the
+  months view draws **all twelve, Jan-Dec** (`ALL_MONTHS`) - the limit is per calendar year -
+  not only months with data. `.seg` has no rule; reuse `.time-seg`.
+  Tests: `backend/test/usualDayCarries.test.js`.
+
 ### Designations from a list, appraisals given, employee of the month (v2.57.52)
 
 Five messages off his live screens. `shared/designations.js`, `frontend/src/designationList.js`,
