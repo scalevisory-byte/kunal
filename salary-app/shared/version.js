@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.55';
+export const VERSION = '2.57.56';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.56',
+    date: '5 Dec 2026',
+    title: 'December put right by itself: lunch inside the day',
+    items: [
+      'A month opened before 2.57.54 started with lunch coming off the hours, even where the month before had "Lunch is inside the day". Installing this update puts such a month right once: it takes the month before\'s lunch rule and usual timings, and every clocked day is worked out again. Vishal Katariya\'s 1 December goes from -33 to -3.',
+      'Only where nobody changed that setting by hand - a month whose lunch rule somebody set is left exactly as it is. A locked month is never touched, and a figure typed over the clock is left as typed. Each change is on the audit trail as "the v2.57.56 update".',
+    ],
+  },
   {
     version: '2.57.55',
     date: '5 Dec 2026',

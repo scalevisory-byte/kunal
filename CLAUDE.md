@@ -2253,6 +2253,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### December put right on install (v2.57.56)
+
+*"ye abhi nahi hua"* - the v2.57.54 fix only changes how a month is OPENED, so his December (opened
+before it) still read -33. `repairUsualDayCarry()` (end of `db.js`, runs once, key
+`usual_day_repair_v25756`): an UNLOCKED month with `lunch_paid = 0` whose month before has 1, and
+**no `audit_log` line for that field** (nobody decided it - `updatePeriod` audits every change,
+`createPeriod` does not), takes the lunch rule plus any usual timing still at its default; then
+clocked days whose stored minutes equal the deduct-lunch figure are re-worked, typed figures left.
+Audited as "the v2.57.56 update". Tests: `backend/test/usualDayRepair.test.js`.
+
 ### The address is hrms.booknfly.com (v2.57.55)
 
 Dinesh: *"domian chage karna he"* -> *"hrms.booknfly.com rakhna he"*. The app holds no domain

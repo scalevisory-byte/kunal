@@ -3808,7 +3808,110 @@ export function clearAttendance(periodId, employeeId) {
   return db.prepare(sql).run(...args).changes;
 }
 
+/* ================================================================= *
+ * A month opened without the office's usual day - put right once (v2.57.56)
+ * ================================================================= */
+
+/**
+ * Until v2.57.54 the month picker's "Open <Month>" named only the hours and
+ * the PT slab, so a month opened that way fell back to the column defaults:
+ * lunch deducted, 09:30-18:30, no usual lunch. Dinesh's December did exactly
+ * that while November ran with "Lunch is inside the day" - Vishal Katariya's
+ * 10:17-19:14 day read -33 where November's rule gives -3. He installed the
+ * fix and the month still read -33 ("ye abhi nahi hua"), because a fix to
+ * how months are OPENED cannot reach a month already open.
+ *
+ * So, once per install: an UNLOCKED month whose month before it has lunch
+ * inside the day, while it does not, takes the month before's usual day -
+ * but only where NOBODY DECIDED IT. Every change to a month's settings is on
+ * the audit trail (updatePeriod), so a month with no lunch_paid line was
+ * never set by anybody; it is the default the picker left. A month somebody
+ * did set is left exactly as it is. The same test per timing field.
+ *
+ * Then the days already stored are worked out again, but only a day whose
+ * minutes are exactly what the OLD rule gave - that figure came off the
+ * clock. A figure typed over the clock is left as typed. Locked months are
+ * never touched. Each change is an audit line by "the v2.57.56 update".
+ */
+export const USUAL_DAY_REPAIR_KEY = 'usual_day_repair_v25756';
+const USUAL_DAY_DEFAULTS = { shift_in: '09:30', shift_out: '18:30', shift_lunch_out: '', shift_lunch_in: '' };
+
+export function repairUsualDayCarry() {
+  if (getSetting(USUAL_DAY_REPAIR_KEY, null)) return null;
+  const by = 'the v2.57.56 update';
+  const periods = db.prepare('SELECT * FROM periods ORDER BY year, month').all();
+  const decided = db.prepare(
+    `SELECT 1 FROM audit_log WHERE entity = 'periods' AND entity_id = ? AND field = ? LIMIT 1`
+  );
+  const result = [];
+  const run = db.transaction(() => {
+    for (let i = 1; i < periods.length; i += 1) {
+      const prev = periods[i - 1];
+      const p = periods[i];
+      if (p.locked || p.lunch_paid || !prev.lunch_paid) continue;
+      if (decided.get(p.id, 'lunch_paid')) continue;
+      const patch = { lunch_paid: 1 };
+      for (const [field, dflt] of Object.entries(USUAL_DAY_DEFAULTS)) {
+        if (String(p[field] ?? '') === dflt && String(prev[field] ?? '') !== dflt && !decided.get(p.id, field)) {
+          patch[field] = prev[field];
+        }
+      }
+      const sets = Object.keys(patch).map((k) => `${k} = @${k}`).join(', ');
+      db.prepare(`UPDATE periods SET ${sets} WHERE id = @id`).run({ ...patch, id: p.id });
+      for (const [field, value] of Object.entries(patch)) {
+        audit({
+          who: by, action: 'changed', entity: 'periods', entity_id: p.id, label: p.label,
+          field, from_value: p[field], to_value: value,
+          note: `carried from ${prev.label} - the month was opened without it`,
+        });
+      }
+
+      const month = { ...p, ...patch };
+      const grace = dayGrace(month);
+      const hours = new Map();
+      const hoursOf = (id) => {
+        if (!hours.has(id)) {
+          const e = db.prepare('SELECT shift_in, shift_out FROM employees WHERE id = ?').get(id);
+          hours.set(id, hoursForEmployee(e || {}, { period: month }));
+        }
+        return hours.get(id);
+      };
+      const rows = db
+        .prepare(
+          `SELECT employee_id, day, code, minutes, in_time, lunch_out, lunch_in, out_time
+           FROM attendance WHERE period_id = ? AND (in_time <> '' OR out_time <> '')`
+        )
+        .all(p.id);
+      const write = db.prepare('UPDATE attendance SET minutes = ? WHERE period_id = ? AND employee_id = ? AND day = ?');
+      let days = 0;
+      let typed = 0;
+      for (const r of rows) {
+        const code = String(r.code || '').trim().toUpperCase();
+        const judge = (deductLunch) =>
+          minutesForMark(r, { hoursPerDay: hoursOf(r.employee_id), code, deductLunch, graceMinutes: grace });
+        const was = judge(true);
+        const next = judge(false);
+        if (was === next) continue;
+        if ((Number(r.minutes) || 0) !== was) {
+          typed += 1;
+          continue;
+        }
+        write.run(next, p.id, r.employee_id, r.day);
+        days += 1;
+      }
+      result.push({ period: p.label, from: prev.label, fields: Object.keys(patch), days, typed });
+    }
+    setSetting(USUAL_DAY_REPAIR_KEY, { done: todayIso(), months: result }, by);
+  });
+  run();
+  for (const r of result) {
+    log.info(`${r.period} now keeps ${r.from}'s usual day (${r.fields.join(', ')}); ${r.days} days worked out again, ${r.typed} typed figures left alone.`);
+  }
+  return result;
+}
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensureLeavePolicy();
 ensureAutoAbsentRule();
+repairUsualDayCarry();
