@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.50';
+export const VERSION = '2.57.51';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.51',
+    date: '5 Dec 2026',
+    title: 'Fixed and Movable tabs on the asset Overview',
+    items: [
+      'Assets -> Overview has tabs across the top: All assets / Fixed assets / Movable assets, each with its count. Picking one narrows every card, bar and list on the page, and a card clicked under it opens the register on the same tab. "Not said yet" appears only while some asset is not filed as either.',
+      'The Department picker on the Overview did nothing - the figures never changed. It narrows them now.',
+    ],
+  },
   {
     version: '2.57.50',
     date: '5 Dec 2026',

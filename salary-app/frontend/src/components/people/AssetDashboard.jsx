@@ -55,7 +55,7 @@ const TILES = [
 ];
 
 export default function AssetDashboard({ companies, branches = [], onOpen, onAdd, onImport, onError, onView, onAsset }) {
-  const [filter, setFilter] = useState({ company_id: '', branch_id: '', category: '', year: '' });
+  const [filter, setFilter] = useState({ company_id: '', branch_id: '', category: '', department: '', year: '', nature: '' });
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function AssetDashboard({ companies, branches = [], onOpen, onAdd
     return () => {
       dropped = true;
     };
-  }, [filter.company_id, filter.branch_id, filter.category, filter.year]);
+  }, [filter.company_id, filter.branch_id, filter.category, filter.department, filter.year, filter.nature]);
 
   const set = (patch) => setFilter((f) => ({ ...f, ...patch }));
   const go = (extra) => onOpen?.({ ...filter, ...extra });
@@ -84,8 +84,38 @@ export default function AssetDashboard({ companies, branches = [], onOpen, onAdd
     ? branches.filter((b) => Number(b.company_id) === Number(filter.company_id))
     : branches;
 
+  /*
+   * Fixed / Movable as tabs (v2.57.51) - Dinesh: "yaha pe fixed and movable ka
+   * alag alag tab chiaye". A tab narrows the WHOLE page - every card, bar and
+   * list - and a card clicked under it opens the register on the same tab. The
+   * counts are of what is on the register, like the first card; "Not said" is
+   * offered only while something is unfiled, because that pile is a job.
+   */
+  const tally = data?.natures || null;
+  const natureTabs = [
+    ['', 'All assets', tally ? tally.fixed + tally.movable + tally.unsaid : null],
+    ['fixed', 'Fixed assets', tally?.fixed],
+    ['movable', 'Movable assets', tally?.movable],
+    ...(tally?.unsaid || filter.nature === 'unsaid' ? [['unsaid', 'Not said yet', tally?.unsaid]] : []),
+  ];
+
   return (
     <div className="stack">
+      <div className="sub-tabs ao-nature-tabs" role="tablist" aria-label="Fixed or movable">
+        {natureTabs.map(([key, label, n]) => (
+          <button
+            key={key || 'all'}
+            type="button"
+            role="tab"
+            aria-selected={filter.nature === key}
+            className={filter.nature === key ? 'active' : ''}
+            onClick={() => set({ nature: key })}
+          >
+            {label}
+            {n !== null && n !== undefined ? <span className="chip-n">{n}</span> : null}
+          </button>
+        ))}
+      </div>
       <div className="card">
         <div className="pf-find-row">
           <label className="field inline">

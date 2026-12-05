@@ -2251,6 +2251,19 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Fixed and Movable tabs on the asset Overview (v2.57.51)
+
+Dinesh, on Assets -> Overview: *"yaha pe fixed and movable ka alag alag tab chiaye"*. Tabs above
+the filter row (All / Fixed / Movable, plus "Not said yet" only while something is unfiled), sent
+as `?nature=` to `GET /people/assets/dashboard`, which filters with the register's own
+`matchesNature` (so `natureOf`: said, else the group, else the kind - the server loads the office's
+groups via `refreshOwnGroups`) and returns `natures: natureTally(...)` over what is on the books with
+every OTHER filter applied, so the tab counts do not move with the tab picked. A card's `onOpen`
+carries `nature` into the register's own box (`setNature`). **Found on the way: the Department
+picker on that page was dead** - the client sent `?department=` and left it out of the effect's
+deps, and the route never read it. Both fixed, case-insensitive like its own list.
+`backend/test/assetOverviewNature.test.js` (removes its own DATA_DIR).
+
 ### The Overview's "N more" opens, and the value card measures value (v2.57.50)
 
 Dinesh, on Assets -> Overview: *"yaha pe 24 more 53 more pr click nahi ho raha"*. `Bars` in

@@ -1046,6 +1046,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
           onImport={() => { setAdding(false); setImporting(true); setView('register'); }}
           onOpen={(f) => {
             setFrom(f);
+            // The Overview's Fixed / Movable tab, carried into the register's own box.
+            setNature(f.nature || '');
             /*
              * The card's status, in the register's own words. 'available'
              * used to map to 'in', which NO filter knows about - so the

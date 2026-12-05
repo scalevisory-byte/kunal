@@ -38,7 +38,8 @@ import qr from 'qrcode-generator';
 import { qrSvg } from '../../../shared/qr.js';
 import { labelSheet, labelSvg, voucherHtml } from '../../../shared/assetLabels.js';
 import { assetDashboard, purchaseYears } from '../../../shared/assetDashboard.js';
-import { financialYear } from '../../../shared/assetStatus.js';
+import { assetStatus, financialYear } from '../../../shared/assetStatus.js';
+import { matchesNature, natureTally } from '../../../shared/assetNature.js';
 import { config } from '../config.js';
 import ExcelJS from 'exceljs';
 import multer from 'multer';
@@ -1452,9 +1453,28 @@ peopleRouter.get('/assets/dashboard', (req, res) => {
   const all = listAssets({ ...filter, written_off: true });
   const category = req.query.category || '';
   const year = req.query.year || '';
-  const assets = all
+  /*
+   * v2.57.51. Dinesh, on this page: "fixed and movable ka alag alag tab
+   * chiaye". The nature is the register's own answer (natureOf: what was said,
+   * else the group, else the kind), so a tab here and the register's Fixed /
+   * Movable box cannot file one asset two ways.
+   *
+   * And DEPARTMENT: the picker has sat on this page and sent ?department= for
+   * releases, and nothing here read it - choosing Accounts changed no figure.
+   * Folded case-insensitively, as the picker's own list is.
+   */
+  const nature = ['fixed', 'movable', 'unsaid'].includes(req.query.nature) ? req.query.nature : '';
+  const department = String(req.query.department || '').trim().toLowerCase();
+  const beforeNature = all
     .filter((a) => !category || a.kind === category)
-    .filter((a) => !year || financialYear(a.purchase_date) === year);
+    .filter((a) => !year || financialYear(a.purchase_date) === year)
+    .filter((a) => !department || String(a.department || '').trim().toLowerCase() === department);
+  const assets = beforeNature.filter((a) => matchesNature(a, nature));
+  /* The tabs count what is ON the register, the same set the first card counts. */
+  const onBooks = beforeNature.filter((a) => {
+    const st = assetStatus(a);
+    return st !== 'written_off' && st !== 'disposed';
+  });
   const ids = new Set(assets.map((a) => a.id));
 
   const round = req.query.round || listRounds()[0]?.round || null;
@@ -1468,6 +1488,8 @@ peopleRouter.get('/assets/dashboard', (req, res) => {
       soon: Number(req.query.soon) || 30,
     }),
     round,
+    nature,
+    natures: natureTally(onBooks),
     /* What is waiting for somebody to decide, for the Overview's list. */
     pending: {
       purchases: assetRequestsWaiting(),
