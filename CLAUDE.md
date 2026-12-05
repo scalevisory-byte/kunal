@@ -2251,6 +2251,18 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The Overview's "N more" opens, and the value card measures value (v2.57.50)
+
+Dinesh, on Assets -> Overview: *"yaha pe 24 more 53 more pr click nahi ho raha"*. `Bars` in
+`AssetDashboard.jsx` printed the rest as a static `.ao-bar-row.static` line, so a category past the
+seventh could not be reached from the card. It is a button now (`all` state) that lists every row
+in the card - each still `onPick`, so it opens the register narrowed - with "Show fewer" and a
+scroll cap (`.ao-bars.all`). **The bug beside it:** the *Purchase value by category* card sized its
+bars and its "more" total by `r.n` (the count) while printing `rupees(r.cost)`, so on his data -
+no `purchase_cost` typed on the imported assets - it showed full bars beside Rs 0 and "24 more 309".
+`size(r)` is the card's one measure (cost on `money`, count elsewhere), and a value card whose
+every cost is 0 says so in a sentence instead of drawing bars.
+
 ### Pick from a list, a search box on every tab, one person's leave by month (v2.57.49)
 
 Dinesh, on the appraisal form: *"yaha sab jagah pe scroll/drag ka option dalo"* - asked, he meant

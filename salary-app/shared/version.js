@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.49';
+export const VERSION = '2.57.50';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.50',
+    date: '5 Dec 2026',
+    title: 'Assets overview: "more" opens the rest',
+    items: [
+      'Assets -> Overview: "24 more" / "53 more" under each bar card now opens the whole list in the card, and every name in it opens the register narrowed to it, like the first seven. "Show fewer" folds it back.',
+      'Purchase value by category was measuring the number of assets, not the value: full bars beside Rs 0, and "24 more 309" was a count. It now draws and totals in rupees, and where no purchase cost has been entered at all it says so instead of drawing bars.',
+    ],
+  },
   {
     version: '2.57.49',
     date: '5 Dec 2026',

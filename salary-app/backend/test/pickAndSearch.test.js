@@ -95,3 +95,18 @@ test("a search that covers only part of a screen does not hide the page search; 
   assert.match(read('frontend/src/components/people/People.jsx'), /data-page-search="partial"/);
   assert.match(read('frontend/src/components/Dashboard.jsx'), /data-page-search="own"/);
 });
+
+test('"N more" on an Overview bar card opens the rest, and the value card is measured in rupees', () => {
+  const src = strip(read('frontend/src/components/people/AssetDashboard.jsx'));
+  const bars = src.slice(src.indexOf('function Bars('), src.indexOf('function ListCard('));
+  // The rest is a button that opens the whole list, and folds back.
+  assert.match(bars, /onClick=\{\(\) => setAll\(true\)\}/);
+  assert.match(bars, /onClick=\{\(\) => setAll\(false\)\}/);
+  assert.doesNotMatch(bars, /ao-bar-row static/, 'no dead "N more" line');
+  // Bars and the "more" figure follow the card's own measure, never the count on a value card.
+  assert.match(bars, /const size = \(r\) => \(money \? Number\(r\.cost\) \|\| 0 : r\.n\)/);
+  assert.match(bars, /width: `\$\{\(size\(r\) \/ max\) \* 100\}%`/);
+  assert.match(bars, /money \? rupees\(restSize\) : restSize/);
+  // Nothing priced is said in words, not drawn as full bars beside Rs 0.
+  assert.match(bars, /No purchase cost has been entered/);
+});

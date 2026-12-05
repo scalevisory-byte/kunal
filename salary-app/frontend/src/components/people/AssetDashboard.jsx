@@ -370,17 +370,36 @@ function HowItAddsUp({ counts, oddities, onGo }) {
 const LIMIT = 7;
 
 function Bars({ title, rows = [], onPick, money = false }) {
-  const top = rows.slice(0, LIMIT);
-  const rest = rows.slice(LIMIT);
-  const restN = rest.reduce((s, r) => s + r.n, 0);
-  const max = Math.max(1, ...top.map((r) => r.n), restN);
+  /*
+   * v2.57.50. Dinesh: "24 more, 53 more pr click nahi ho raha". The rest were
+   * a line of text, so a category past the seventh could not be reached from
+   * here at all. "N more" now opens the whole list in the card, every row a
+   * way into the register like the first seven, and "Show fewer" folds it.
+   *
+   * And the value card measured the wrong thing: its bars and its "N more"
+   * figure were the COUNT of assets while each row printed rupees, so a card
+   * reading Rs 0 down the side had full bars and "24 more 309". `size` is the
+   * one figure a card is about - rupees on the value card, a count elsewhere.
+   */
+  const [all, setAll] = useState(false);
+  const size = (r) => (money ? Number(r.cost) || 0 : r.n);
+  const top = all ? rows : rows.slice(0, LIMIT);
+  const rest = all ? [] : rows.slice(LIMIT);
+  const restSize = rest.reduce((s, r) => s + size(r), 0);
+  const max = Math.max(1, ...top.map(size), restSize);
+  const noCost = money && rows.length > 0 && rows.every((r) => !(Number(r.cost) > 0));
   return (
     <div className="card ao-chart">
       <h4>{title}</h4>
       {!rows.length ? (
         <p className="muted small">Nothing to show.</p>
+      ) : noCost ? (
+        <p className="muted small">
+          No purchase cost has been entered on any asset yet, so there is no value to show. Type it in
+          the Purchase cost column on the Asset Register (or in an import), and this card fills in.
+        </p>
       ) : (
-        <ul className="ao-bars">
+        <ul className={`ao-bars${all ? ' all' : ''}`}>
           {top.map((r) => (
             <li key={r.key}>
               <button
@@ -391,18 +410,25 @@ function Bars({ title, rows = [], onPick, money = false }) {
                 title={`${r.n} on the register, ${r.assigned} with staff — ${rupees(r.cost)}`}
               >
                 <span className="ao-bar-label">{r.key === '—' ? 'Not said' : r.key}</span>
-                <span className="ao-bar-track"><i style={{ width: `${(r.n / max) * 100}%` }} /></span>
+                <span className="ao-bar-track"><i style={{ width: `${(size(r) / max) * 100}%` }} /></span>
                 <span className="ao-bar-n">{money ? rupees(r.cost) : r.n}</span>
               </button>
             </li>
           ))}
           {rest.length ? (
             <li>
-              <span className="ao-bar-row static">
-                <span className="ao-bar-label muted">{rest.length} more</span>
-                <span className="ao-bar-track"><i className="muted" style={{ width: `${(restN / max) * 100}%` }} /></span>
-                <span className="ao-bar-n">{restN}</span>
-              </span>
+              <button type="button" className="ao-bar-row ao-more" onClick={() => setAll(true)} title={`Show all ${rows.length}`}>
+                <span className="ao-bar-label">{rest.length} more ▾</span>
+                <span className="ao-bar-track"><i className="muted" style={{ width: `${(restSize / max) * 100}%` }} /></span>
+                <span className="ao-bar-n">{money ? rupees(restSize) : restSize}</span>
+              </button>
+            </li>
+          ) : null}
+          {all && rows.length > LIMIT ? (
+            <li>
+              <button type="button" className="ao-bar-row ao-more" onClick={() => setAll(false)}>
+                <span className="ao-bar-label">Show fewer ▴</span>
+              </button>
             </li>
           ) : null}
         </ul>

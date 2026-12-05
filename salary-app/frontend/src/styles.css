@@ -7656,3 +7656,7 @@ table.sheet.ly-person tfoot td { font-weight: 600; border-top: 1px solid var(--l
 @media (max-width: 640px) {
   .table-wrap.unboxed { overflow-x: auto; }
 }
+
+/* v2.57.50 - "N more" opens the rest of the list in the card. */
+.ao-bar-row.ao-more .ao-bar-label { color: var(--brand, #192c50); font-weight: 600; }
+.ao-bars.all { max-height: 22rem; overflow-y: auto; padding-right: 0.2rem; }
