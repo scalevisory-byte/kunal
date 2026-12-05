@@ -53,6 +53,9 @@ cp "$HERE/deploy/windows-local/UPDATE.ps1" "$U/"
 cp "$HERE/deploy/windows-local/RETIRE-KEY.ps1" "$U/"
 cp "$HERE/deploy/windows-local/ESSL-CHECK.ps1" "$U/"
 cp "$HERE/deploy/windows-local/ESSL-PULL.ps1" "$U/"
+# The address the HRMS answers on (v2.57.55, hrms.booknfly.com). Adds the
+# hostname and sets PUBLIC_URL in .env; never removes the old one.
+cp "$HERE/deploy/windows-local/GO-LIVE.ps1" "$U/"
 
 if [ "$WITH_SERVER" = true ]; then
   cp -r "$HERE/backend/src" "$U/src-new"

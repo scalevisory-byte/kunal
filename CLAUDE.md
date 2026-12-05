@@ -1493,6 +1493,8 @@ Reports → Punch IDs.
 
 ## Where the HRMS actually runs — corrected
 
+**Since v2.57.55 the address is `hrms.booknfly.com`** (old `bnfhrms.scalevisory.in` kept alongside).
+
 **It is on the BNF server**, the machine reached over AnyDesk, at `E:\BNFHR\BNFHRMS`,
 port 3002, as the scheduled task `BNFHRMS`. **TSRV is the PC Dinesh works on**, not the
 server. Every deploy document said TSRV until he corrected it: *"ye tsrv pc nahi he o bnf
@@ -2250,6 +2252,19 @@ releases I had just shipped.
   finds one and "Open it" becomes ambiguous. Merged into one, and there is now a test that **no
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
+
+### The address is hrms.booknfly.com (v2.57.55)
+
+Dinesh: *"domian chage karna he"* -> *"hrms.booknfly.com rakhna he"*. The app holds no domain
+of its own: links are built from `PUBLIC_URL` (and Hiring's typed `public_url` setting, which
+wins). So the change is `GO-LIVE.ps1`'s default `-Hostname` (also TUNNEL/INSTALL/setup/docs),
+and **GO-LIVE.ps1 now ships in the update zip**: it prints the Cloudflare Public Hostname to add
+(dashboard tunnel) or adds it to a file-managed config before the catch-all, sets `PUBLIC_URL`
+and `SECURE_COOKIES`, restarts and tests. **The old `bnfhrms.scalevisory.in` is never removed** -
+printed asset QR stickers, bookmarked punch links and sent apply/invite links carry it.
+**booknfly.com must be a zone on the same Cloudflare account** or the tunnel cannot serve it;
+moving its nameservers means copying the website's and mail's DNS records first. Not verified
+from here - ask before assuming.
 
 ### A new month keeps the office's day; one Leave column (v2.57.54)
 

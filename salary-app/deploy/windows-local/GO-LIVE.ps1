@@ -1,4 +1,5 @@
-# BOOKNFLY HRMS - put it on bnfhrms.scalevisory.in
+# BOOKNFLY HRMS - put it on hrms.booknfly.com (was bnfhrms.scalevisory.in until v2.57.55;
+# the old address is added to, never removed - printed asset QR stickers carry it)
 #
 # the BNF server ALREADY RUNS A TUNNEL, and that tunnel is what serves
 # tasks.scalevisory.in. Breaking it takes ZynTask off the internet. So this
@@ -12,7 +13,7 @@
 # ANSI, so one accented character can break the whole script.
 
 param(
-  [string]$Hostname = 'bnfhrms.scalevisory.in',
+  [string]$Hostname = 'hrms.booknfly.com',
   [string]$Port = '3002',
   [string]$TaskName = 'BNFHRMS'
 )

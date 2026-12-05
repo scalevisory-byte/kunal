@@ -19,7 +19,7 @@
 # Before running this, in the Cloudflare dashboard:
 #   Zero Trust -> Networks -> Tunnels -> Create a tunnel -> Cloudflared
 #     name it BNFHRMS, then add a Public Hostname:
-#     bnfhrms / scalevisory.in / HTTP / localhost:3002
+#     hrms / booknfly.com / HTTP / localhost:3002
 #   Copy the token from the install command it shows (the long eyJ... part).
 #
 # Then right-click this file -> Run with PowerShell and paste the token.
@@ -29,7 +29,7 @@
 
 param(
   [string]$Token = '',
-  [string]$Hostname = 'bnfhrms.scalevisory.in',
+  [string]$Hostname = 'hrms.booknfly.com',
   [string]$Port = '3002',
   [string]$TaskName = 'BNFHRMS-Tunnel',
   [string]$AppTask = 'BNFHRMS'
@@ -179,7 +179,7 @@ try {
   } else {
     Write-Host ("  {0} is not answering yet." -f $Hostname)
     Write-Host '  Check in the dashboard that the tunnel shows a connector, and that'
-    Write-Host '  the Public Hostname is bnfhrms / scalevisory.in / HTTP / localhost:3002.'
+    Write-Host '  the Public Hostname is hrms / booknfly.com / HTTP / localhost:3002.'
     Write-Host ("  Task state: {0}" -f (Get-ScheduledTask -TaskName $TaskName).State)
   }
   Write-Host ''

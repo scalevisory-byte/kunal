@@ -80,7 +80,7 @@ if (Test-Path $envFile) {
     '',
     '# The address staff will open, once the tunnel is routed. Apply links and',
     '# punch links are built from it, so a wrong one sends people nowhere.',
-    'PUBLIC_URL=https://bnfhrms.scalevisory.in',
+    'PUBLIC_URL=https://hrms.booknfly.com',
     '',
     '# The tunnel terminates https, so the sign-in cookie is marked Secure.',
     '# On plain http a Secure cookie is silently dropped, which reads to',

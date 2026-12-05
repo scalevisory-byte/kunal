@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.54';
+export const VERSION = '2.57.55';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.55',
+    date: '5 Dec 2026',
+    title: 'The HRMS moves to hrms.booknfly.com',
+    items: [
+      'The address is now hrms.booknfly.com. GO-LIVE.ps1 comes in this update: run it on the server and it shows what to add in Cloudflare, sets the new address in the settings file and restarts the HRMS. Punch links, joining invitations, apply links and asset QR stickers made from then on carry the new address.',
+      'Keep bnfhrms.scalevisory.in working alongside it. The QR stickers already on the laptops, punch links staff have bookmarked and links already sent all carry the old address.',
+    ],
+  },
   {
     version: '2.57.54',
     date: '5 Dec 2026',

@@ -165,7 +165,7 @@ export default function Licenses({ employees = [], companies = [], companyId, on
             a screen, never in an export, and shown only by a button that records who asked. In a
             single file on a laptop there is nobody to record and nobody to ask — anyone holding the
             file would hold every key in it. So the register lives on the server copy at{' '}
-            <strong>bnfhrms.scalevisory.in</strong>.
+            <strong>hrms.booknfly.com</strong>.
           </p>
         </div>
       </section>
