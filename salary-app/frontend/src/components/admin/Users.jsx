@@ -290,6 +290,7 @@ export default function Users({ me, onError }) {
           user={dialog.user}
           roles={roles}
           areas={areas}
+          users={users}
           onClose={() => setDialog(null)}
           onSaved={(text) => { setDialog(null); tell(text); load(); }}
         />
@@ -385,7 +386,7 @@ function ModuleTicks({ value, areas, onChange }) {
   );
 }
 
-function LoginDialog({ mode, user, roles, areas, onClose, onSaved }) {
+function LoginDialog({ mode, user, roles, areas, users = [], onClose, onSaved }) {
   const adding = mode === 'add';
   // Set the moment somebody types in the username box themselves, after
   // which the name no longer writes over it.
@@ -397,6 +398,40 @@ function LoginDialog({ mode, user, roles, areas, onClose, onSaved }) {
   );
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  /*
+   * WHOSE LOGIN, PICKED FROM THE STAFF LIST. Dinesh: "kiska login banna he o
+   * bhi kese pata chalega / name mistake spelling mistake hua to / isme bhi
+   * dropdown list banvo". A name typed by hand was spelt once on the payroll
+   * and again here, and the two never had to agree. Now it is chosen from the
+   * staff list, and anybody who already has a login says so beside their
+   * name. Somebody who is not on the payroll (an outside accountant, the
+   * owner) is still possible - "Not on the staff list" opens a box to type.
+   */
+  const [staff, setStaff] = useState([]);
+  const [typed, setTyped] = useState(false);
+  useEffect(() => {
+    api
+      .get('/employees?active=true')
+      .then(({ employees }) =>
+        setStaff(
+          (employees || [])
+            .filter((e) => !e.is_draft)
+            .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        )
+      )
+      .catch(() => setStaff([]));
+  }, []);
+  const loginOf = (name) =>
+    users.find(
+      (u) => String(u.name || '').trim().toLowerCase() === String(name || '').trim().toLowerCase() && (adding || u.id !== user.id)
+    );
+  const onList = staff.some((e) => e.name === draft.name);
+  const setName = (name) =>
+    setDraft((was) => ({
+      ...was,
+      name,
+      ...(adding ? { username: ownUsername ? was.username : usernameBase(name) } : {}),
+    }));
   const officeRoles = roles.filter((r) => r.key !== 'employee');
   const picked = roles.find((r) => r.key === draft.role);
 
@@ -441,24 +476,52 @@ function LoginDialog({ mode, user, roles, areas, onClose, onSaved }) {
       <div className="form-grid ad-form">
         <label>
           Name
-          <input
-            autoFocus
-            value={draft.name}
-            onChange={(e) => {
-              /*
-               * The username follows the name, the way Staff access already
-               * makes "nidhi.shah". Still editable - the moment it is
-               * touched, this stops writing over it - and the server is what
-               * refuses a duplicate, by name.
-               */
-              const name = e.target.value;
-              setDraft((was) => ({
-                ...was,
-                name,
-                ...(adding ? { username: ownUsername ? was.username : usernameBase(name) } : {}),
-              }));
-            }}
-          />
+          {typed || (!adding && draft.name && staff.length && !onList) ? (
+            <span className="ad-name-typed">
+              <input
+                autoFocus
+                value={draft.name}
+                placeholder="Their full name"
+                onChange={(e) => setName(e.target.value)}
+              />
+              <button type="button" className="link" onClick={() => { setTyped(false); setName(''); }}>
+                pick from the staff list
+              </button>
+            </span>
+          ) : (
+            <select
+              autoFocus
+              value={onList ? draft.name : ''}
+              onChange={(e) => {
+                // The username follows the name, as Staff access makes
+                // "nidhi.shah"; typing in the username box stops that.
+                if (e.target.value === '__typed') {
+                  setTyped(true);
+                  setName('');
+                } else setName(e.target.value);
+              }}
+            >
+              <option value="">{staff.length ? 'Pick from the staff list' : 'Loading the staff list…'}</option>
+              {staff.map((e) => {
+                const has = loginOf(e.name);
+                return (
+                  <option key={e.id} value={e.name}>
+                    {e.name}
+                    {e.code ? ` · ${e.code}` : ''}
+                    {e.designation ? ` · ${e.designation}` : ''}
+                    {has ? ` — already has a login (${has.username})` : ''}
+                  </option>
+                );
+              })}
+              <option value="__typed">Not on the staff list — type the name…</option>
+            </select>
+          )}
+          {loginOf(draft.name) ? (
+            <span className="warn-text small">
+              {draft.name} already has a login: <b>{loginOf(draft.name).username}</b>. A second one is allowed, but
+              is it meant?
+            </span>
+          ) : null}
         </label>
         <label>
           Username
@@ -466,7 +529,7 @@ function LoginDialog({ mode, user, roles, areas, onClose, onSaved }) {
             <input
               value={draft.username}
               autoCapitalize="none"
-              placeholder="hema"
+              placeholder="e.g. amit.shah"
               onChange={(e) => {
                 setOwnUsername(true);
                 setDraft({ ...draft, username: e.target.value });

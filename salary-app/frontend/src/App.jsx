@@ -1,6 +1,7 @@
 import AutoAbsent from './components/AutoAbsent.jsx';
 import { codesFor } from '../../shared/calc.js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import PageSearch from './components/PageSearch.jsx';
 import { AuthError, STANDALONE, api, clearToken } from './api.js';
 import { MONTHS, todayLong } from './format.js';
 import Attendance from './components/Attendance.jsx';
@@ -179,6 +180,7 @@ const COMPANY_KEY = 'salary-app-company';
  * by one person and has no public address to hand out.
  */
 export default function App() {
+  // The tab's content, for the search box in the navy bar to narrow.
   if (!STANDALONE) {
     const applying = window.location.pathname.match(/^\/apply\/([^/]+)/);
     if (applying) return <Apply ref_no={decodeURIComponent(applying[1])} />;
@@ -204,6 +206,7 @@ export default function App() {
 }
 
 function Shell() {
+  const mainRef = useRef(null);
   const [ready, setReady] = useState(false);
   // Declared with the rest: this sits above two early returns, and a hook
   // after one of those is React error #310.
@@ -913,6 +916,9 @@ function Shell() {
           <Glyph name="menu" size={18} />
         </button>
         <h1 className="here">{visibleTabs.find(([k]) => k === tab)?.[1] || 'Dashboard'}</h1>
+        {/* One search box for whatever is on this tab; it steps aside where the
+            screen already has its own (PageSearch.jsx). */}
+        <PageSearch scopeRef={mainRef} resetKey={tab} />
         {/*
           * The right-hand end of the navy bar: who is signed in.
           *
@@ -1112,7 +1118,7 @@ function Shell() {
       {/* `dash` scopes the corporate look - tinted tiles, navy card heads,
           charts - to this one page. Every other tab keeps the quiet hairline
           sheet it was built with, which is what they are read for. */}
-      <main className={tab === 'dashboard' ? 'dash' : undefined}>
+      <main ref={mainRef} className={tab === 'dashboard' ? 'dash' : undefined}>
         {/*
           * WHAT THIS PAGE IS, printed only on paper.
           *

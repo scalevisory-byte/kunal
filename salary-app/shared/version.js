@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.48';
+export const VERSION = '2.57.49';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.49',
+    date: '5 Dec 2026',
+    title: 'Pick from a list, a search box on every tab, and one person\'s leave by month',
+    items: [
+      'Performance Reviews: Cycle, By and Rating are now lists to pick from. Cycle starts on this financial year (2026-27), By lists the staff with their own manager first, and Rating is the same 1-5 scale the interview form uses. A value typed on an older record is still shown.',
+      'Admin -> Add a login: Name is picked from the staff list, so the spelling matches the payroll and you can see whose login it is. Anybody who already has a login says so in the list. Somebody not on the staff list can still be typed in.',
+      'Leave -> Balances: a Months button on every person opens their own months under the row - how much CL, SL, unpaid leave, absence and half days in each month, and what each month counted towards the 20. It prints too.',
+      'Every tab now has a search box in the navy bar at the top. It narrows the lists on that screen - reviews, claims, helpdesk, exits, the activity log, leave screens, hiring, loans, front office and the rest. A screen that already had its own search keeps just that one.',
+    ],
+  },
   {
     version: '2.57.48',
     date: '3 Dec 2026',

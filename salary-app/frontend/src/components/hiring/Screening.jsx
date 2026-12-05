@@ -226,7 +226,7 @@ export default function Screening({ companyId, config, refresh = 0, onOpen, onOp
           <p className="empty">Nobody waiting. Every application has been looked at.</p>
         ) : (
           queue.map((row) => (
-            <div className="scr-row" key={row.application_id}>
+            <div className="scr-row" data-search-row key={row.application_id}>
               <div className="scr-who">
                 <button className="link-like" onClick={() => onOpen(row.application_id)}>
                   <strong>{row.name}</strong>
@@ -577,7 +577,7 @@ function SendTest({ row, config, onDone, onError, onToast, onOpen, onSheet }) {
   ) : null;
 
   return (
-    <div className="scr-row">
+    <div className="scr-row" data-search-row>
       <div className="scr-who">
         <button className="link-like" onClick={() => onOpen(row.application_id)}>
           <strong>{row.name}</strong>

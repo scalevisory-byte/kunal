@@ -1840,6 +1840,7 @@ export default function Dashboard({
             <div className="roll-tools">
               <input
                 className="search"
+                data-page-search="own"
                 placeholder="Name, code, department or company"
                 value={find}
                 onChange={(e) => setFind(e.target.value)}

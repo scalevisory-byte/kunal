@@ -37,6 +37,9 @@ test('the screen calls only the login routes that already existed', () => {
     'post /auth/users/${user.id}/password',
     'get /auth/session-rule',
     'put /auth/session-rule',
+    // v2.57.49: Add a login picks the Name from the staff list. A READ of a
+    // route that already existed - it writes to nothing but the login routes.
+    'get /employees?active=true',
   ];
   for (const c of calls) assert.ok(allowed.includes(c), `unexpected call: ${c}`);
 });

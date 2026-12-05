@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { APPRAISAL_KINDS, appraisalKindLabel } from '../../../../shared/appraisal.js';
+import {
+  APPRAISAL_KINDS,
+  APPRAISAL_RATINGS,
+  appraisalKindLabel,
+  cycleChoices,
+  cycleOf,
+  withValue,
+} from '../../../../shared/appraisal.js';
 import { col, num, printReport } from '../../printReport.js';
 import { api } from '../../api.js';
 import { rupees } from '../../format.js';
@@ -28,7 +35,9 @@ export default function Appraisals({ employees, onError, onReload, only = null }
    */
   const [draft, setDraft] = useState({
     employee_id: only?.id || '',
-    cycle: '',
+    // The current financial year, already picked: a placeholder reading
+    // "2026-27" looked filled in and saved nothing.
+    cycle: cycleOf(today()),
     reviewed_on: today(),
     reviewed_by: '',
     kind: 'increment',
@@ -55,6 +64,14 @@ export default function Appraisals({ employees, onError, onReload, only = null }
   }, [pendingOnly]);
 
   const current = employees.find((e) => String(e.id) === String(draft.employee_id));
+  // Who may have done the review: everybody on the staff but the person
+  // being reviewed, with their reporting manager offered first.
+  const reviewers = onStaff(employees)
+    .filter((e) => String(e.id) !== String(draft.employee_id))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const manager = current?.reports_to_id
+    ? reviewers.find((e) => Number(e.id) === Number(current.reports_to_id))
+    : null;
 
   /**
    * THE INCREMENT REGISTER — what was proposed, and what has actually been
@@ -207,12 +224,12 @@ export default function Appraisals({ employees, onError, onReload, only = null }
             </label>
             <label>
               Cycle
-              <input
-                type="text"
-                value={draft.cycle}
-                placeholder="2026-27"
-                onChange={(e) => setDraft({ ...draft, cycle: e.target.value })}
-              />
+              <select value={draft.cycle} onChange={(e) => setDraft({ ...draft, cycle: e.target.value })}>
+                <option value="">Not said</option>
+                {withValue(cycleChoices(today()), draft.cycle).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </label>
           </div>
           <p className="ap-group">The review</p>
@@ -227,20 +244,43 @@ export default function Appraisals({ employees, onError, onReload, only = null }
             </label>
             <label>
               By
-              <input
-                type="text"
+              {/*
+                * Somebody on the staff list, their own manager first - the
+                * person who usually does the review. A name typed before
+                * this was a list stays offered, so an old record reads right.
+                */}
+              <select
                 value={draft.reviewed_by}
                 onChange={(e) => setDraft({ ...draft, reviewed_by: e.target.value })}
-              />
+              >
+                <option value="">Pick who reviewed</option>
+                {draft.reviewed_by && !reviewers.some((e) => e.name === draft.reviewed_by) && (
+                  <option value={draft.reviewed_by}>{draft.reviewed_by}</option>
+                )}
+                {manager && (
+                  <optgroup label="Their manager">
+                    <option value={manager.name}>{manager.name}</option>
+                  </optgroup>
+                )}
+                <optgroup label="Everybody on the staff">
+                  {reviewers
+                    .filter((e) => !manager || e.id !== manager.id)
+                    .map((e) => (
+                      <option key={e.id} value={e.name}>
+                        {e.name}{e.designation ? ` — ${e.designation}` : ''}
+                      </option>
+                    ))}
+                </optgroup>
+              </select>
             </label>
             <label>
               Rating
-              <input
-                type="text"
-                value={draft.rating}
-                placeholder="A / B / 4 out of 5"
-                onChange={(e) => setDraft({ ...draft, rating: e.target.value })}
-              />
+              <select value={draft.rating} onChange={(e) => setDraft({ ...draft, rating: e.target.value })}>
+                <option value="">Not rated</option>
+                {withValue(APPRAISAL_RATINGS, draft.rating).map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
             </label>
           </div>
           <label className="block">

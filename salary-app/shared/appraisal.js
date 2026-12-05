@@ -27,6 +27,7 @@
  * single-file build cannot score one person two ways.
  */
 import { calculateRow } from './calc.js';
+import { RATINGS } from './interviewEval.js';
 import { FULL_DAY_MARKS, shiftTimesFor } from './lateEarly.js';
 import { PAID_BY_THE_DAY, isEarlyOut, isLateIn } from './timesheet.js';
 
@@ -173,3 +174,48 @@ export function appraisalSheet(rows = [], period = {}, { warnings = null, grace 
     notClear: lines.filter((l) => l.failed),
   };
 }
+
+/* ---------------- the form's picking lists (v2.57.49) ---------------- */
+
+/*
+ * Dinesh, on the appraisal form: Cycle, By and Rating were boxes to type in -
+ * "cycle me, by me, rating me" he wanted a list to pick from. A typed box gave
+ * "2026-27", "26-27", "FY27" and "2026/27" for one year, and a cycle report
+ * cannot group those.
+ *
+ * THE RATING IS THE SAME 1-5 SCALE THE INTERVIEW EVALUATION USES
+ * (shared/interviewEval.js), so a person is never "4 - Good" when hired and
+ * "B+" at their first review. It is stored as the words, as the column has
+ * always held text.
+ */
+export const APPRAISAL_RATINGS = [...RATINGS]
+  .sort((a, b) => b.value - a.value)
+  .map((r) => `${r.value} - ${r.label}`);
+
+/** The Indian financial year (April to March) a date falls in: 2026-12-05 -> "2026-27". */
+export function cycleOf(iso) {
+  const m = /^(\d{4})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const y = Number(m[1]);
+  const start = Number(m[2]) >= 4 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+/** Financial years to offer, newest first: next year, this one and three back. */
+export function cycleChoices(todayIso, { back = 3, ahead = 1 } = {}) {
+  const now = cycleOf(todayIso);
+  if (!now) return [];
+  const start = Number(now.slice(0, 4));
+  const out = [];
+  for (let y = start + ahead; y >= start - back; y -= 1) {
+    out.push(`${y}-${String((y + 1) % 100).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+/**
+ * A list with a value somebody typed before the list existed kept in it, so
+ * opening an old record never shows a blank where a value is stored.
+ */
+export const withValue = (list, value) =>
+  value && !list.includes(value) ? [value, ...list] : list;

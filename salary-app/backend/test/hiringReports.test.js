@@ -61,7 +61,9 @@ test.before(async () => {
   for (const [i, at, who, status] of [
     [2, `${today}T11:00`, 'Dinesh Parmar', 'Done'],
     [3, `${today}T15:00`, 'Priya Nair', 'Scheduled'],
-    [4, '2026-12-05T10:00', 'Dinesh Parmar', 'Scheduled'],
+    // A month ahead, whatever today is: a fixed date in the "future" became
+    // today on 5 December 2026 and broke this test.
+    [4, `${new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)}T10:00`, 'Dinesh Parmar', 'Scheduled'],
     [5, `${today}T09:00`, 'Dinesh Parmar', 'Done'],
   ]) {
     const r = (await api('POST', '/api/hiring/interviews', {

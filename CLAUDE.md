@@ -2251,6 +2251,51 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Pick from a list, a search box on every tab, one person's leave by month (v2.57.49)
+
+Dinesh, on the appraisal form: *"yaha sab jagah pe scroll/drag ka option dalo"* - asked, he meant
+*"cycle me by me rating me"*: dropdowns, not typed boxes. Then *"sare tab me search ka option do"*,
+and on Admin -> Add a login: *"kiska login banna he o bhi kese pata chalega / name spelling mistake
+hua to / isme bhi dropdown list banvo"*.
+
+- `shared/appraisal.js`: `APPRAISAL_RATINGS` (the interview evaluation's own 1-5 scale, best first,
+  so a person is not "4 - Good" at hiring and "B+" at review), `cycleOf` / `cycleChoices`
+  (April-March, next year + this + three back), `withValue` (keeps a value typed before the list
+  existed). The form's Cycle defaults to this financial year - the old placeholder "2026-27"
+  looked filled in and saved nothing. By lists the staff, their reporting manager first.
+- **`PageSearch.jsx` is ONE box in the navy bar for every tab**, scoped to `<main>`. It hides
+  `tbody > tr` and `[data-search-row]` rows (via the `hidden` attribute + a `!important` CSS rule)
+  whose text, input values and selected options lack every typed word; a MutationObserver follows
+  lists that load or reload. **It steps aside (renders nothing, filters nothing) wherever the screen
+  already has its own search input** - exactly one search box per screen, and the paginated lists
+  (asset register, staff directory, roll call) all have their own, so it never narrows just one page.
+  It only hides rows: footers still total the whole list, which is why it prints "N of M".
+  Resets on a tab change. Screening's `.scr-row` cards carry `data-search-row`.
+- **Add a login**: Name is a `<select>` of active, non-draft staff (code and designation shown),
+  each marked "already has a login (username)" when a login of that name exists; "Not on the staff
+  list - type the name" opens a box. Office logins are still not tied to an employee
+  (`createUser` refuses that) - this only fixes the NAME. The username placeholder "hema" read as
+  filled in; it is "e.g. amit.shah". `adminRedesign.test.js`'s allowed-calls list gained the one
+  read, `get /employees?active=true`, with the reason.
+- **People's own search narrows only the staff directory**, not the reviews/claims/tickets below
+  it, so it carries `data-page-search="partial"` and does not make the page box step aside; the
+  roll call's box ("Name, code…", no "Search" in it) carries `data-page-search="own"`. A screen
+  whose own search is worded unusually needs that marker, or the page box narrows one page of it.
+- **First browser run threw `mainRef is not defined`** - declared in `App`, used in `Shell`. Vite
+  does not catch an undefined identifier (third time); only driving it did.
+- **One person's leave, month by month** - Dinesh, mid-release, on Leave → Balances:
+  *"employee wise month wise bhi ek option do konse month me kitni leave he dikho"*. The
+  side-by-side month view (v2.55.4) existed behind Show; what was missing is ONE person's months
+  with what each was made of. A **Months** button ends every row and opens a nested table under it
+  (CL/SL/UL/Absent/No approval/Half day/Counted per month, `usedOf` per month so the months add to
+  the year) with a Print. **Trap:** the register's percentage widths (`th:nth-child(2)`,
+  `td.num`) are descendant selectors and hit the nested cells too - `table.sheet.ly-person`
+  resets them with `!important`.
+- `.table-wrap.unboxed` scrolls in its own frame under 640px: the leave register pushed a 414px
+  phone page to 958px (the v2.48 disposals lesson, now global).
+- `hiringReports.test.js` had a fixture interview hard-coded on 2026-12-05 as "the future"; on that
+  day it became today's. It is now today + 30 days.
+
 ### Export the attendance grid to Excel (v2.57.48)
 
 Dinesh, off the live Attendance tab: *"excel export ka option nahi he"*. An Excel existed only

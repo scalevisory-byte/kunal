@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { col, num, printReport } from '../printReport.js';
 import { days } from '../format.js';
@@ -56,6 +56,14 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
    * same counts the year is made of, so the months add up to the year.
    */
   const [show, setShow] = useState('year');
+  /*
+   * ONE PERSON, MONTH BY MONTH (v2.57.49). Dinesh, on this register:
+   * *"employee wise month wise bhi ek option do, konse month me kitni leave
+   * he dikho"*. The side-by-side view above gives one figure per month for
+   * everybody; this opens one person's months under their own row with what
+   * each was made of. Same counts, so the months still add up to the year.
+   */
+  const [openMonths, setOpenMonths] = useState(null);
   const monthOf = (r, m) => ({ ...BLANK, ...(r.yearly.months?.[m] || {}) });
   const monthsWithData = useMemo(() => {
     const set = new Set();
@@ -94,6 +102,33 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   })();
   const done = rows.filter((r) => r.yearly.left <= 0).length;
   const oldPaid = rows.filter((r) => r.taken?.PL > 0).length;
+
+
+  const monthLines = (row) =>
+    Object.keys(row.yearly.months || {})
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map((m) => ({ m, ...monthOf(row, m) }))
+      .filter((l) => usedOf(l) + l.HF > 0);
+
+  const printPerson = (row) =>
+    printReport({
+      title: `${row.name} — leave month by month`,
+      subtitle: `${year} · ${row.department || row.company_name || ''}`,
+      meta: [`Used ${days(row.yearly.used)} of ${policy.yearly_limit}`, `Left ${days(row.yearly.left)}`],
+      columns: [
+        col('Month', (l) => MONTH_LONG[l.m - 1]),
+        num('CL', (l) => dash(l.CL)),
+        num('SL', (l) => dash(l.SL)),
+        num('UL', (l) => dash(l.UL)),
+        num('Absent', (l) => dash(l.A)),
+        num('No approval', (l) => dash(l.AD)),
+        num('Half day', (l) => dash(l.HF)),
+        num('Counted', (l) => days(usedOf(l))),
+      ],
+      rows: monthLines(row),
+      footer: 'An absence without approval (AD) counts as two. Half days are not counted.',
+    });
 
   const saveLimit = async () => {
     const value = Math.round(Number(limit));
@@ -309,6 +344,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               <th className="num">Left of {policy.yearly_limit}</th>
               <th className="leave-bar-col">Of the year</th>
               <th className="num ly-away" title="Half days - shown, not counted towards the limit">Half day</th>
+              <th className="ly-by-month">By month</th>
             </tr>
           </thead>
           <tbody>
@@ -319,8 +355,11 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               const src = oneMonth
                 ? monthOf(row, show)
                 : { CL: y.CL, SL: y.SL, UL: off(row, 'UL'), A: off(row, 'A'), AD: off(row, 'AD'), HF: off(row, 'HF') };
+              const isOpen = openMonths === row.employee_id;
+              const lines = isOpen ? monthLines(row) : [];
               return (
-                <tr key={row.employee_id}>
+                <Fragment key={row.employee_id}>
+                <tr className={isOpen ? 'ly-open' : undefined}>
                   <td className="sticky-name">
                     {/* A name is a way in only where there is somewhere to go:
                         Reports shows this register read-only (v2.57.0). */}
@@ -349,12 +388,76 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                     </span>
                   </td>
                   <td className="num ly-away">{dash(src.HF)}</td>
+                  <td className="ly-by-month">
+                    <button
+                      type="button"
+                      className="ghost small"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenMonths(isOpen ? null : row.employee_id)}
+                      title={`${row.name} — how much leave in each month of ${year}`}
+                    >
+                      {isOpen ? 'Hide months' : 'Months'}
+                    </button>
+                  </td>
                 </tr>
+                {isOpen && (
+                  <tr className="ly-person-months">
+                    <td colSpan={12}>
+                      {lines.length ? (
+                        <table className="sheet ly-person">
+                          <thead>
+                            <tr>
+                              <th>Month</th>
+                              <th className="num">CL</th>
+                              <th className="num">SL</th>
+                              <th className="num">UL</th>
+                              <th className="num">Absent</th>
+                              <th className="num">No approval</th>
+                              <th className="num">Half day</th>
+                              <th className="num">Counted</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {lines.map((l) => (
+                              <tr key={l.m}>
+                                <td>{MONTH_LONG[l.m - 1]}</td>
+                                <td className="num">{dash(l.CL)}</td>
+                                <td className="num">{dash(l.SL)}</td>
+                                <td className="num">{dash(l.UL)}</td>
+                                <td className={`num${l.A ? ' deduct' : ''}`}>{dash(l.A)}</td>
+                                <td className={`num${l.AD ? ' deduct' : ''}`}>{dash(l.AD)}</td>
+                                <td className="num">{dash(l.HF)}</td>
+                                <td className="num strong">{days(usedOf(l))}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <td>Year</td>
+                              <td colSpan={6} className="muted small">
+                                {days(row.yearly.left)} of {policy.yearly_limit} left
+                              </td>
+                              <td className="num strong">{days(lines.reduce((t, l) => t + usedOf(l), 0))}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      ) : (
+                        <p className="muted small">No leave or absence counted in any month of {year}.</p>
+                      )}
+                      <div className="ly-person-actions">
+                        <button type="button" className="ghost small" onClick={() => printPerson(row)} disabled={!lines.length}>
+                          Print {row.name.split(' ')[0]}&apos;s months
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
             {!filtered.length && (
               <tr>
-                <td colSpan={11} className="empty">
+                <td colSpan={12} className="empty">
                   {onlyNear ? 'Nobody is close to the limit.' : onlyAway ? 'Nobody has a day away this year.' : 'Nobody on the list yet.'}
                 </td>
               </tr>

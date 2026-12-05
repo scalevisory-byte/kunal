@@ -250,6 +250,7 @@ export default function People({
       <div className="card pp-filters">
         <input
           className="search"
+          data-page-search="partial"
           value={query}
           placeholder="Search name, employee ID, designation, email or phone"
           onChange={(e) => setQuery(e.target.value)}
