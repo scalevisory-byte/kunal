@@ -530,7 +530,23 @@ test('the HRMS tunnel is its own, and touches nobody else', () => {
    */
   assert.match(ps, /Register-ScheduledTask -TaskName \$TaskName/);
   assert.ok(!/service install/.test(code), 'it uses cloudflared service install');
-  assert.match(ps, /TaskName = 'BNFHRMS-Tunnel'/);
+  /*
+   * The default name is NOT 'BNFHRMS-Tunnel'. The old address
+   * (bnfhrms.scalevisory.in) may already run under that name, and this
+   * script replaces a task of its own name - so the company account's
+   * tunnel for hrms.booknfly.travel would have quietly taken the old one's
+   * place and every printed QR sticker would have stopped working.
+   */
+  assert.match(ps, /TaskName = 'BNFHRMS-Tunnel-Travel'/);
+  assert.match(ps, /leaving task \{0\} alone/);
+
+  /*
+   * The exe lives under the HRMS's install folder (found from the BNFHRMS
+   * task), never beside the script - that is an unzipped update somewhere
+   * in Downloads, and the tunnel would stop the day it was tidied away.
+   */
+  assert.ok(!/\$mine = Join-Path \$here/.test(ps), 'the exe is kept beside the script');
+  assert.match(ps, /\$mine = Join-Path \$root/);
 
   /*
    * Its own copy of the exe. Borrowing E:\cloudfare's or E:\TAJ's would

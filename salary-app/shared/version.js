@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.57';
+export const VERSION = '2.57.58';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.58',
+    date: '6 Dec 2026',
+    title: 'A tunnel for the company Cloudflare account',
+    items: [
+      'TUNNEL.ps1 is in this update. It runs the new hrms.booknfly.travel tunnel (from the company Cloudflare account) as its own task, BNFHRMS-Tunnel-Travel, so it can never replace the task carrying the old bnfhrms.scalevisory.in address - the printed QR stickers keep working.',
+      'Its copy of cloudflared is kept in the HRMS folder itself, not beside the script, so deleting the unzipped update later does not stop the tunnel. Every other tunnel on the server is named on screen and left alone.',
+    ],
+  },
   {
     version: '2.57.57',
     date: '6 Dec 2026',

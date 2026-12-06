@@ -2253,6 +2253,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A second tunnel, in the company's Cloudflare account (v2.57.58)
+
+Dinesh: the old Cloudflare account (BNF/TALLY/WATASK/zynta-crm tunnels) is his **personal** one;
+the company's is a new, empty account (Audit@booknfly...). So `booknfly.travel` is added THERE, with
+its own tunnel, and `TUNNEL.ps1` (now in the update zip) runs it on the BNF server. Default task name
+is **`BNFHRMS-Tunnel-Travel`**, not `BNFHRMS-Tunnel`: the script replaces a task of its own name, and
+the old scalevisory address may run under the old one. Every other cloudflared task is printed and
+left alone. The exe goes to `<install root>\tunnel-<TaskName>\`, the root found from the BNFHRMS
+task - never beside the script, which is an unzipped update in Downloads. A Cloudflare tunnel only
+serves zones in its own account, which is why this cannot be a hostname on the old BNF tunnel.
+
 ### December put right on install (v2.57.56)
 
 *"ye abhi nahi hua"* - the v2.57.54 fix only changes how a month is OPENED, so his December (opened

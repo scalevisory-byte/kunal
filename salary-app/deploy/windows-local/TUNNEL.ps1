@@ -31,7 +31,7 @@ param(
   [string]$Token = '',
   [string]$Hostname = 'hrms.booknfly.travel',
   [string]$Port = '3002',
-  [string]$TaskName = 'BNFHRMS-Tunnel',
+  [string]$TaskName = 'BNFHRMS-Tunnel-Travel',
   [string]$AppTask = 'BNFHRMS'
 )
 
@@ -74,13 +74,29 @@ try {
   }
   Write-Host ("Token looks right ({0} characters, starts {1}...)." -f $Token.Length, $Token.Substring(0, 12))
 
+  # ---- where the HRMS is installed ----
+  #
+  # Found from the BNFHRMS task, NOT from the folder this script was run
+  # from: that is usually an unzipped update in Downloads, and a tunnel
+  # whose exe lives there stops the day somebody tidies Downloads.
+  $here = Split-Path -Parent $PSCommandPath
+  $backend = Join-Path $here 'app\backend'
+  $app = Get-ScheduledTask -TaskName $AppTask -ErrorAction SilentlyContinue
+  if ($app) {
+    $entry = ($app.Actions[0].Arguments -replace '"', '').Trim()
+    if ($entry -and (Test-Path $entry)) { $backend = Split-Path -Parent (Split-Path -Parent $entry) }
+  }
+  $root = Split-Path -Parent (Split-Path -Parent $backend)
+  if (-not (Test-Path $root)) { $root = $here }
+  Write-Host ("The HRMS is installed in {0}" -f $root)
+
   # ---- its own copy of cloudflared ----
   #
   # Copied into the HRMS's own folder rather than borrowed from E:\cloudfare
   # or E:\TAJ. Those belong to other things; if one is moved or replaced,
-  # the HRMS must not stop with it.
-  $here = Split-Path -Parent $PSCommandPath
-  $mine = Join-Path $here 'tunnel'
+  # the HRMS must not stop with it. A folder named after the task, so a
+  # second tunnel for the HRMS (the old address) keeps its own exe too.
+  $mine = Join-Path $root ('tunnel-' + $TaskName)
   $exe = Join-Path $mine 'cloudflared.exe'
   if (-not (Test-Path $exe)) {
     New-Item -ItemType Directory -Path $mine -Force | Out-Null
@@ -113,9 +129,16 @@ try {
   Write-Host ''
 
   # ---- the task ----
+  #
+  # Every OTHER task that runs cloudflared is named and left alone - in
+  # particular one already carrying the old address. Only a task with
+  # exactly this name is replaced, which is this script run a second time.
+  Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+    $_.TaskName -ne $TaskName -and ($_.Actions | Where-Object { $_.Execute -like '*cloudflared*' })
+  } | ForEach-Object { Write-Host ("  leaving task {0} alone [{1}]" -f $_.TaskName, $_.State) }
   $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if ($existing) {
-    Write-Host "Replacing the existing $TaskName task."
+    Write-Host "Replacing the existing $TaskName task (this script, run before)."
     Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
   }
@@ -136,12 +159,6 @@ try {
   #
   # Without this the sign-in cookie is dropped over https and it reads to
   # everybody as "the login is broken".
-  $backend = Join-Path $here 'app\backend'
-  $app = Get-ScheduledTask -TaskName $AppTask -ErrorAction SilentlyContinue
-  if ($app) {
-    $entry = ($app.Actions[0].Arguments -replace '"', '').Trim()
-    if ($entry -and (Test-Path $entry)) { $backend = Split-Path -Parent (Split-Path -Parent $entry) }
-  }
   $envFile = Join-Path $backend '.env'
   if (Test-Path $envFile) {
     $out = @()
