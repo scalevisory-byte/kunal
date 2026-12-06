@@ -1,4 +1,4 @@
-# BOOKNFLY HRMS - put it on hrms.booknfly.com (was bnfhrms.scalevisory.in until v2.57.55;
+# BOOKNFLY HRMS - put it on hrms.booknfly.travel (was bnfhrms.scalevisory.in until v2.57.55;
 # the old address is added to, never removed - printed asset QR stickers carry it)
 #
 # the BNF server ALREADY RUNS A TUNNEL, and that tunnel is what serves
@@ -13,7 +13,7 @@
 # ANSI, so one accented character can break the whole script.
 
 param(
-  [string]$Hostname = 'hrms.booknfly.com',
+  [string]$Hostname = 'hrms.booknfly.travel',
   [string]$Port = '3002',
   [string]$TaskName = 'BNFHRMS'
 )

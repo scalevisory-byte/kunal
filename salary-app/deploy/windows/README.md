@@ -2,7 +2,7 @@
 
 This is for **the BNF server** — the office Windows Server that already runs ZynTask.
 Nothing here costs anything: the machine is yours, the tunnel is already
-installed, and `booknfly.com` is on Cloudflare (it must be: a tunnel can only serve a domain whose DNS Cloudflare runs).
+installed, and `booknfly.travel` is on Cloudflare (it must be: a tunnel can only serve a domain whose DNS Cloudflare runs).
 
 **Why a server at all:** an employee cannot apply for leave in an HTML file
 on your laptop. There is nothing to sign in to, and anybody holding that
@@ -76,18 +76,18 @@ Published application routes → Add**:
 | Field | Value |
 |---|---|
 | Subdomain | `hrms` |
-| Domain | `booknfly.com` |
+| Domain | `booknfly.travel` |
 | Service type | `HTTP` |
 | URL | `localhost:3002` |
 
 Saving it creates the `bnfhrms` DNS record automatically. Within a minute
-**https://hrms.booknfly.com** is live, with https, and **no port is open
+**https://hrms.booknfly.travel** is live, with https, and **no port is open
 on your office router** — the tunnel dials out, nothing dials in.
 
 Then open `C:\bnf-hrms\salary-app\backend\.env` and check:
 
 ```
-PUBLIC_URL=https://hrms.booknfly.com
+PUBLIC_URL=https://hrms.booknfly.travel
 SECURE_COOKIES=true
 ```
 
@@ -106,7 +106,7 @@ time.
 
 So, once:
 
-1. Sign in at **https://hrms.booknfly.com** with that password.
+1. Sign in at **https://hrms.booknfly.travel** with that password.
 2. The sign-in screen offers to **make the first admin** — do it. Pick your
    own username and a password only you know.
 3. Open `C:\bnf-hrms\salary-app\backend\.env`, **delete the

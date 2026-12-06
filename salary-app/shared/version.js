@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.56';
+export const VERSION = '2.57.57';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.57',
+    date: '6 Dec 2026',
+    title: 'The address is hrms.booknfly.travel',
+    items: [
+      'The new address is hrms.booknfly.travel, not .com. GO-LIVE.ps1 in this update now uses it by itself: add the hostname hrms / booknfly.travel in Cloudflare, then run GO-LIVE.ps1 on the server. bnfhrms.scalevisory.in keeps working alongside it.',
+    ],
+  },
   {
     version: '2.57.56',
     date: '5 Dec 2026',

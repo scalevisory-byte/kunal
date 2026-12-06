@@ -74,9 +74,9 @@ without typing GO, prints the same thing from the other end — the service, its
 command line and its config file.
 
 Then add a hostname to that tunnel — do not create a new one.
-`hrms` → `booknfly.com` → `HTTP` → `localhost:3002`.
+`hrms` → `booknfly.travel` → `HTTP` → `localhost:3002`.
 
-Within a minute **https://hrms.booknfly.com** is live, with https, and **no
+Within a minute **https://hrms.booknfly.travel** is live, with https, and **no
 port is opened on the office router** — the tunnel dials out, nothing dials in.
 
 Then set `PUBLIC_URL` and `SECURE_COOKIES=true` in

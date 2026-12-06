@@ -1493,7 +1493,7 @@ Reports → Punch IDs.
 
 ## Where the HRMS actually runs — corrected
 
-**Since v2.57.55 the address is `hrms.booknfly.com`** (old `bnfhrms.scalevisory.in` kept alongside).
+**Since v2.57.57 the address is `hrms.booknfly.travel`** (v2.57.55 said `.com` - wrong TLD, corrected by Dinesh) (old `bnfhrms.scalevisory.in` kept alongside).
 
 **It is on the BNF server**, the machine reached over AnyDesk, at `E:\BNFHR\BNFHRMS`,
 port 3002, as the scheduled task `BNFHRMS`. **TSRV is the PC Dinesh works on**, not the
@@ -2263,16 +2263,16 @@ before it) still read -33. `repairUsualDayCarry()` (end of `db.js`, runs once, k
 clocked days whose stored minutes equal the deduct-lunch figure are re-worked, typed figures left.
 Audited as "the v2.57.56 update". Tests: `backend/test/usualDayRepair.test.js`.
 
-### The address is hrms.booknfly.com (v2.57.55)
+### The address is hrms.booknfly.travel (v2.57.55, TLD corrected v2.57.57)
 
-Dinesh: *"domian chage karna he"* -> *"hrms.booknfly.com rakhna he"*. The app holds no domain
+Dinesh: *"domian chage karna he"* -> *"hrms.booknfly.com rakhna he"*, then *"hrms.booknfly.travel he domain"*. The app holds no domain
 of its own: links are built from `PUBLIC_URL` (and Hiring's typed `public_url` setting, which
 wins). So the change is `GO-LIVE.ps1`'s default `-Hostname` (also TUNNEL/INSTALL/setup/docs),
 and **GO-LIVE.ps1 now ships in the update zip**: it prints the Cloudflare Public Hostname to add
 (dashboard tunnel) or adds it to a file-managed config before the catch-all, sets `PUBLIC_URL`
 and `SECURE_COOKIES`, restarts and tests. **The old `bnfhrms.scalevisory.in` is never removed** -
 printed asset QR stickers, bookmarked punch links and sent apply/invite links carry it.
-**booknfly.com must be a zone on the same Cloudflare account** or the tunnel cannot serve it;
+**booknfly.travel must be a zone on the same Cloudflare account** or the tunnel cannot serve it;
 moving its nameservers means copying the website's and mail's DNS records first. Not verified
 from here - ask before assuming.
 
