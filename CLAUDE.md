@@ -2270,7 +2270,8 @@ right corner mai nhi hai"*, and `hrms.booknfly.travel` -> **DNS_PROBE_FINISHED_N
   when it is known not to exist, on the address the request came in on (`req.hostname`, a real
   name only). Used by the punch link and the branch-machine panel (`push.resolves`, `push.here`).
   Not yet used by hiring/onboarding/asset-QR links - they still use PUBLIC_URL as is.
-- **Asked, not built:** HR's *"ye loan ka remove krke kuch reciveable ka add kr do"*.
+- HR's *"ye loan ka remove krke kuch reciveable ka add kr do"* was put to Dinesh and **dropped
+  by him** (*"loan wala ignore"*). The Loans tab stays as it is; do not build a Receivables tab.
 
 ### The branch's eSSL machine, pushing over the internet (v2.59.0)
 
