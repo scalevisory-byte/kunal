@@ -8,6 +8,8 @@ import Attendance from './components/Attendance.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import Employees from './components/Employees.jsx';
 import Festivals from './components/Festivals.jsx';
+import PunchSetup from './components/PunchSetup.jsx';
+import PunchDevices from './components/PunchDevices.jsx';
 import HolidayDetail from './components/HolidayDetail.jsx';
 import Apply from './components/hiring/Apply.jsx';
 import Hiring from './components/hiring/Hiring.jsx';
@@ -273,6 +275,16 @@ function Shell() {
    * already is and carries the destination with it.
    */
   const [focusOn, setFocusOn] = useState(null);
+  /* Attendance -> Punching setup. Open on demand, and opened (and scrolled
+     to) when another screen sends somebody here with focus 'punch-setup'. */
+  const [punchSetupOpen, setPunchSetupOpen] = useState(false);
+  const punchSetupRef = useRef(null);
+  useEffect(() => {
+    if (tab !== 'attendance' || focusOn !== 'punch-setup') return;
+    setPunchSetupOpen(true);
+    setFocusOn(null);
+    requestAnimationFrame(() => punchSetupRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [tab, focusOn]);
   /*
    * A person and a day to open the Time tab on, from a report that found a
    * day needing a clock time. `null` means "wherever it was" - the tab must
@@ -1251,6 +1263,34 @@ function Shell() {
                 locked={locked}
                 onApplied={() => loadPayroll(periodId)}
               />
+            </details>
+            {/*
+              * PUNCHING SETUP - how staff punch and where it counts: phone
+              * punching on/off, the photo rule, the office locations, and the
+              * punch machines (head office and branch). It was split across
+              * Reports, and Dinesh asked why configuration sat in reports
+              * rather than with attendance. Folded: it is set up once and
+              * looked at rarely, and the grid below is the daily work.
+              */}
+            <details
+              className="card fold"
+              ref={punchSetupRef}
+              open={punchSetupOpen}
+              onToggle={(e) => setPunchSetupOpen(e.currentTarget.open)}
+            >
+              <summary>
+                <strong>Punching setup</strong>
+                <span className="muted small">
+                  {' '}
+                  — phone punching, photo, office locations, punch machines (head office and branch)
+                </span>
+              </summary>
+              {punchSetupOpen ? (
+                <div className="stack">
+                  <PunchSetup onError={(err) => setError(err.message)} />
+                  <PunchDevices period={period} onReload={() => loadPayroll(periodId)} onGo={(toTab) => setTab(toTab)} />
+                </div>
+              ) : null}
             </details>
             <Attendance
             period={period}

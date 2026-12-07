@@ -254,7 +254,8 @@ test('the screens: a live camera, not a file picker; the office sees photo, comp
   assert.match(punch, /stop\(\)/, 'the camera is switched off after the picture');
   const office = read('components/AttendanceRequests.jsx');
   assert.match(office, /PunchPhotoButton/);
-  assert.match(office, /aria-label="Branch"/);
+  // The office locations moved to Attendance -> Punching setup (v2.59.2).
+  assert.match(read('components/PunchSetup.jsx'), /aria-label="Branch"/);
   assert.match(read('components/PunchLog.jsx'), /PunchPhotoButton/);
   const staffList = read('components/Employees.jsx');
   assert.match(staffList, /Set their branch/);

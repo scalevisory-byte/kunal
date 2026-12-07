@@ -4425,7 +4425,7 @@ test('ONE LOCATION HELPER, because two would become two sets of advice', () => {
    */
   assert.deepEqual(
     asks.sort(),
-    ['components/AttendanceRequests.jsx', 'components/PunchNow.jsx'],
+    ['components/PunchNow.jsx', 'components/PunchSetup.jsx'],
     `a screen asks for a location on its own: ${asks}`
   );
 

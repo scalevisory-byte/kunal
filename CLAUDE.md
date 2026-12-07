@@ -2253,6 +2253,19 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Punching setup lives on the Attendance tab (v2.59.2)
+
+Dinesh: *"ye configuration reports me kyu, attendance ki setting me hona chahiye na"*. The
+phone-punch switch, the photo rule and the office locations were the third chip on Reports ->
+Attendance corrections and approvals, and the punch machines were in Reports -> Tools.
+Now **Attendance -> Punching setup** (a fold above the grid) holds all of it:
+`PunchSetup.jsx` (switch, photo rule, office locations - moved out of AttendanceRequests.jsx)
+plus `PunchDevices.jsx`. **One screen owns each setting**; Reports keeps the records
+(requests, punch log) and a "Punching setup ->" chip, and Tools keeps a pointer card. The
+jump is `onGo('attendance', 'punch-setup')` -> App opens the fold and scrolls to it.
+Help topics own-readers / branch-machine / punch-phone now open the Attendance tab.
+Pinned by `backend/test/punchSetupPlace.test.js`.
+
 ### Phone punching from the screen; an address that does not exist (v2.59.1)
 
 HR, through Dinesh, off the live system: punch IN *"nhi arha hai"* / *"mere personal mai bhi top

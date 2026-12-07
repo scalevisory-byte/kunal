@@ -18,7 +18,6 @@ import AttendanceRequests from './AttendanceRequests.jsx';
 import PunchImport from './PunchImport.jsx';
 import MonthlyStatusImport from './MonthlyStatusImport.jsx';
 import BizcompassImport from './BizcompassImport.jsx';
-import PunchDevices from './PunchDevices.jsx';
 import Statutory from './Statutory.jsx';
 import LeaveRegister from './LeaveRegister.jsx';
 import { LeaveApplications, LeaveBalanceReport, LeaveByDepartment } from './LeaveReports.jsx';
@@ -382,7 +381,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     'attendance-register': () => (shown ? <AttendanceReport payroll={shown} /> : null),
     'attendance-percent': () => (shown ? <AttendanceReport payroll={shown} /> : null),
     'attendance-approvals': () => (
-      <AttendanceRequests period={period} onReload={onReload} onError={(err) => setError(err.message)} />
+      <AttendanceRequests period={period} onReload={onReload} onGo={onGo} onError={(err) => setError(err.message)} />
     ),
     'leave-status': () => (
       <LeaveApplications period={period} companyId={filters.company_id || null} onGo={onGo} />
@@ -913,7 +912,24 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
                 onReload={onReload}
                 onError={setError}
               />
-              <PunchDevices period={period} onReload={onReload} onGo={onGo} />
+              {/*
+                * The punch machines moved to Attendance -> Punching setup: adding a
+                * machine is configuration, and Dinesh asked for it there. One
+                * screen owns them; this line is the way across for anybody who
+                * still looks here.
+                */}
+              <div className="card">
+                <h2>Punch machines</h2>
+                <p className="muted small">
+                  The head office readers and the branch machines are set up and collected on the{' '}
+                  <strong>Attendance</strong> tab, under <strong>Punching setup</strong>.{' '}
+                  {onGo ? (
+                    <button className="link" onClick={() => onGo('attendance', 'punch-setup')}>
+                      Open it →
+                    </button>
+                  ) : null}
+                </p>
+              </div>
               <BizcompassImport period={period} onReload={onReload} onGo={onGo} />
               <MonthlyStatusImport period={period} onReload={onReload} />
               <PunchImport period={period} onReload={onReload} />

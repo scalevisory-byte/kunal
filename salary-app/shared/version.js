@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.59.1';
+export const VERSION = '2.59.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.59.2',
+    date: '7 Dec 2026',
+    title: 'Punching setup moved to the Attendance tab',
+    items: [
+      'Everything about HOW staff punch is now in one place on the Attendance tab, under Punching setup: phone punching on or off, the photo rule, the office locations a punch is measured against, and the punch machines (head office readers and branch machines).',
+      'Reports keeps the records - the requests waiting for a decision and the punch log - with a Punching setup button that takes you across. Nothing about how punching works has changed.',
+    ],
+  },
   {
     version: '2.59.1',
     date: '7 Dec 2026',

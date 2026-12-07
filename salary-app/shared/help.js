@@ -308,14 +308,14 @@ export const HELP = [
   {
     id: 'own-readers',
     title: 'Our own punch readers \u2014 reading the machines directly',
-    tab: 'reports',
+    tab: 'attendance',
     keywords: [
       'reader', 'readers', 'device', 'devices', 'punch machine', 'biometric', 'machine',
       'essl', 'zkteco', 'ip', 'network', 'collect', 'apna tool', 'hajri', 'punching',
       'khud', 'direct', 'licence', 'license',
     ],
     lines: [
-      '**Reports \u2192 Tools \u2192 Our own punch readers.** This app talks to the attendance readers itself, over the office network. No other software has to be running and nobody else\u2019s licence has to be valid.',
+      '**Attendance \u2192 Punching setup \u2192 Our own punch readers.** This app talks to the attendance readers itself, over the office network. No other software has to be running and nobody else\u2019s licence has to be valid.',
       'Add each reader by the address it has on the network \u2014 the same IP eTimeTrackLite uses for it. Port **4370** and communication key **0** are how these machines leave the factory; set a key only if somebody set one on the device. **Test** asks the reader who it is and downloads nothing.',
       '**Collect** copies the punches into this app\u2019s own store. That is all it does: no attendance is marked, no pay changes, and **nothing ever erases a reader**. You can press it as often as you like \u2014 the same punches are never filed twice.',
       '**Put them on the grid** is the separate step that reaches a payslip, so look first. Leave, a holiday, a weekly off worked and a day at home are never overruled: the clock times land, the mark stays.',
@@ -328,14 +328,14 @@ export const HELP = [
   {
     id: 'branch-machine',
     title: 'A punch machine at a branch \u2014 it sends its punches here',
-    tab: 'reports',
+    tab: 'attendance',
     keywords: [
       'branch', 'branch machine', 'branch ka machine', 'dusri branch', 'surat', 'cloud server',
       'adms', 'iclock', 'push', 'essl branch', 'serial', 'serial number', 'internet', 'jodna',
       'machine jodna', 'naya machine', 'branch punching',
     ],
     lines: [
-      '**Reports \u2192 Tools \u2192 Our own punch readers \u2192 Add a branch machine.** A machine at head office is read over the office network. A machine at a branch cannot be reached that way, so it works the other way round: it **sends** its punches here over the internet by itself. No VPN, and nothing is opened on the branch\u2019s router.',
+      '**Attendance \u2192 Punching setup \u2192 Our own punch readers \u2192 Add a branch machine.** A machine at head office is read over the office network. A machine at a branch cannot be reached that way, so it works the other way round: it **sends** its punches here over the internet by itself. No VPN, and nothing is opened on the branch\u2019s router.',
       '**On the machine:** Menu \u2192 Comm. \u2192 **Cloud Server Setting** (on some models **ADMS**). Server mode ADMS, Enable domain name ON, Server address **hrms.booknfly.travel**, port **443**, HTTPS ON, proxy OFF. Save, and restart the machine. The panel shows the exact address to type.',
       '**Then in the app:** within a minute the machine appears under *A machine is trying to send punches but is not set up here*, with its serial and how many punches are waiting. Press **Add it**, give it a name (e.g. Surat branch), Save. Its waiting punches arrive at its next try.',
       'Until it is added, **its punches are refused and stay on the machine** \u2014 nothing is lost. A machine nobody added never gets a punch into the app.',
@@ -1336,7 +1336,7 @@ export const HELP = [
     id: 'punch-phone',
     staff: true,
     title: 'Punching from a phone',
-    tab: 'reports',
+    tab: 'attendance',
     keywords: [
       'punch', 'phone', 'gps', 'location', 'mobile attendance', 'fence', 'link',
       'punch in', 'punch out', 'portal', 'hajri', 'andar', 'bahar',
@@ -1348,10 +1348,10 @@ export const HELP = [
       'Each employee gets a personal link. Opening it lets them punch in and out and see their own punches — nothing else, and nobody else.',
       'The first punch of the day becomes in, the last becomes out — the same columns the sheet pays from.',
       'Office locations and the allowed distance are set in the same panel.',
-      'It is off until it is switched on, and until it is, **no button appears** — on either one. **Switch it on under Reports → Attendance corrections and approvals → Where punching counts → “Staff can punch from their phone”.** No settings file to edit and no restart.',
-      '**A photo with every punch.** With “A photo is needed to punch from a phone” ticked (Where punching counts), pressing Punch IN opens the **front camera**; the punch goes in with the picture. There is no gallery to pick from — it is taken there and then. Without a photo the punch is refused and says why.',
+      'It is off until it is switched on, and until it is, **no button appears** — on either one. **Switch it on under Attendance → Punching setup → “Staff can punch from their phone”.** No settings file to edit and no restart.',
+      '**A photo with every punch.** With “A photo is needed to punch from a phone” ticked (Attendance → Punching setup), pressing Punch IN opens the **front camera**; the punch goes in with the picture. There is no gallery to pick from — it is taken there and then. Without a photo the punch is refused and says why.',
       'The office opens it from the **photo** button on the punch log, beside the photo on that person’s record. Photos are kept **90 days** and then removed; the punch itself stays.',
-      '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Where punching counts, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
+      '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Attendance → Punching setup, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
       'A new joiner can punch on day one, before any payroll month is open — the punch is kept and lands on the grid once the month is opened.',
     ],
     note: 'THE APP DOES NOT RECOGNISE FACES. The photo is evidence a person looks at; a machine that guessed wrong would cost somebody a day’s pay. The camera needs the https address — over plain http a phone will not open it. A punch from outside the fence is RECORDED and flagged, never refused. Refusing leaves somebody genuinely at a client’s office with no attendance at all, and it gets retyped from memory that evening with no record. A link can be forwarded and a phone handed over — the fence narrows it and the log makes it visible, and that is the honest limit.',
