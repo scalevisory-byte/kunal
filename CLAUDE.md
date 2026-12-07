@@ -2253,6 +2253,25 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Phone punching from the screen; an address that does not exist (v2.59.1)
+
+HR, through Dinesh, off the live system: punch IN *"nhi arha hai"* / *"mere personal mai bhi top
+right corner mai nhi hai"*, and `hrms.booknfly.travel` -> **DNS_PROBE_FINISHED_NXDOMAIN**.
+- **The Punch IN card was missing because `PUNCH_ENABLED` was never set on the server** (the card
+  renders only when punching is on, by design). Now `settings.punch_enabled` (`punchSwitch()` in
+  db.js) - a choice made on the screen wins, else the settings file. `GET/PUT
+  /attendance/punch-switch` (PUT needs `approve`), a checkbox above the photo rule under Where
+  punching counts. `selfServiceConfig` and the punch-link route read it.
+- **`hrms.booknfly.travel` does not resolve** - the company Cloudflare tunnel/DNS (v2.57.58) was
+  never finished, yet `PUBLIC_URL` was set to it. `backend/src/publicAddress.js`: `resolves(host)`
+  true / false / null, cached 10 min; **ENOTFOUND is believed only if `cloudflare.com` DOES
+  resolve** (this sandbox answers ENOTFOUND for google.com - a box with broken DNS must read
+  "cannot tell", not "your address is gone"). `linkBase(req)` builds links on PUBLIC_URL, or,
+  when it is known not to exist, on the address the request came in on (`req.hostname`, a real
+  name only). Used by the punch link and the branch-machine panel (`push.resolves`, `push.here`).
+  Not yet used by hiring/onboarding/asset-QR links - they still use PUBLIC_URL as is.
+- **Asked, not built:** HR's *"ye loan ka remove krke kuch reciveable ka add kr do"*.
+
 ### The branch's eSSL machine, pushing over the internet (v2.59.0)
 
 Dinesh: *"ab branch ka essl machine bhi jodna he"*. Our collector (`zk/client.js`) must REACH a

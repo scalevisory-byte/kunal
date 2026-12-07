@@ -8,6 +8,7 @@ import {
   leavePolicy,
   listEmployees,
   punchPhotoRule,
+  punchSwitch,
   setAttendance,
   unpaidLeaveUsed,
 } from './db.js';
@@ -757,7 +758,7 @@ export const employeeForSelfService = (id) => {
 export const activeEmployees = () => listEmployees({ active: true });
 
 export const selfServiceConfig = () => ({
-  enabled: config.punchEnabled,
+  enabled: punchSwitch().on,
   requireLocation: config.punchRequireLocation,
   allowOutsideFence: config.punchAllowOutside,
   fenceMetres: config.punchFenceMetres,

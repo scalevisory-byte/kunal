@@ -31,17 +31,19 @@ export default function AttendanceRequests({ period, onReload, onError }) {
   const [companies, setCompanies] = useState([]);
   const [branches, setBranches] = useState([]);
   const [photoRule, setPhotoRule] = useState(null);
+  const [punchOn, setPunchOn] = useState(null);
 
   const load = useCallback(async () => {
     if (STANDALONE) return;
     try {
-      const [r, o, p, c, b, rule] = await Promise.all([
+      const [r, o, p, c, b, rule, on] = await Promise.all([
         api.get('/attendance/requests'),
         api.get('/attendance/offices?all=true'),
         api.get('/attendance/punches?limit=100'),
         api.get('/companies'),
         api.get('/companies/branches'),
         api.get('/attendance/punch-photo-rule'),
+        api.get('/attendance/punch-switch'),
       ]);
       setRequests(r.requests);
       setOffices(o.offices);
@@ -49,6 +51,7 @@ export default function AttendanceRequests({ period, onReload, onError }) {
       setCompanies(c.companies || []);
       setBranches(b.branches || []);
       setPhotoRule(rule);
+      setPunchOn(on);
     } catch (err) {
       onError(err);
     }
@@ -326,6 +329,39 @@ export default function AttendanceRequests({ period, onReload, onError }) {
 
       {view === 'offices' ? (
         <>
+          {punchOn ? (
+            <div className="banner punch-photo-rule">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={punchOn.on}
+                  onChange={async (e) => {
+                    const on = e.target.checked;
+                    if (
+                      !window.confirm(
+                        on
+                          ? 'Let staff punch IN and OUT from their own phone? A Punch IN card appears at the top of every staff login and on their punch links.'
+                          : 'Stop punching from phones? The Punch IN card disappears from every staff login; the readers keep working.'
+                      )
+                    )
+                      return;
+                    try {
+                      setPunchOn(await api.put('/attendance/punch-switch', { on }));
+                    } catch (err) {
+                      onError(err);
+                    }
+                  }}
+                />{' '}
+                <strong>Staff can punch from their phone</strong>
+              </label>
+              <span className="muted small">
+                {' '}
+                {punchOn.on
+                  ? '— the Punch IN card is at the top of every staff login.'
+                  : '— switched off, so the Punch IN card does not appear on anybody\u2019s page.'}
+              </span>
+            </div>
+          ) : null}
           {photoRule ? (
             <div className="banner punch-photo-rule">
               <label>

@@ -37,7 +37,8 @@ import {
   readEmployeeSheet,
   writeEmployeeSheet,
 } from '../../../shared/employeeSheet.js';
-import { listCompanies, upsertCompany } from '../db.js';
+import { listCompanies, punchSwitch, upsertCompany } from '../db.js';
+import { linkBase } from '../publicAddress.js';
 import { nextEmployeeCode } from '../../../shared/employeeCode.js';
 import { duplicatesOf } from '../../../shared/employeeMaster.js';
 
@@ -412,19 +413,21 @@ employeesRouter.get('/:id/photo', (req, res) => {
  * it is not, so say so rather than implying otherwise. A token stays valid
  * until it expires; a genuinely lost phone means changing LINK_SECRET.
  */
-employeesRouter.get('/:id/punch-link', (req, res) => {
+employeesRouter.get('/:id/punch-link', async (req, res) => {
   const employee = getEmployee(Number(req.params.id));
   if (!employee) return res.status(404).json({ error: 'not found' });
   if (!employee.active) return res.status(400).json({ error: 'they have left' });
 
   const path = punchLink(employee);
-  const base = config.publicUrl || '';
+  // Never a link to an address that does not exist on the internet.
+  const { base, note } = await linkBase(req);
   res.json({
     employee_id: employee.id,
     name: employee.name,
     path,
     url: base ? `${base}${path}` : null,
-    enabled: config.punchEnabled,
+    address_note: note,
+    enabled: punchSwitch().on,
     // Said plainly rather than implied: this link IS the identity.
     warning: 'Anybody holding this link can punch as this person. Send it to them only.',
   });

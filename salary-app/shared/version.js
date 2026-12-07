@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.59.0';
+export const VERSION = '2.59.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.59.1',
+    date: '7 Dec 2026',
+    title: 'Phone punching switched on from the screen, and a warning about an address that does not exist',
+    items: [
+      'Phone punching is now switched on and off in the app: Reports \u2192 Attendance corrections and approvals \u2192 Where punching counts \u2192 \u201cStaff can punch from their phone\u201d. Before, it needed PUNCH_ENABLED in the server\u2019s settings file and a restart, and until somebody did that the Punch IN card simply did not appear on anybody\u2019s page.',
+      'The app now checks whether its own public address exists on the internet. hrms.booknfly.travel does not yet, so the branch machine screen says so and gives the address you are on now to type into the machine instead, and a punch link is built on that working address rather than on one that will not open.',
+    ],
+  },
   {
     version: '2.59.0',
     date: '7 Dec 2026',

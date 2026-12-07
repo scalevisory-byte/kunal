@@ -13,7 +13,7 @@ import {
   updateOffice,
 } from '../attendanceSelf.js';
 import { REQUEST_KINDS } from '../../../shared/attendanceRequests.js';
-import { PUNCH_PHOTO_KEY, db, punchPhotoRule, setSetting } from '../db.js';
+import { PUNCH_PHOTO_KEY, PUNCH_SWITCH_KEY, db, punchPhotoRule, punchSwitch, setSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
 import { punchPhotoFile } from '../punchPhotos.js';
 
@@ -88,6 +88,16 @@ attendanceSelfRouter.put('/punch-photo-rule', requireAbility('approve'), (req, r
   };
   setSetting(PUNCH_PHOTO_KEY, rule, req.actor?.name || 'office');
   res.json(punchPhotoRule());
+});
+
+/** Whether staff may punch from a phone at all - switched on and off here. */
+attendanceSelfRouter.get('/punch-switch', (_req, res) => res.json(punchSwitch()));
+
+attendanceSelfRouter.put('/punch-switch', requireAbility('approve'), (req, res) => {
+  const body = req.body || {};
+  if (typeof body.on !== 'boolean') return res.status(400).json({ error: 'say on: true or on: false' });
+  setSetting(PUNCH_SWITCH_KEY, { on: body.on }, req.actor?.name || 'office');
+  res.json(punchSwitch());
 });
 
 /** Re-derive a day from its punches, after a correction or a late arrival. */

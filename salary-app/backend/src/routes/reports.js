@@ -39,6 +39,7 @@ import {
   updateDevice,
 } from '../devices.js';
 import { listKnocks, pushAddress, applySeconds, lastPushApply } from '../adms.js';
+import { linkBase } from '../publicAddress.js';
 import { phonePunchesForMonth } from '../attendanceSelf.js';
 import { matchPunchIds } from '../../../shared/punchIdMatch.js';
 import { PUNCH_TOTAL_COLUMNS, matcherFor, punchTotals, resolverFor } from '../../../shared/punchTotals.js';
@@ -766,7 +767,9 @@ reportsRouter.get('/attendance-feed', (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-reportsRouter.get('/devices', (req, res) => {
+reportsRouter.get('/devices', async (req, res) => {
+  // Whether the address a branch machine is told to dial exists at all.
+  const address = await linkBase(req);
   res.json({
     devices: listDevices(),
     store: storeSummary(),
@@ -775,7 +778,14 @@ reportsRouter.get('/devices', (req, res) => {
     lastRun: lastDevicePull(),
     // Branch machines that send to us, and the ones knocking unannounced.
     knocks: listKnocks(),
-    push: { ...pushAddress(), path: '/iclock', applySeconds: applySeconds(), lastApply: lastPushApply() },
+    push: {
+      ...pushAddress(),
+      path: '/iclock',
+      applySeconds: applySeconds(),
+      lastApply: lastPushApply(),
+      resolves: address.resolves,
+      here: address.here,
+    },
   });
 });
 

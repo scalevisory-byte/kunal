@@ -338,7 +338,7 @@ export default function PunchDevices({ period, onReload, onGo }) {
 
           <div className="form-grid">
           <label>
-            What it is called <span className="muted">(required)</span>
+            <span>What it is called <span className="muted">(required)</span></span>
             <input
               value={form.name}
               /* "e.g." because grey example text reads as a filled-in value.
@@ -350,7 +350,7 @@ export default function PunchDevices({ period, onReload, onGo }) {
           </label>
           {form.mode === 'push' ? (
             <label>
-              Serial number <span className="muted">(required)</span>
+              <span>Serial number <span className="muted">(required)</span></span>
               <input
                 value={form.serial}
                 placeholder="e.g. CQZ7232460321"
@@ -553,14 +553,31 @@ function PushSetup({ push }) {
       </p>
     );
   }
+  /*
+   * PUBLIC_URL can name an address that does not exist yet - hrms.booknfly.travel
+   * did exactly that. A machine told to dial it never arrives and nothing on
+   * this screen would say why, so the server looks the name up first. When it
+   * does not exist, the address the office is on right now is the one to type.
+   */
+  const missing = push.resolves === false;
+  const address = missing && push.here ? push.here : push.host;
   return (
     <div className="note small">
+      {missing ? (
+        <p className="warn-text">
+          <strong>{push.host}</strong> does not exist on the internet yet, so a machine set to it
+          never arrives.{' '}
+          {push.here
+            ? <>Type <strong>{push.here}</strong> instead - the address you are on now. Change it on the machine later, once {push.host} is set up in Cloudflare.</>
+            : <>Open this screen from the address the office uses over the internet, and it will name that one here.</>}
+        </p>
+      ) : null}
       <p><strong>On the machine:</strong> Menu &rarr; Comm. &rarr; <strong>Cloud Server Setting</strong> (on some models <em>ADMS</em>):</p>
       <table className="kv">
         <tbody>
           <tr><th>Server mode</th><td>ADMS</td></tr>
           <tr><th>Enable domain name</th><td>ON</td></tr>
-          <tr><th>Server address</th><td className="mono">{push.host}</td></tr>
+          <tr><th>Server address</th><td className="mono">{address}</td></tr>
           <tr><th>Server port</th><td className="mono">{push.https ? '443' : push.port}</td></tr>
           <tr><th>HTTPS</th><td>{push.https ? 'ON' : 'OFF'}</td></tr>
           <tr><th>Proxy server</th><td>OFF</td></tr>

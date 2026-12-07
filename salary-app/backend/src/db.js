@@ -3983,6 +3983,23 @@ export function ensurePunchPhotoRule() {
   return punchPhotoRule();
 }
 
+/**
+ * WHETHER STAFF MAY PUNCH FROM A PHONE AT ALL (v2.59.1).
+ *
+ * It was only ever PUNCH_ENABLED in the server's settings file, so switching
+ * it on meant AnyDesk, Notepad and a restart - and until somebody did, the
+ * Punch IN card simply did not appear on anybody's page (HR: "top right corner
+ * mai nhi hai"). Now the office switches it on from Where punching counts.
+ * A choice made on the screen is stored and wins; with none stored the file
+ * still decides, so an install that set PUNCH_ENABLED=true keeps punching.
+ */
+export const PUNCH_SWITCH_KEY = 'punch_enabled';
+export const punchSwitch = () => {
+  const stored = getSetting(PUNCH_SWITCH_KEY, null);
+  if (stored && typeof stored.on === 'boolean') return { on: stored.on, from: 'screen' };
+  return { on: !!config.punchEnabled, from: config.punchEnabled ? 'settings file' : 'default' };
+};
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensurePunchPhotoRule();
