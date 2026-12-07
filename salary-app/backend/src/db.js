@@ -614,6 +614,29 @@ if (!db.prepare(`PRAGMA table_info(employees)`).all().some((c) => c.name === 'br
 }
 
 /*
+ * A PUNCH LOCATION CAN BELONG TO A BRANCH (v2.58.0).
+ *
+ * Dinesh, on opening a second branch: "employee konsi company me konsi branch
+ * uska bhi banana". Until now an office location belonged to a company at
+ * most, so somebody at the new branch was measured against whichever office
+ * happened to be nearest - including head office, which "inside the fence"
+ * from the wrong building would quietly pass. Null means the whole company.
+ */
+if (!db.prepare(`PRAGMA table_info(office_locations)`).all().some((c) => c.name === 'branch_id')) {
+  db.exec(`ALTER TABLE office_locations ADD COLUMN branch_id INTEGER REFERENCES branches(id) ON DELETE SET NULL`);
+}
+
+/*
+ * THE PHOTOGRAPH TAKEN WITH A PHONE PUNCH (v2.58.0). A generated file name
+ * under DATA_DIR/punch-photos, never a path anybody typed, and never sent to
+ * a browser - every read turns it into `has_photo`. Null on every punch from
+ * before this, and on a punch whose photo has been cleared out with age.
+ */
+if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === 'photo')) {
+  db.exec(`ALTER TABLE punch_events ADD COLUMN photo TEXT`);
+}
+
+/*
  * Which day of the week is the day off, as JSON. Null means Sunday, which is
  * what the app has always assumed and is right for most of the staff. A company
  * sets the house rule; a person can carry their own (a driver off on Thursday).
@@ -1501,6 +1524,26 @@ export function updateEmployee(id, patch) {
     const date = String(patch.left_on || '').slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= todayLocal()) {
       patch = { ...patch, active: 0 };
+    }
+  }
+
+  /*
+   * A BRANCH BELONGS TO ONE COMPANY (v2.58.0). Somebody on BOOKNFLY sitting
+   * in SCALE's Surat branch is a record no screen can draw and no punch
+   * fence can judge, so it is refused by name. And moving somebody to another
+   * company takes them out of the old company's branch rather than leaving
+   * them in a building their new company does not have.
+   */
+  if ('branch_id' in patch || 'company_id' in patch) {
+    const companyAfter = Number('company_id' in patch ? patch.company_id : before.company_id);
+    if ('branch_id' in patch && Number(patch.branch_id)) {
+      const branch = getBranch(Number(patch.branch_id));
+      if (!branch) throw new Error('that branch does not exist');
+      if (branch.company_id !== companyAfter) {
+        throw new Error(`${branch.name} is a branch of ${branch.company_name}, not of this person's company`);
+      }
+    } else if (!('branch_id' in patch) && before.branch_id && companyAfter !== before.company_id) {
+      patch = { ...patch, branch_id: null };
     }
   }
 
@@ -3910,8 +3953,39 @@ export function repairUsualDayCarry() {
   return result;
 }
 
+/* ================================================================= *
+ * A photograph with every phone punch (v2.58.0)
+ * ================================================================= */
+
+/**
+ * Dinesh, asked whether a punch with no photo should still go through:
+ * "BINA PHOTO PUNCH NA HO". So on his install it is required. On a database
+ * with no months yet it starts off, the same shape as the double-deduction
+ * rule: switching it on for every fresh install would refuse every punch in
+ * every older test fixture, and an install being UPDATED is the one he asked
+ * about. It is a setting, not a constant, so the office can turn it off from
+ * Reports -> Punching and approvals -> Where punching counts.
+ */
+export const PUNCH_PHOTO_KEY = 'punch_photo';
+export const punchPhotoRule = () => {
+  const stored = getSetting(PUNCH_PHOTO_KEY, null) || {};
+  return { required: !!stored.required, keep_days: Number(stored.keep_days) > 0 ? Number(stored.keep_days) : 90 };
+};
+export function ensurePunchPhotoRule() {
+  if (getSetting(PUNCH_PHOTO_KEY, null)) return punchPhotoRule();
+  const running = db.prepare(`SELECT 1 FROM periods LIMIT 1`).get();
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+    PUNCH_PHOTO_KEY,
+    JSON.stringify({ required: !!running, keep_days: 90 }),
+    running ? 'the v2.58.0 update' : null
+  );
+  if (running) log.info('A phone punch now needs a photograph (v2.58.0).');
+  return punchPhotoRule();
+}
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
+ensurePunchPhotoRule();
 ensureLeavePolicy();
 ensureAutoAbsentRule();
 repairUsualDayCarry();

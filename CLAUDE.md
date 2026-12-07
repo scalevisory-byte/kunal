@@ -2253,6 +2253,38 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A photo with every phone punch, and punching by branch (v2.58.0)
+
+Dinesh, opening a second branch with an eSSL machine there: *"MOBILE SE PHOTO KHICH K PUNHC KARE
+TO"*, then *"BINA PHOTO PUNCH NA HO / EMPLOYEE KONSI COMPANY ME KONSI BRANCH USKA BHI BANANA"*.
+`backend/src/punchPhotos.js`, `PunchPhotoView.jsx`, `Camera` in `PunchNow.jsx`,
+`officesFor`/`placeFor` in `attendanceSelf.js`. Tests: `backend/test/punchPhotoBranch.test.js`.
+
+- **`settings.punch_photo` = `{required, keep_days: 90}`**; `ensurePunchPhotoRule` (end of db.js):
+  a database with months → required, by "the v2.58.0 update"; empty → off (fixtures unmoved).
+  `recordPunch` refuses with no `photo` FIRST, before the fence. Toggle under Where punching
+  counts (`PUT /attendance/punch-photo-rule`, `approve`).
+- **Live camera, never a file picker** (a picker offers the gallery): `getUserMedia` front
+  camera, ≤480px JPEG 0.7. Needs https or localhost - said on screen and in help.
+- Multipart on `/api/me/punch` and `/api/punch/:token/punch` (`readPunchPhoto`, 3 MB); the type is
+  read off the BYTES (`imageKind`), not the browser's word. On disk under `DATA_DIR/punch-photos`,
+  generated name; rows carry `has_photo`/`photo_id`, never the name. Served by punch id at
+  `GET /attendance/punches/:id/photo` behind the office login (nosniff). A refused punch drops its
+  photo. **`prunePunchPhotos` removes files past keep_days and keeps the punch** (once a day,
+  from the punch route).
+- **NO FACE RECOGNITION.** The photo opens beside the record photo; a person decides.
+- **Branch**: `employees.branch_id` must be a branch of the person's company (`updateEmployee`
+  refuses by name); changing company clears it. Employees has a Branch column + bulk
+  "Set their branch…" (moves only the ticked people of that branch's company, names the rest).
+  `office_locations.branch_id` - the branch decides the company. `officesFor`: own branch's
+  offices, else the company's. The punch card shows `company · branch — punches count at …`.
+- **Found by driving it:** a new joiner not yet on a payroll month got NO punch button - the
+  empty state returned before `MyPunch`. Fixed (a recorded punch waits for the month). And the
+  photo modal, rendered inside a punch-log `<td>`, inherited `white-space: nowrap` and ran off
+  its edge, plus `.spacer` has no rule outside `.hiring`/`.dash` - it is portalled to the body now.
+- **Not built:** an ADMS/Cloud-push receiver for the branch's eSSL machine - waiting on its model
+  and whether Menu → Comm. offers Cloud Server/ADMS.
+
 ### A new password for a member of staff (v2.57.59)
 
 HR, through Dinesh: *"abdul and harish ka password ka kuch krke do na"*, then off Admin → Logins,

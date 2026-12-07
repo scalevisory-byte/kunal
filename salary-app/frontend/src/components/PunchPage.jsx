@@ -60,7 +60,10 @@ export default function PunchPage({ token }) {
   return (
     <div className="public punch">
       <header>
-        <span className="brand">{employee.company_name}</span>
+        <span className="brand">
+          {employee.company_name}
+          {employee.branch_name ? ` · ${employee.branch_name}` : ''}
+        </span>
         <h1>{employee.name}</h1>
         <span className="where">{employee.designation || 'Attendance'}</span>
       </header>
@@ -73,11 +76,15 @@ export default function PunchPage({ token }) {
           settings={settings}
           next={next}
           punches={punches}
+          place={data?.place}
           post={async (payload) => {
+            /* A punch carrying a photo goes as a form; the browser sets its
+               own content type, boundary included. */
+            const form = payload instanceof FormData;
             const res = await fetch(`/api/punch/${token}/punch`, {
               method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify(payload),
+              headers: form ? {} : { 'content-type': 'application/json' },
+              body: form ? payload : JSON.stringify(payload),
             });
             const body = await res.json();
             if (!res.ok) throw new Error(body?.error || 'Could not record that');

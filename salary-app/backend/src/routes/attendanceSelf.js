@@ -13,6 +13,9 @@ import {
   updateOffice,
 } from '../attendanceSelf.js';
 import { REQUEST_KINDS } from '../../../shared/attendanceRequests.js';
+import { PUNCH_PHOTO_KEY, db, punchPhotoRule, setSetting } from '../db.js';
+import { requireAbility } from '../auth.js';
+import { punchPhotoFile } from '../punchPhotos.js';
 
 export const attendanceSelfRouter = Router();
 
@@ -54,6 +57,38 @@ attendanceSelfRouter.get('/punches', (req, res) =>
     }),
   })
 );
+
+/*
+ * THE PHOTOGRAPH BEHIND ONE PUNCH (v2.58.0).
+ *
+ * Served inline behind the office's own login - the router is mounted with
+ * requireRead and the attendance area - by the punch's id, never by a file
+ * name a browser could choose. nosniff, so an image is only ever an image.
+ */
+attendanceSelfRouter.get('/punches/:id/photo', (req, res) => {
+  const row = db.prepare(`SELECT photo FROM punch_events WHERE id = ?`).get(Number(req.params.id));
+  const file = punchPhotoFile(row?.photo);
+  if (!file) return res.status(404).json({ error: 'no photo for this punch' });
+  res.set('content-type', file.type);
+  res.set('x-content-type-options', 'nosniff');
+  res.set('cache-control', 'private, max-age=3600');
+  res.sendFile(file.path);
+});
+
+/** Whether a phone punch needs a photo, and how long the photos are kept. */
+attendanceSelfRouter.get('/punch-photo-rule', (_req, res) => res.json(punchPhotoRule()));
+
+attendanceSelfRouter.put('/punch-photo-rule', requireAbility('approve'), (req, res) => {
+  const now = punchPhotoRule();
+  const body = req.body || {};
+  const keep = Number(body.keep_days);
+  const rule = {
+    required: 'required' in body ? !!body.required : now.required,
+    keep_days: Number.isFinite(keep) && keep >= 7 && keep <= 3650 ? Math.round(keep) : now.keep_days,
+  };
+  setSetting(PUNCH_PHOTO_KEY, rule, req.actor?.name || 'office');
+  res.json(punchPhotoRule());
+});
 
 /** Re-derive a day from its punches, after a correction or a late arrival. */
 attendanceSelfRouter.post('/punches/rollup', (req, res) => {

@@ -91,7 +91,10 @@ export function punchLog(punches = [], people = [], { day = 0, employeeId = 0, l
       employee_name: person ? person.name : personId ? 'no longer on the staff list' : '',
       code: person ? person.code || '' : '',
       company_name: person ? person.company_name || '' : '',
+      branch_name: person ? person.branch_name || '' : '',
       where: punch.source || '',
+      // A phone punch taken with a photograph; opened by this id, behind the login.
+      photo_id: punch.photo_id ?? null,
     });
   }
 
@@ -132,6 +135,7 @@ export const PUNCH_LOG_COLUMNS = [
   { key: 'employee_name', label: 'Employee' },
   { key: 'code', label: 'Employee code' },
   { key: 'company_name', label: 'Company' },
+  { key: 'branch_name', label: 'Branch' },
   { key: 'where', label: 'Seen by' },
 ];
 

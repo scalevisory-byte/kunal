@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const clock = (iso) => String(iso || '').slice(11, 16);
 
@@ -55,6 +55,115 @@ export const where = () =>
     );
   });
 
+/*
+ * THE CAMERA, for a punch that needs a photograph (v2.58.0).
+ *
+ * The phone's own FRONT camera, live, in the page - deliberately not a file
+ * picker, which on most phones also offers the gallery, and a photo chosen
+ * from yesterday is no photo at all. It is shrunk to 480 pixels wide before
+ * it leaves the phone: a face is all it is for, and eighty of them a day add
+ * up. The camera is switched off the moment the picture is taken or the
+ * person cancels - a light left on is the first thing anybody complains about.
+ */
+export function Camera({ onTaken, onCancel }) {
+  const video = useRef(null);
+  const stream = useRef(null);
+  const [problem, setProblem] = useState('');
+  const [ready, setReady] = useState(false);
+
+  const stop = () => {
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+  };
+
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      if (window.isSecureContext === false) {
+        setProblem(
+          'This page is open over plain http, and a browser will only open the camera over https. ' +
+            'Open the link the office sent you — it starts with https://.'
+        );
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setProblem('This browser cannot open the camera. Try Chrome on the phone.');
+        return;
+      }
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 } },
+          audio: false,
+        });
+        if (gone) {
+          s.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream.current = s;
+        if (video.current) {
+          video.current.srcObject = s;
+          await video.current.play().catch(() => {});
+        }
+        setReady(true);
+      } catch (err) {
+        setProblem(
+          err?.name === 'NotAllowedError'
+            ? 'The camera is blocked for this page. Allow it in the browser and tap Punch again.'
+            : err?.name === 'NotFoundError'
+              ? 'This phone has no camera the page can use.'
+              : 'The camera could not be opened. Close other apps using it and try again.'
+        );
+      }
+    })();
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, []);
+
+  const take = () => {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    const width = Math.min(480, v.videoWidth);
+    const height = Math.round((width * v.videoHeight) / v.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(v, 0, 0, width, height);
+    canvas.toBlob(
+      (blob) => {
+        stop();
+        if (blob) onTaken(blob);
+        else setProblem('The photo could not be taken. Tap Punch again.');
+      },
+      'image/jpeg',
+      0.7
+    );
+  };
+
+  return (
+    <div className="punch-camera">
+      {problem ? <div className="banner bad">{problem}</div> : null}
+      {/* Mirrored on screen only, the way every selfie camera shows you. */}
+      <video ref={video} playsInline muted className={ready ? '' : 'waiting'} />
+      <div className="row">
+        <button type="button" className="primary" disabled={!ready} onClick={take}>
+          {ready ? 'Take photo and punch' : problem ? 'No camera' : 'Opening the camera…'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            stop();
+            onCancel();
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * ONE PUNCH BUTTON, used by both screens that have one.
  *
@@ -67,14 +176,31 @@ export const where = () =>
  * It renders nothing of its own about the business: a button, what happened,
  * and the punches of the day it was handed.
  */
-export default function PunchNow({ settings, next, punches = [], post, onDone, heading = 'Today' }) {
+export default function PunchNow({ settings, next, punches = [], post, onDone, heading = 'Today', place = null }) {
   const [busy, setBusy] = useState('');
   const [said, setSaid] = useState('');
   const [error, setError] = useState('');
+  // Which way the punch is going while the camera is open; null when it is not.
+  const [camera, setCamera] = useState(null);
 
   const enabled = !!settings?.enabled;
+  const needsPhoto = !!settings?.photoRequired;
 
-  const punch = async (kind) => {
+  const punch = (kind) => {
+    setError('');
+    setSaid('');
+    if (needsPhoto) {
+      setCamera(kind);
+      return;
+    }
+    send(kind, null);
+  };
+
+  /*
+   * The body goes as a form only when it carries a photo; without one it is
+   * the JSON it always was. Each caller hands the body to its own door.
+   */
+  const send = async (kind, photo) => {
     setBusy('Finding where you are…');
     setError('');
     setSaid('');
@@ -85,7 +211,14 @@ export default function PunchNow({ settings, next, punches = [], post, onDone, h
       const found = await where();
       problem = found.problem;
       setBusy('Recording…');
-      const body = await post({ kind, ...(found.point || {}) });
+      const fields = { kind, ...(found.point || {}) };
+      let payload = fields;
+      if (photo) {
+        payload = new FormData();
+        for (const [key, value] of Object.entries(fields)) payload.set(key, String(value));
+        payload.set('photo', photo, 'punch.jpg');
+      }
+      const body = await post(payload);
       setSaid(`${kind === 'in' ? 'Punched in' : 'Punched out'} at ${clock(body.at)} — ${body.where}`);
       await onDone?.();
     } catch (err) {
@@ -112,18 +245,40 @@ export default function PunchNow({ settings, next, punches = [], post, onDone, h
       {said ? <div className="banner good">{said}</div> : null}
       {error ? <div className="banner bad">{error}</div> : null}
 
-      <button
-        className="primary punch-button"
-        disabled={!enabled || !!busy}
-        onClick={() => punch(next === 'out' ? 'out' : 'in')}
-      >
-        {busy || (next === 'out' ? 'Punch OUT' : 'Punch IN')}
-      </button>
+      {camera ? (
+        <Camera
+          onTaken={(blob) => {
+            const kind = camera;
+            setCamera(null);
+            send(kind, blob);
+          }}
+          onCancel={() => setCamera(null)}
+        />
+      ) : (
+        <button
+          className="primary punch-button"
+          disabled={!enabled || !!busy}
+          onClick={() => punch(next === 'out' ? 'out' : 'in')}
+        >
+          {busy || (next === 'out' ? 'Punch OUT' : 'Punch IN')}
+        </button>
+      )}
       <p className="note" style={{ textAlign: 'center' }}>
-        {settings?.requireLocation
-          ? 'Your location is recorded with each punch.'
-          : 'Location is recorded when you allow it.'}
+        {needsPhoto
+          ? 'A photo and your location are recorded with each punch.'
+          : settings?.requireLocation
+            ? 'Your location is recorded with each punch.'
+            : 'Location is recorded when you allow it.'}
       </p>
+      {/* Where this person is expected - said beside the button, so somebody
+          put in the wrong branch is noticed by the one person who would. */}
+      {place?.company ? (
+        <p className="note punch-place" style={{ textAlign: 'center' }}>
+          {place.company}
+          {place.branch ? ` · ${place.branch}` : ''}
+          {place.offices?.length ? ` — punches count at ${place.offices.join(', ')}` : ''}
+        </p>
+      ) : null}
 
       <h3>{heading}</h3>
       {punches.length ? (

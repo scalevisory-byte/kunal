@@ -7680,3 +7680,35 @@ table.sheet.ly-person tfoot td { font-weight: 600; border-top: 1px solid var(--l
 .avatar-xl { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; flex: none; }
 .avatar-xl.avatar-none { display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; }
 .star-choose .button-row { flex-wrap: wrap; }
+
+/* ---- the camera on a phone punch, and the office's view of the photo (v2.58.0) ---- */
+.punch-camera { display: grid; gap: 0.6rem; justify-items: center; margin: 0.4rem 0; }
+.punch-camera video {
+  width: min(100%, 20rem);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: #111;
+  /* A selfie preview is mirrored, as every phone camera shows you; the
+     picture itself is taken the right way round. */
+  transform: scaleX(-1);
+}
+.punch-camera video.waiting { opacity: 0.4; }
+.punch-camera .row { justify-content: center; gap: 0.5rem; }
+.punch-now .punch-place { margin-top: -0.3rem; }
+.punch-photo-view { width: min(40rem, 100%); white-space: normal; }
+.ppv-head { display: flex; flex-direction: row; align-items: baseline; gap: 0.6rem; }
+.ppv-head h3 { margin: 0; }
+.ppv-head button { margin-left: auto; }
+.ppv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
+.ppv-pair figure { margin: 0; display: grid; gap: 0.3rem; justify-items: center; }
+.ppv-pair img { width: 100%; max-height: 22rem; object-fit: contain; border-radius: var(--radius); background: var(--line-soft); }
+.ppv-pair figcaption { font-size: 0.8rem; color: var(--muted); }
+.ppv-none {
+  width: 100%; min-height: 10rem; display: grid; place-items: center;
+  border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: 0.85rem;
+}
+.punch-photo-rule label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.punch-photo-rule input[type='checkbox'] {
+  width: auto; padding: 0; border: revert; background: revert; appearance: auto; margin: 0;
+}

@@ -1320,6 +1320,7 @@ export const HELP = [
     keywords: [
       'punch', 'phone', 'gps', 'location', 'mobile attendance', 'fence', 'link',
       'punch in', 'punch out', 'portal', 'hajri', 'andar', 'bahar',
+      'photo punch', 'selfie', 'photo', 'camera', 'branch', 'new branch', 'nayi branch', 'branch punching',
     ],
     lines: [
       '**Two ways in, and they punch the same thing.** Somebody with a login taps **Punch IN at the top of their own dashboard**; somebody without one opens their **personal link**. Both write the same day on the same grid.',
@@ -1327,8 +1328,12 @@ export const HELP = [
       'The first punch of the day becomes in, the last becomes out — the same columns the sheet pays from.',
       'Office locations and the allowed distance are set in the same panel.',
       'It is off until it is switched on, and until it is, **no button appears** — on either one.',
+      '**A photo with every punch.** With “A photo is needed to punch from a phone” ticked (Where punching counts), pressing Punch IN opens the **front camera**; the punch goes in with the picture. There is no gallery to pick from — it is taken there and then. Without a photo the punch is refused and says why.',
+      'The office opens it from the **photo** button on the punch log, beside the photo on that person’s record. Photos are kept **90 days** and then removed; the punch itself stays.',
+      '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Where punching counts, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
+      'A new joiner can punch on day one, before any payroll month is open — the punch is kept and lands on the grid once the month is opened.',
     ],
-    note: 'A punch from outside the fence is RECORDED and flagged, never refused. Refusing leaves somebody genuinely at a client’s office with no attendance at all, and it gets retyped from memory that evening with no record. A link can be forwarded and a phone handed over — the fence narrows it and the log makes it visible, and that is the honest limit.',
+    note: 'THE APP DOES NOT RECOGNISE FACES. The photo is evidence a person looks at; a machine that guessed wrong would cost somebody a day’s pay. The camera needs the https address — over plain http a phone will not open it. A punch from outside the fence is RECORDED and flagged, never refused. Refusing leaves somebody genuinely at a client’s office with no attendance at all, and it gets retyped from memory that evening with no record. A link can be forwarded and a phone handed over — the fence narrows it and the log makes it visible, and that is the honest limit.',
   },
   {
     id: 'staff-logins',

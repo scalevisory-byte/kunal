@@ -520,6 +520,8 @@ test('a punch link still needs no login, and still exposes nothing else', async 
   const page = await anon('GET', `/api/punch/${token}`);
   assert.equal(page.status, 200, 'no password, by design - 115 people are not getting logins');
   assert.deepEqual(Object.keys(page.body.employee).sort(), [
+    // v2.58.0: where they sit, so a wrong branch is noticed. Not pay, not ID.
+    'branch_name',
     'code',
     'company_name',
     'designation',

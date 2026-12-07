@@ -1,3 +1,4 @@
+import { dropPunchPhoto, prunePunchPhotos, readPunchPhoto, savePunchPhoto } from '../punchPhotos.js';
 import { getStar } from '../starOfMonth.js';
 import { monthOf, starForStaff } from '../../../shared/starOfMonth.js';
 import { Router } from 'express';
@@ -19,6 +20,7 @@ import {
   listPeriods,
   leaveSummary,
   newestPhoto,
+  punchPhotoRule,
   updateEmployee,
 } from '../db.js';
 import { buildPayroll } from '../payroll.js';
@@ -31,6 +33,7 @@ import {
   listPunches,
   listRequests,
   noticeRule,
+  placeFor,
   recordPunch,
   selfServiceConfig,
   askToCancel,
@@ -794,15 +797,20 @@ meRouter.delete('/documents/:id', (req, res) => {
 /** What the button needs: whether punching is on, today's punches, and which way round. */
 meRouter.get('/punch', (req, res) => {
   const mine = listPunches({ employee_id: req.employeeId, day: todayIso() });
+  const employee = employeeForSelfService(req.employeeId);
   res.json({
     settings: selfServiceConfig(),
+    // Which company, which branch, which location their punch is measured
+    // against - said beside the button so a wrong branch is noticed by the
+    // one person who would notice it.
+    place: employee ? placeFor(employee) : null,
     today: todayIso(),
     punches: mine,
     next: nextKind(mine),
   });
 });
 
-meRouter.post('/punch', selfLimit(20, 'punch'), (req, res) => {
+meRouter.post('/punch', selfLimit(20, 'punch'), readPunchPhoto, (req, res) => {
   /*
    * `employeeForSelfService` and not `getEmployee`: somebody who has left
    * keeps their login until it is removed, and a leaver must not go on
@@ -812,11 +820,13 @@ meRouter.post('/punch', selfLimit(20, 'punch'), (req, res) => {
   if (!employee) return res.status(404).json({ error: 'not found' });
 
   const body = req.body || {};
+  const saved = savePunchPhoto(req.file);
+  if (saved.error) return res.status(400).json({ error: saved.error });
   const result = recordPunch({
     employee,
     kind: body.kind,
     point:
-      body.lat !== undefined && body.lng !== undefined
+      body.lat !== undefined && body.lng !== undefined && body.lat !== '' && body.lng !== ''
         ? { lat: Number(body.lat), lng: Number(body.lng) }
         : null,
     accuracy: body.accuracy,
@@ -825,9 +835,14 @@ meRouter.post('/punch', selfLimit(20, 'punch'), (req, res) => {
     source: 'portal',
     ip: req.ip,
     restrictions: selfServiceConfig(),
+    photo: saved.name,
   });
 
-  if (!result.ok) return res.status(400).json({ error: result.reason, judgement: result.judgement });
+  if (!result.ok) {
+    dropPunchPhoto(saved.name);
+    return res.status(400).json({ error: result.reason, judgement: result.judgement });
+  }
+  prunePunchPhotos({ keepDays: punchPhotoRule().keep_days });
   const punches = listPunches({ employee_id: employee.id, day: todayIso() });
   res.status(201).json({
     ok: true,

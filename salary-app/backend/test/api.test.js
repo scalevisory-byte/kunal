@@ -831,7 +831,9 @@ test('a punch link identifies one person and carries no password', async () => {
   for (const secret of ['monthly_salary', 'basic', 'hra', 'pan', 'aadhaar', 'uan', 'bank_account', 'pf', 'esi']) {
     assert.ok(!shown.includes(secret), `a punch link exposed ${secret}`);
   }
-  assert.deepEqual(shown.sort(), ['code', 'company_name', 'designation', 'id', 'name']);
+  // The branch name joined in v2.58.0, so somebody sees which branch their
+  // punch counts at. Nothing about pay or identity documents ever does.
+  assert.deepEqual(shown.sort(), ['branch_name', 'code', 'company_name', 'designation', 'id', 'name']);
   assert.equal(JSON.stringify(page.body).includes('"net_salary"'), false);
 
   assert.equal((await open('GET', '/api/punch/not-a-token')).status, 403);

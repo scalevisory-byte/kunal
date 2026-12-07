@@ -1,3 +1,4 @@
+import { dropPunchPhoto, prunePunchPhotos, readPunchPhoto, savePunchPhoto } from '../punchPhotos.js';
 import { Router } from 'express';
 import {
   createRequest,
@@ -5,11 +6,12 @@ import {
   listOffices,
   listPunches,
   listRequests,
+  placeFor,
   recordPunch,
   selfServiceConfig,
   withdrawRequest,
 } from '../attendanceSelf.js';
-import { db, listPeriods } from '../db.js';
+import { db, listPeriods, punchPhotoRule } from '../db.js';
 import { log } from '../logger.js';
 import { makeToken, readToken } from '../tokens.js';
 import { nextKind } from '../../../shared/punchClock.js';
@@ -94,9 +96,11 @@ punchRouter.get('/:token', (req, res) => {
       name: employee.name,
       code: employee.code,
       company_name: employee.company_name,
+      branch_name: employee.branch_name || '',
       designation: employee.designation,
     },
     settings: selfServiceConfig(),
+    place: placeFor(employee),
     offices: listOffices().map((o) => ({ id: o.id, name: o.name, lat: o.lat, lng: o.lng, radius_m: o.radius_m })),
     today: today(),
     punches: mine,
@@ -115,25 +119,32 @@ punchRouter.get('/:token', (req, res) => {
   });
 });
 
-punchRouter.post('/:token/punch', rateLimit(20, 'punch'), (req, res) => {
+punchRouter.post('/:token/punch', rateLimit(20, 'punch'), readPunchPhoto, (req, res) => {
   const employee = whoever(req, res);
   if (!employee) return;
 
   const body = req.body || {};
+  const saved = savePunchPhoto(req.file);
+  if (saved.error) return res.status(400).json({ error: saved.error });
   const result = recordPunch({
     employee,
     kind: body.kind,
     point:
-      body.lat !== undefined && body.lng !== undefined
+      body.lat !== undefined && body.lng !== undefined && body.lat !== '' && body.lng !== ''
         ? { lat: Number(body.lat), lng: Number(body.lng) }
         : null,
     accuracy: body.accuracy,
     source: 'phone',
     ip: req.ip,
     restrictions: selfServiceConfig(),
+    photo: saved.name,
   });
 
-  if (!result.ok) return res.status(400).json({ error: result.reason, judgement: result.judgement });
+  if (!result.ok) {
+    dropPunchPhoto(saved.name);
+    return res.status(400).json({ error: result.reason, judgement: result.judgement });
+  }
+  prunePunchPhotos({ keepDays: punchPhotoRule().keep_days });
   log.info(`Punch ${body.kind} by ${employee.name}: ${result.judgement.note}`);
   res.status(201).json({
     ok: true,

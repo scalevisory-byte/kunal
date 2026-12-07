@@ -34,7 +34,7 @@ test('the screens: HR’s panel is first on the Employees tab, and the portal sa
   const read = (f) => fs.readFileSync(new URL(`../../frontend/src/${f}`, import.meta.url), 'utf8');
   const tab = read('components/Employees.jsx');
   assert.match(tab, /import ProfileApprovals from '\.\/ProfileApprovals\.jsx'/);
-  assert.match(tab, /import \{ STANDALONE \} from '\.\.\/api\.js'/);
+  assert.match(tab, /import \{ STANDALONE(, api)? \} from '\.\.\/api\.js'/);
   assert.ok(tab.indexOf('<ProfileApprovals') < tab.indexOf('<div className="card">', tab.indexOf('religion-list')), 'above the staff list, not under it');
   const form = read('components/my/MyProfileForm.jsx');
   assert.match(form, /waiting for HR/);

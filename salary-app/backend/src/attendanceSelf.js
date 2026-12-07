@@ -1,11 +1,13 @@
 import {
   attendanceByEmployee,
   db,
+  getBranch,
   getEmployee,
   getPeriod,
   getSetting,
   leavePolicy,
   listEmployees,
+  punchPhotoRule,
   setAttendance,
   unpaidLeaveUsed,
 } from './db.js';
@@ -41,37 +43,93 @@ import {
 export const listOffices = ({ active = true } = {}) =>
   db
     .prepare(
-      `SELECT o.*, c.name AS company_name FROM office_locations o
+      `SELECT o.*, c.name AS company_name, b.name AS branch_name FROM office_locations o
        LEFT JOIN companies c ON c.id = o.company_id
-       ${active ? 'WHERE o.active = 1' : ''} ORDER BY o.name`
+       LEFT JOIN branches b ON b.id = o.branch_id
+       ${active ? 'WHERE o.active = 1' : ''} ORDER BY c.name, b.name, o.name`
     )
     .all();
+
+/*
+ * A location tied to a branch is tied to that branch's company too - the two
+ * cannot disagree, so the branch decides. Asking for a branch of a company
+ * other than the one named is refused rather than silently corrected.
+ */
+function placeOfOffice(body, current = {}) {
+  const branchId = 'branch_id' in (body || {}) ? Number(body.branch_id) || null : current.branch_id ?? null;
+  let companyId = 'company_id' in (body || {}) ? Number(body.company_id) || null : current.company_id ?? null;
+  if (branchId) {
+    const branch = getBranch(branchId);
+    if (!branch) throw new Error('that branch does not exist');
+    if (companyId && companyId !== branch.company_id) {
+      throw new Error(`${branch.name} is a branch of ${branch.company_name}`);
+    }
+    companyId = branch.company_id;
+  }
+  return { company_id: companyId, branch_id: branchId };
+}
 
 export function createOffice(body) {
   const lat = Number(body?.lat);
   const lng = Number(body?.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('an office needs a latitude and a longitude');
   if (!String(body?.name || '').trim()) throw new Error('an office needs a name');
+  const place = placeOfOffice(body);
   const id = db
     .prepare(
-      `INSERT INTO office_locations (company_id, name, lat, lng, radius_m)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO office_locations (company_id, branch_id, name, lat, lng, radius_m)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(Number(body.company_id) || null, String(body.name).trim(), lat, lng, Number(body.radius_m) || 200)
+    .run(place.company_id, place.branch_id, String(body.name).trim(), lat, lng, Number(body.radius_m) || 200)
     .lastInsertRowid;
   return db.prepare(`SELECT * FROM office_locations WHERE id = ?`).get(id);
 }
 
 export function updateOffice(id, body) {
+  const current = db.prepare(`SELECT * FROM office_locations WHERE id = ?`).get(id);
+  if (!current) return null;
+  const patch = { ...(body || {}) };
+  if ('branch_id' in patch || 'company_id' in patch) Object.assign(patch, placeOfOffice(patch, current));
   const fields = [];
   const values = [];
-  for (const key of ['company_id', 'name', 'lat', 'lng', 'radius_m', 'active']) {
-    if (!(key in (body || {}))) continue;
+  for (const key of ['company_id', 'branch_id', 'name', 'lat', 'lng', 'radius_m', 'active']) {
+    if (!(key in patch)) continue;
     fields.push(`${key} = ?`);
-    values.push(key === 'active' ? (body[key] ? 1 : 0) : body[key]);
+    values.push(key === 'active' ? (patch[key] ? 1 : 0) : patch[key]);
   }
   if (fields.length) db.prepare(`UPDATE office_locations SET ${fields.join(', ')} WHERE id = ?`).run(...values, id);
   return db.prepare(`SELECT * FROM office_locations WHERE id = ?`).get(id);
+}
+
+/**
+ * WHICH LOCATIONS A PERSON'S PUNCH IS MEASURED AGAINST (v2.58.0).
+ *
+ * Somebody in a branch is measured against THEIR branch, so a punch from head
+ * office reads as "4 km from Branch 2" and is flagged, instead of passing as
+ * "at Head office". A branch with no location set yet falls back to the
+ * company's, which is what everybody got before - a new branch must not leave
+ * its people with nothing to punch against. Somebody in no branch gets every
+ * location of their company, nearest wins, as always.
+ */
+export function officesFor(employee, offices = listOffices()) {
+  const company = offices.filter(
+    (o) => !o.company_id || !employee?.company_id || o.company_id === employee.company_id
+  );
+  if (employee?.branch_id) {
+    const own = company.filter((o) => o.branch_id === employee.branch_id);
+    if (own.length) return own;
+  }
+  return company;
+}
+
+/** What the punch button tells somebody about where they are expected. */
+export function placeFor(employee) {
+  const offices = officesFor(employee);
+  return {
+    company: employee?.company_name || '',
+    branch: employee?.branch_name || '',
+    offices: offices.map((o) => o.name),
+  };
 }
 
 export const deleteOffice = (id) =>
@@ -100,15 +158,25 @@ export const listPunches = ({ employee_id, day, from, to, limit = 500 } = {}) =>
   }
   return db
     .prepare(
-      `SELECT p.*, e.name AS employee_name, o.name AS office_name
+      `SELECT p.*, e.name AS employee_name, e.code AS employee_code, e.company_id,
+              c.name AS company_name, b.name AS branch_name, o.name AS office_name
        FROM punch_events p
        JOIN employees e ON e.id = p.employee_id
+       LEFT JOIN companies c ON c.id = e.company_id
+       LEFT JOIN branches b ON b.id = e.branch_id
        LEFT JOIN office_locations o ON o.id = p.office_id
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY p.at DESC LIMIT @limit`
     )
     .all(params)
-    .map((row) => ({ ...row, located: !!row.located, inside_fence: row.inside_fence === null ? null : !!row.inside_fence }));
+    /* The file name never leaves the server: a browser is told only that
+       there is a photo, and fetches it by the punch's id behind the login. */
+    .map(({ photo, ...row }) => ({
+      ...row,
+      has_photo: !!photo,
+      located: !!row.located,
+      inside_fence: row.inside_fence === null ? null : !!row.inside_fence,
+    }));
 };
 
 /**
@@ -147,7 +215,7 @@ export function phonePunchesForMonth({ year, month }) {
 
   const rows = db
     .prepare(
-      `SELECT p.employee_id, p.at, p.kind, p.source, p.note
+      `SELECT p.id, p.employee_id, p.at, p.kind, p.source, p.note, p.photo
          FROM punch_events p
         WHERE p.day >= ? AND p.day <= ?
         ORDER BY p.at`
@@ -170,6 +238,8 @@ export function phonePunchesForMonth({ year, month }) {
          the difference between "they punched" and "they punched from the
          page they were already on". */
       source: row.source === 'portal' ? 'Their own login' : 'Their punch link',
+      // The punch's own id when it carries a photograph - never the file name.
+      photo_id: row.photo ? row.id : null,
     });
   }
   return out;
@@ -202,10 +272,21 @@ export function markOn(employeeId, isoDay) {
  * the grid, the importer or an approved request. A punch says when somebody
  * was there, not what the day should be worth.
  */
-export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, at = new Date() }) {
-  const offices = listOffices().filter(
-    (o) => !o.company_id || !employee.company_id || o.company_id === employee.company_id
-  );
+export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, photo = null, at = new Date() }) {
+  /*
+   * NO PHOTO, NO PUNCH - where the office has said so (v2.58.0, "BINA PHOTO
+   * PUNCH NA HO"). Checked here, in the one function both doors call, so the
+   * staff portal and the personal link cannot come to disagree about it.
+   */
+  if (punchPhotoRule().required && !photo) {
+    return {
+      ok: false,
+      reason: 'A photo is needed to punch. Take one with the camera on this page.',
+      judgement: { note: 'no photo' },
+    };
+  }
+
+  const offices = officesFor(employee);
   const judgement = judgePunch({ point, accuracy, offices }, restrictions);
 
   /*
@@ -222,8 +303,8 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
 
   db.prepare(
     `INSERT INTO punch_events
-      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip)
-     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip)`
+      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip, photo)
+     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip, @photo)`
   ).run({
     employee_id: employee.id,
     at: stamp.toISOString(),
@@ -239,6 +320,7 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
     note: judgement.note,
     source,
     ip: ip || null,
+    photo: photo || null,
   });
 
   const written = rollUpDay(employee.id, day);
@@ -679,4 +761,5 @@ export const selfServiceConfig = () => ({
   requireLocation: config.punchRequireLocation,
   allowOutsideFence: config.punchAllowOutside,
   fenceMetres: config.punchFenceMetres,
+  photoRequired: punchPhotoRule().required,
 });

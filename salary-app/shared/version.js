@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.59';
+export const VERSION = '2.58.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.58.0',
+    date: '7 Dec 2026',
+    title: 'A photo with every phone punch, and punching by branch',
+    items: [
+      'Punching from a phone now takes a photo with the front camera. Without one the punch does not go in. There is no gallery to pick from: the picture is taken there and then. This is on from this update and can be switched off under Where punching counts.',
+      'The office opens each photo from the punch log, beside the photo on that person\'s record. The app does not try to recognise faces; a person looks. Photos are kept 90 days, then removed, and the punch stays.',
+      'Every employee can be given a branch: a Branch column on Employees, and "Set their branch…" for everybody ticked. A branch can only be one of that person\'s company\'s branches, and changing their company clears it.',
+      'An office location can belong to a branch. Somebody at a branch is measured against their branch\'s location; a branch with none yet falls back to the company\'s. The punch card tells them where their punches count.',
+      'A new joiner can punch from their dashboard on day one, before they are on a payroll month. Before this, the button did not appear until the office opened a month for them.',
+    ],
+  },
   {
     version: '2.57.59',
     date: '7 Dec 2026',

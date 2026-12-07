@@ -3,6 +3,7 @@ import { STANDALONE, api } from '../api.js';
 import { PUNCH_LOG_COLUMNS } from '../../../shared/punchLog.js';
 import { col, printReport } from '../printReport.js';
 import { toCsv } from '../../../shared/statutory.js';
+import PunchPhotoButton from './PunchPhotoView.jsx';
 
 /**
  * THE PUNCH LOG — every punch, one line each.
@@ -154,6 +155,7 @@ export default function PunchLog({ period, employees = [], onGo }) {
         col('Employee', (r) => r.employee_name || 'nobody carries this number', 3),
         col('Code', (r) => r.code || '—', 1),
         col('Company', (r) => r.company_name || '—', 2),
+        col('Branch', (r) => r.branch_name || '—', 2),
         col('Seen by', (r) => r.where || '—', 2),
       ],
       rows,
@@ -272,6 +274,7 @@ export default function PunchLog({ period, employees = [], onGo }) {
               {PUNCH_LOG_COLUMNS.map((c) => (
                 <th key={c.key}>{c.label}</th>
               ))}
+              <th>Photo</th>
             </tr>
           </thead>
           <tbody>
@@ -285,7 +288,18 @@ export default function PunchLog({ period, employees = [], onGo }) {
                 </td>
                 <td className="mono small">{r.code || '—'}</td>
                 <td className="small">{r.company_name || '—'}</td>
+                <td className="small">{r.branch_name || '—'}</td>
                 <td className="small muted">{r.where || '—'}</td>
+                <td>
+                  {r.photo_id ? (
+                    <PunchPhotoButton
+                      punchId={r.photo_id}
+                      employeeId={r.employee_id}
+                      name={r.employee_name}
+                      when={`${r.date} ${r.time}`}
+                    />
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>

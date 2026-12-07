@@ -143,7 +143,12 @@ export default function MyDashboard({ employee, months, onGo, onError }) {
    * because everything below reads `current.period`.
    */
   if (!latest || !current) {
+    /* Punching does not wait for a payroll month (v2.58.0): somebody who
+       joined at a new branch this morning has to be able to punch today, and
+       the punch is kept until a month is opened to roll it onto. */
     return (
+      <div className="my-dash">
+      <MyPunch onPunched={() => setTick((n) => n + 1)} />
       <div className="card my-empty">
         <h3>Nothing on your record yet</h3>
         <p className="muted small">
@@ -153,6 +158,7 @@ export default function MyDashboard({ employee, months, onGo, onError }) {
             : `No month has been opened for you. Once the office runs your first payroll month,
                your attendance, hours, leave and payslip will all appear here.`}
         </p>
+      </div>
       </div>
     );
   }
@@ -458,7 +464,10 @@ function MyPunch({ onPunched }) {
         settings={state.settings}
         next={state.next}
         punches={state.punches || []}
-        post={(payload) => api.post('/me/punch', payload)}
+        place={state.place}
+        post={(payload) =>
+          payload instanceof FormData ? api.upload('/me/punch', payload) : api.post('/me/punch', payload)
+        }
         onDone={async () => {
           await load();
           await onPunched?.();

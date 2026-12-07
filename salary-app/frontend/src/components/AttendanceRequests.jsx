@@ -9,6 +9,7 @@ import {
 } from '../../../shared/attendanceRequests.js';
 import { formatDistance } from '../../../shared/punchClock.js';
 import ScrollFrame from './ScrollFrame.jsx';
+import PunchPhotoButton from './PunchPhotoView.jsx';
 
 const when = (v) => String(v || '').replace('T', ' ').slice(0, 16);
 
@@ -25,19 +26,29 @@ export default function AttendanceRequests({ period, onReload, onError }) {
   const [punches, setPunches] = useState([]);
   const [view, setView] = useState('requests');
   const [busy, setBusy] = useState(0);
-  const [office, setOffice] = useState({ name: '', lat: '', lng: '', radius_m: 200 });
+  const BLANK_OFFICE = { name: '', lat: '', lng: '', radius_m: 200, company_id: '', branch_id: '' };
+  const [office, setOffice] = useState(BLANK_OFFICE);
+  const [companies, setCompanies] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [photoRule, setPhotoRule] = useState(null);
 
   const load = useCallback(async () => {
     if (STANDALONE) return;
     try {
-      const [r, o, p] = await Promise.all([
+      const [r, o, p, c, b, rule] = await Promise.all([
         api.get('/attendance/requests'),
         api.get('/attendance/offices?all=true'),
         api.get('/attendance/punches?limit=100'),
+        api.get('/companies'),
+        api.get('/companies/branches'),
+        api.get('/attendance/punch-photo-rule'),
       ]);
       setRequests(r.requests);
       setOffices(o.offices);
       setPunches(p.punches);
+      setCompanies(c.companies || []);
+      setBranches(b.branches || []);
+      setPhotoRule(rule);
     } catch (err) {
       onError(err);
     }
@@ -266,16 +277,22 @@ export default function AttendanceRequests({ period, onReload, onError }) {
               <thead>
                 <tr>
                   <th>Who</th>
+                  <th>Company / branch</th>
                   <th>When</th>
                   <th>In / out</th>
                   <th>Where</th>
                   <th className="num">Distance</th>
+                  <th>Photo</th>
                 </tr>
               </thead>
               <tbody>
                 {punches.map((p) => (
                   <tr key={p.id}>
                     <td className="name-cell">{p.employee_name}</td>
+                    <td className="small">
+                      {p.company_name || '—'}
+                      {p.branch_name ? <div className="muted">{p.branch_name}</div> : null}
+                    </td>
                     <td className="num small">{when(p.at)}</td>
                     <td className="small">{p.kind === 'in' ? 'In' : 'Out'}</td>
                     <td
@@ -285,6 +302,18 @@ export default function AttendanceRequests({ period, onReload, onError }) {
                       {p.note}
                     </td>
                     <td className="num small">{formatDistance(p.distance_m)}</td>
+                    <td>
+                      {p.has_photo ? (
+                        <PunchPhotoButton
+                          punchId={p.id}
+                          employeeId={p.employee_id}
+                          name={p.employee_name}
+                          when={when(p.at)}
+                        />
+                      ) : (
+                        <span className="muted small">none</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -297,8 +326,42 @@ export default function AttendanceRequests({ period, onReload, onError }) {
 
       {view === 'offices' ? (
         <>
+          {photoRule ? (
+            <div className="banner punch-photo-rule">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={photoRule.required}
+                  onChange={async (e) => {
+                    const required = e.target.checked;
+                    if (
+                      !window.confirm(
+                        required
+                          ? 'Require a photo with every phone punch? Somebody whose camera will not open cannot punch, and the office types their time instead.'
+                          : 'Let phone punches go through without a photo?'
+                      )
+                    )
+                      return;
+                    try {
+                      setPhotoRule(await api.put('/attendance/punch-photo-rule', { required }));
+                    } catch (err) {
+                      onError(err);
+                    }
+                  }}
+                />{' '}
+                <strong>A photo is needed to punch from a phone</strong>
+              </label>
+              <span className="muted small">
+                {' '}
+                — taken live with the front camera, kept {photoRule.keep_days} days, then removed (the
+                punch itself stays). The app does not recognise faces; the office looks.
+              </span>
+            </div>
+          ) : null}
           <p className="muted small">
-            A punch is measured against the nearest of these. One outside the circle is
+            Somebody in a branch is measured against <strong>their branch&apos;s</strong> locations;
+            a branch with none set yet falls back to the company&apos;s. A punch is measured against
+            the nearest of these. One outside the circle is
             <strong> recorded and flagged, never refused</strong> — refusing it would leave
             somebody genuinely at a client&apos;s office with no attendance at all.
           </p>
@@ -312,6 +375,7 @@ export default function AttendanceRequests({ period, onReload, onError }) {
                       {' '}
                       — {o.lat.toFixed(5)}, {o.lng.toFixed(5)} · within {o.radius_m} m
                       {o.company_name ? ` · ${o.company_name}` : ' · all companies'}
+                      {o.branch_name ? ` · ${o.branch_name} branch only` : ''}
                     </span>
                   </span>
                   <button
@@ -345,11 +409,13 @@ export default function AttendanceRequests({ period, onReload, onError }) {
               try {
                 await api.post('/attendance/offices', {
                   ...office,
+                  company_id: Number(office.company_id) || null,
+                  branch_id: Number(office.branch_id) || null,
                   lat: Number(office.lat),
                   lng: Number(office.lng),
                   radius_m: Number(office.radius_m) || 200,
                 });
-                setOffice({ name: '', lat: '', lng: '', radius_m: 200 });
+                setOffice(BLANK_OFFICE);
                 await load();
               } catch (err) {
                 onError(err);
@@ -377,9 +443,34 @@ export default function AttendanceRequests({ period, onReload, onError }) {
             <input
               type="number"
               style={{ width: '6rem' }}
+              title="How far from this point, in metres, still counts as being there"
               value={office.radius_m}
               onChange={(e) => setOffice({ ...office, radius_m: e.target.value })}
             />
+            <select
+              aria-label="Company"
+              value={office.company_id}
+              onChange={(e) => setOffice({ ...office, company_id: e.target.value, branch_id: '' })}
+            >
+              <option value="">All companies</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Branch"
+              value={office.branch_id}
+              disabled={!office.company_id}
+              title={office.company_id ? '' : 'Pick the company first'}
+              onChange={(e) => setOffice({ ...office, branch_id: e.target.value })}
+            >
+              <option value="">Whole company</option>
+              {branches
+                .filter((b) => String(b.company_id) === String(office.company_id))
+                .map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+            </select>
             <button className="primary" type="submit">
               Add
             </button>

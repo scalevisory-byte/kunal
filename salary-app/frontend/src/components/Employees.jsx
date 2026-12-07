@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { STANDALONE } from '../api.js';
+import { STANDALONE, api } from '../api.js';
 import ProfileApprovals from './ProfileApprovals.jsx';
 import { col, num, printReport } from '../printReport.js';
 import { bankDetailsMissing, openOnboarding } from '../../../shared/onboarding.js';
@@ -151,6 +151,27 @@ export default function Employees({
   const designationList = useDesignations(employees, designReload);
   const [bulkReligion, setBulkReligion] = useState('');
   const [bulkDepartment, setBulkDepartment] = useState('');
+  /*
+   * WHICH BRANCH EACH PERSON SITS IN (v2.58.0) - "ENPLOYEE KONSI COMNAYME
+   * KONSI BRANCH". It was already on the record, two clicks deep; with a second
+   * branch open it decides which punch location a phone punch is measured
+   * against, so it is a column here and can be set for many at once.
+   */
+  const [branchList, setBranchList] = useState([]);
+  const [bulkBranch, setBulkBranch] = useState('');
+  useEffect(() => {
+    if (STANDALONE) return;
+    let live = true;
+    api
+      .get('/companies/branches')
+      .then((r) => live && setBranchList(r.branches || []))
+      .catch(() => {
+        /* No branches is the normal case; a failure must not stop the list. */
+      });
+    return () => {
+      live = false;
+    };
+  }, [companies]);
   const [busy, setBusy] = useState(false);
   const [profileFor, setProfileFor] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -213,6 +234,7 @@ export default function Employees({
         col('Name', (e) => e.name),
         col('Code', (e) => e.employee_code || ''),
         col('Company', (e) => e.company_name || ''),
+        col('Branch', (e) => e.branch_name || ''),
         col('Designation', (e) => e.designation || ''),
         col('Punch ID', (e) => e.device_code || ''),
         col('Department', (e) => e.department || ''),
@@ -252,6 +274,7 @@ export default function Employees({
         (!q ||
           e.name.toLowerCase().includes(q) ||
           (e.company_name || '').toLowerCase().includes(q) ||
+          (e.branch_name || '').toLowerCase().includes(q) ||
           // Typing a job title into the search should find it too, rather than
           // making somebody hunt for the right dropdown.
           (e.designation || '').toLowerCase().includes(q) ||
@@ -397,6 +420,42 @@ export default function Employees({
    * grouped by, and the department-wise manager panel has nothing to go on
    * until this is done once.
    */
+  /*
+   * A branch belongs to one company, so only the ticked people of THAT company
+   * are moved, and the rest are named - the server would refuse them anyway,
+   * and a refusal halfway through a list is worse than a sentence before it.
+   */
+  const applyBranch = async (value) => {
+    if (!picked.size || value === '') return;
+    const branch = value === 'none' ? null : branchList.find((b) => String(b.id) === String(value));
+    const ticked = employees.filter((e) => picked.has(e.id));
+    const fits = branch ? ticked.filter((e) => e.company_id === branch.company_id) : ticked;
+    const left = ticked.filter((e) => !fits.includes(e));
+    if (!fits.length) {
+      setError(`Nobody ticked is in ${branch.company_name}, so nobody can be put in its ${branch.name} branch.`);
+      return;
+    }
+    const what = branch ? `in the ${branch.name} branch of ${branch.company_name}` : 'in no branch';
+    const skip = left.length
+      ? `\n\n${left.length} ticked ${left.length === 1 ? 'person is' : 'people are'} in another company and will be left alone: ${left
+          .slice(0, 5)
+          .map((e) => e.name)
+          .join(', ')}${left.length > 5 ? '…' : ''}`
+      : '';
+    if (!window.confirm(`Put ${fits.length} ${fits.length === 1 ? 'person' : 'people'} ${what}?${skip}`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onBulkPatch(fits.map((e) => e.id), { branch_id: branch ? branch.id : null });
+      setBulkBranch('');
+      setPicked(new Set());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const applyDepartment = async (name) => {
     if (!picked.size) return;
     setBusy(true);
@@ -624,6 +683,27 @@ export default function Employees({
             >
               {busy ? 'Saving…' : `Apply to ${picked.size}`}
             </button>
+            {branchList.length ? (
+              <label>
+                Branch
+                <select
+                  value={bulkBranch}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setBulkBranch(e.target.value);
+                    applyBranch(e.target.value);
+                  }}
+                >
+                  <option value="">Set their branch…</option>
+                  {branchList.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.company_name} · {b.name}
+                    </option>
+                  ))}
+                  <option value="none">No branch</option>
+                </select>
+              </label>
+            ) : null}
             <span className="grow" />
             <button className="ghost" onClick={() => setShowTemplate((v) => !v)}>
               {showTemplate ? 'Hide the split' : 'Split their salary'}
@@ -836,6 +916,9 @@ export default function Employees({
                 </th>
                 <th className="sticky-name">Name</th>
                 <th>Company</th>
+                <th title="Which of the company's branches they sit in. It decides which punch location a phone punch is measured against.">
+                  Branch
+                </th>
                 <th>Designation</th>
                 {/*
                   * THE NUMBER THE PUNCH READER KNOWS THEM BY.
@@ -967,6 +1050,24 @@ export default function Employees({
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
                     </select>
+                  </td>
+                  <td>
+                    {(() => {
+                      const own = branchList.filter((b) => b.company_id === emp.company_id);
+                      if (!own.length && !emp.branch_id) return <span className="muted small">—</span>;
+                      return (
+                        <select
+                          value={emp.branch_id || ''}
+                          aria-label={`Branch of ${emp.name}`}
+                          onChange={(e) => onPatch(emp.id, { branch_id: Number(e.target.value) || null })}
+                        >
+                          <option value="">No branch</option>
+                          {own.map((b) => (
+                            <option key={b.id} value={b.id}>{b.name}</option>
+                          ))}
+                        </select>
+                      );
+                    })()}
                   </td>
                   <td>
                     {/* Picked from the list, never typed (v2.57.52). Somebody
@@ -1196,7 +1297,7 @@ export default function Employees({
                 </tr>
               ))}
               {!filtered.length && (
-                <tr><td colSpan={13} className="empty">No employees yet.</td></tr>
+                <tr><td colSpan={14} className="empty">No employees yet.</td></tr>
               )}
             </tbody>
           </table>
