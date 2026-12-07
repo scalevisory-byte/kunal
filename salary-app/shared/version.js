@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.58.0';
+export const VERSION = '2.59.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.59.0',
+    date: '7 Dec 2026',
+    title: 'The branch\u2019s punch machine, connected over the internet',
+    items: [
+      'A punch machine at a branch now sends its punches here by itself, over the internet (the machine\u2019s own Cloud Server / ADMS setting). No VPN, and nothing is opened on the branch\u2019s router.',
+      'Reports \u2192 Tools \u2192 Our own punch readers \u2192 Add a branch machine shows exactly what to type into the machine: server address, port 443, HTTPS on.',
+      'A machine that is not set up yet is refused, and keeps its punches until you add it. It appears on the same panel with its serial and how many punches are waiting, and Add it sets it up in one press.',
+      'Its punches go onto the open month by themselves a minute after the last one arrives, through the same step as every other punch feed: never into a month that is not open or is locked, never over a mark somebody set. Each person still needs their Punch ID.',
+      'Nothing here ever sends a machine a command. It is never cleared, never rebooted, and nobody is deleted from it.',
+    ],
+  },
   {
     version: '2.58.0',
     date: '7 Dec 2026',

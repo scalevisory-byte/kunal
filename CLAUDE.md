@@ -2253,6 +2253,35 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The branch's eSSL machine, pushing over the internet (v2.59.0)
+
+Dinesh: *"ab branch ka essl machine bhi jodna he"*. Our collector (`zk/client.js`) must REACH a
+reader, which works on the head-office LAN and not at a branch (no VPN, and opening a router port
+is ruled out). So the other direction: the machine's own **Cloud Server / ADMS** setting makes it
+dial out to `https://hrms.booknfly.travel/iclock` and post its punches. `shared/adms.js` (pure
+protocol: `parseAttlog`, `cleanStamp`, `cleanSerial`, `optionsReply`), `backend/src/adms.js`,
+`backend/src/routes/adms.js` (mounted at `/iclock` BEFORE `express.json`/session, plain text,
+600/min per IP), `PunchDevices.jsx` (Add a branch machine, knocks list, `PushSetup`).
+
+- **A push device is a `punch_devices` row with `mode='push'`, a unique `serial`, no host.**
+  `pullAll` skips it, Collect is 400, Test reports `last_seen_at`/ip. Punches go into the SAME
+  `device_punches` store (unique index → a resend adds nothing) and reach the grid through the
+  SAME `importStored` → `applyPunches`, via `monthForAuto` (never opens a month, never a locked
+  one, never over a mark), debounced `ADMS_APPLY_SECONDS` (default 60, 0 = off).
+- **An unknown or switched-off serial is REFUSED (403 `UNKNOWN DEVICE`), never OK'd** - anything
+  but OK makes the machine KEEP its punches and retry. The knock is kept in `adms_knocks` with
+  `waiting`; the panel offers **Add it** with the serial filled. Tested; proved by allowing a
+  switched-off machine through (1 fails).
+- **We never send a command**: `getrequest` is always a bare OK; a test sweeps the three sources
+  for `C:n:`, CLEAR, DATA DELETE/UPDATE, REBOOT, SET OPTION (case-SENSITIVE - `clearTimeout`).
+- `OK: n` counts LINES, not new punches; ATTLOGStamp is remembered per machine. Times are the
+  machine's own clock, stored as given (check its date). Non-ATTLOG tables are OK'd and dropped.
+- **The honest limit, said in help:** the serial is printed on the machine, so it is the only
+  identity. Every punch keeps its device and the machine's last IP.
+- Needs `PUBLIC_URL`. If the machine has no HTTPS: port 80 and Cloudflare "Always Use HTTPS" off.
+- Not verified on his real machine yet (model unknown). Driven here with curl as the machine:
+  knock → Add it → punches filed → 09:12 on the grid with the out left blank (day still running).
+
 ### A photo with every phone punch, and punching by branch (v2.58.0)
 
 Dinesh, opening a second branch with an eSSL machine there: *"MOBILE SE PHOTO KHICH K PUNHC KARE

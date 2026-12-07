@@ -27,7 +27,8 @@ export default function PunchDevices({ period, onReload, onGo }) {
   const [data, setData] = useState(null);
   // null = closed, 'new' = adding, a number = editing that reader.
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', host: '', port: 4370, comm_key: '' });
+  const BLANK = { name: '', host: '', port: 4370, comm_key: '', mode: 'pull', serial: '' };
+  const [form, setForm] = useState(BLANK);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [said, setSaid] = useState('');
@@ -52,7 +53,8 @@ export default function PunchDevices({ period, onReload, onGo }) {
     }
   };
 
-  const openForm = (device) => {
+  /* `fresh` starts a new one: { mode: 'push', serial } from a knock, or a mode. */
+  const openForm = (device, fresh = {}) => {
     setError('');
     setSaid('');
     setForm(device
@@ -61,8 +63,10 @@ export default function PunchDevices({ period, onReload, onGo }) {
           host: device.host || '',
           port: device.port || 4370,
           comm_key: device.comm_key || '',
+          mode: device.mode === 'push' ? 'push' : 'pull',
+          serial: device.serial || '',
         }
-      : { name: '', host: '', port: 4370, comm_key: '' });
+      : { ...BLANK, ...fresh });
     setEditing(device ? device.id : 'new');
   };
 
@@ -78,17 +82,23 @@ export default function PunchDevices({ period, onReload, onGo }) {
       : api.patch(`/devices/${editing}`, body)));
     if (out) {
       setEditing(null);
-      setSaid(making
-        ? `${out.name} added. Try "Test" to see whether it answers.`
-        : `${out.name} saved. Try "Test" again.`);
+      setSaid(out.mode === 'push'
+        ? `${out.name} added. Its punches start arriving the next time the machine gets in touch (usually within a minute).`
+        : making
+          ? `${out.name} added. Try "Test" to see whether it answers.`
+          : `${out.name} saved. Try "Test" again.`);
     }
   };
 
   const test = (device) => act(`Asking ${device.name}…`, async () => {
     const out = await api.post(`/devices/${device.id}/test`);
-    setSaid(out.ok
-      ? `${device.name} answered in ${out.ms} ms.`
-      : `${device.name} did not answer — ${out.error}`);
+    setSaid(out.push
+      ? (out.ok
+          ? `${device.name} last got in touch at ${out.last_seen_at}${out.ip ? ` from ${out.ip}` : ''}.`
+          : `${device.name} — ${out.error}`)
+      : out.ok
+        ? `${device.name} answered in ${out.ms} ms.`
+        : `${device.name} did not answer — ${out.error}`);
     return out;
   });
 
@@ -141,6 +151,9 @@ export default function PunchDevices({ period, onReload, onGo }) {
 
   const devices = data?.devices || [];
   const store = data?.store || {};
+  const knocks = data?.knocks || [];
+  const push = data?.push || {};
+  const anyPull = devices.some((d) => d.mode !== 'push');
 
   return (
     <section className="card">
@@ -148,7 +161,9 @@ export default function PunchDevices({ period, onReload, onGo }) {
       <p className="muted small">
         This app reads the attendance readers itself, over the office network, and keeps its own
         copy of every punch. No other software has to be running and no licence of anybody
-        else&rsquo;s has to be valid.
+        else&rsquo;s has to be valid. A machine at a <strong>branch</strong> works the other way
+        round: it sends its punches here over the internet by itself, so nothing on the
+        branch&rsquo;s router has to be opened.
       </p>
 
       {/*
@@ -170,6 +185,7 @@ export default function PunchDevices({ period, onReload, onGo }) {
       {/* ---------------- the readers ---------------- */}
 
       {devices.length ? (
+        <div className="table-wrap">
         <table className="sheet">
           <thead>
             <tr>
@@ -187,11 +203,26 @@ export default function PunchDevices({ period, onReload, onGo }) {
                   {d.name}
                   {d.comm_key ? <span className="muted small"> · key set</span> : null}
                 </td>
-                <td className="mono small">{d.host}:{d.port}</td>
+                <td className="mono small">
+                  {d.mode === 'push'
+                    ? <>sends to us · SN {d.serial}</>
+                    : <>{d.host}:{d.port}</>}
+                </td>
                 <td className="num">{d.punches.toLocaleString('en-IN')}</td>
                 <td className="small">
-                  {d.last_error
-                    ? <span className="warn">{d.last_error}</span>
+                  {d.mode === 'push' ? (
+                    d.last_seen_at
+                      ? <>
+                          in touch {d.last_seen_at}
+                          <br />
+                          {d.last_seen_ip ? <span className="muted">from {d.last_seen_ip}</span> : null}
+                          {d.last_added != null
+                            ? <span className="muted"> · last batch {d.last_added} new of {d.last_read}</span>
+                            : null}
+                        </>
+                      : <span className="warn-text">not in touch yet - check the machine&rsquo;s Cloud Server setting</span>
+                  ) : d.last_error
+                    ? <span className="warn-text">{d.last_error}</span>
                     : d.last_ok_at
                       ? <>
                           {d.last_ok_at}
@@ -205,9 +236,13 @@ export default function PunchDevices({ period, onReload, onGo }) {
                   <button type="button" className="ghost" onClick={() => test(d)} disabled={!!busy}>
                     Test
                   </button>{' '}
-                  <button type="button" onClick={() => pull(d)} disabled={!!busy}>
-                    Collect
-                  </button>{' '}
+                  {d.mode === 'push' ? null : (
+                    <>
+                      <button type="button" onClick={() => pull(d)} disabled={!!busy}>
+                        Collect
+                      </button>{' '}
+                    </>
+                  )}
                   <button type="button" className="ghost" onClick={() => openForm(d)} disabled={!!busy}>
                     Edit
                   </button>{' '}
@@ -219,6 +254,7 @@ export default function PunchDevices({ period, onReload, onGo }) {
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         <p className="muted small">
           No readers yet. Add one with its address on the office network — the same IP
@@ -226,13 +262,59 @@ export default function PunchDevices({ period, onReload, onGo }) {
         </p>
       )}
 
+      {/*
+        * A machine that is pointed at us but not set up is refused - so it
+        * KEEPS its punches - and shows here, with its serial already read off
+        * it. Adding it is one press; nobody has to find the sticker.
+        */}
+      {knocks.length ? (
+        <div className="note small">
+          <p>
+            <strong>{knocks.length === 1 ? 'A machine is' : `${knocks.length} machines are`} trying to
+            send punches but {knocks.length === 1 ? 'is' : 'are'} not set up here.</strong>{' '}
+            Its punches are being refused, so they stay safely on the machine until you add it.
+          </p>
+          <div className="table-wrap">
+          <table className="sheet">
+            <thead>
+              <tr><th>Serial</th><th>From</th><th>Last tried</th><th className="num">Punches waiting</th><th /></tr>
+            </thead>
+            <tbody>
+              {knocks.map((k) => (
+                <tr key={k.serial}>
+                  <td className="mono">{k.serial}</td>
+                  <td className="mono small">{k.ip || '—'}</td>
+                  <td className="small">{k.last_at}</td>
+                  <td className="num">{k.waiting || '—'}</td>
+                  <td className="right">
+                    <button
+                      type="button"
+                      onClick={() => openForm(null, { mode: 'push', serial: k.serial })}
+                      disabled={!!busy || !!editing}
+                    >
+                      Add it
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        </div>
+      ) : null}
+
       <div className="row gap wrap">
         {editing ? null : (
-          <button type="button" onClick={() => openForm(null)} disabled={!!busy}>
-            Add a reader
-          </button>
+          <>
+            <button type="button" onClick={() => openForm(null)} disabled={!!busy}>
+              Add a reader on this network
+            </button>
+            <button type="button" onClick={() => openForm(null, { mode: 'push' })} disabled={!!busy}>
+              Add a branch machine
+            </button>
+          </>
         )}
-        {devices.length ? (
+        {anyPull ? (
           <button type="button" onClick={pullAll} disabled={!!busy}>
             Collect from every reader
           </button>
@@ -241,7 +323,11 @@ export default function PunchDevices({ period, onReload, onGo }) {
 
       {editing ? (
         <div className="card narrow inset">
-          <h3>{editing === 'new' ? 'Add a reader' : 'Edit this reader'}</h3>
+          <h3>
+            {editing === 'new'
+              ? (form.mode === 'push' ? 'Add a branch machine' : 'Add a reader on this network')
+              : 'Edit this reader'}
+          </h3>
 
           {/*
             * The error belongs HERE, beside the boxes, not at the top of the
@@ -250,6 +336,7 @@ export default function PunchDevices({ period, onReload, onGo }) {
             */}
           {error ? <p className="error">{error}</p> : null}
 
+          <div className="form-grid">
           <label>
             What it is called <span className="muted">(required)</span>
             <input
@@ -257,10 +344,32 @@ export default function PunchDevices({ period, onReload, onGo }) {
               /* "e.g." because grey example text reads as a filled-in value.
                  Somebody pressed Save on an untouched form and was told the
                  reader needed a name, with "IN gate" apparently already in it. */
-              placeholder="e.g. IN gate"
+              placeholder={form.mode === 'push' ? 'e.g. Surat branch' : 'e.g. IN gate'}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
           </label>
+          {form.mode === 'push' ? (
+            <label>
+              Serial number <span className="muted">(required)</span>
+              <input
+                value={form.serial}
+                placeholder="e.g. CQZ7232460321"
+                onChange={(e) => setForm({ ...form, serial: e.target.value })}
+              />
+            </label>
+          ) : null}
+          </div>
+          {form.mode === 'push' ? (
+            <>
+              <p className="muted small">
+                On the machine under Menu &rarr; System Info &rarr; Device Info, or on the sticker
+                at the back. Easier still: set the machine up as below first, and it appears in the
+                list above with its serial already filled in.
+              </p>
+              <PushSetup push={push} />
+            </>
+          ) : (
+          <>
           <label>
             Its address on the office network <span className="muted">(required)</span>
             <input
@@ -294,6 +403,8 @@ export default function PunchDevices({ period, onReload, onGo }) {
             eTimeTrackLite under the device&rsquo;s own settings (&ldquo;Comm Key&rdquo;), or on
             the machine itself under Menu &rarr; Comm &rarr; Security.
           </p>
+          </>
+          )}
           <div className="row gap">
             <button type="button" onClick={save} disabled={!!busy}>Save</button>
             <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
@@ -319,6 +430,17 @@ export default function PunchDevices({ period, onReload, onGo }) {
               To collect by itself, put <code>DEVICE_PULL_MINUTES=10</code> in the server&rsquo;s
               settings file and restart it. It will never open a month, never write into a locked
               one and never overrule a mark somebody set.
+            </p>
+          ) : null}
+          {devices.some((d) => d.mode === 'push') ? (
+            <p className="muted small">
+              Branch machines:{' '}
+              {push.applySeconds
+                ? `their punches go onto the open month by themselves, ${push.applySeconds} seconds after the last one arrives - never into a month that is not open or is locked, and never over a mark somebody set.`
+                : 'their punches are kept, and reach the grid when somebody presses Write the marks below.'}
+              {push.lastApply
+                ? ` Last time: ${push.lastApply.at?.slice(0, 16).replace('T', ' ')}, ${push.lastApply.error || push.lastApply.note || `${push.lastApply.written} marks written`}.`
+                : ''}
             </p>
           ) : null}
           {data.lastRun ? (
@@ -414,5 +536,47 @@ export default function PunchDevices({ period, onReload, onGo }) {
 
       {busy ? <p className="muted small">{busy}</p> : null}
     </section>
+  );
+}
+
+/**
+ * What to type into the machine. Said in its own menu's words, because the
+ * person doing it is standing at the machine with a phone in one hand.
+ */
+function PushSetup({ push }) {
+  if (!push?.host) {
+    return (
+      <p className="warn-text small">
+        The server does not know its own internet address yet ({push?.note || 'PUBLIC_URL is not set'}).
+        Set <code>PUBLIC_URL=https://hrms.booknfly.travel</code> in the server&rsquo;s settings and
+        restart it, then come back here.
+      </p>
+    );
+  }
+  return (
+    <div className="note small">
+      <p><strong>On the machine:</strong> Menu &rarr; Comm. &rarr; <strong>Cloud Server Setting</strong> (on some models <em>ADMS</em>):</p>
+      <table className="kv">
+        <tbody>
+          <tr><th>Server mode</th><td>ADMS</td></tr>
+          <tr><th>Enable domain name</th><td>ON</td></tr>
+          <tr><th>Server address</th><td className="mono">{push.host}</td></tr>
+          <tr><th>Server port</th><td className="mono">{push.https ? '443' : push.port}</td></tr>
+          <tr><th>HTTPS</th><td>{push.https ? 'ON' : 'OFF'}</td></tr>
+          <tr><th>Proxy server</th><td>OFF</td></tr>
+        </tbody>
+      </table>
+      <p className="muted">
+        Save, then restart the machine. Check its date and time first - a punch is filed at the
+        machine&rsquo;s own clock. If the menu has no HTTPS option, use port <strong>80</strong>,
+        and in Cloudflare turn off &ldquo;Always Use HTTPS&rdquo; for this address, or the machine
+        is redirected and never arrives.
+      </p>
+      <p className="muted">
+        Each person still needs their <strong>Punch ID</strong> (the number they are enrolled
+        under on this machine) on their record in Employees. A number nobody carries is listed
+        below and reaches nobody&rsquo;s attendance.
+      </p>
+    </div>
   );
 }

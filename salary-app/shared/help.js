@@ -326,6 +326,26 @@ export const HELP = [
     note: 'TURN OFF \u201cAUTO CLEAR AFTER DOWNLOAD\u201d in eTimeTrackLite before relying on this. With it on, whichever software downloads first empties the reader and the other one gets nothing \u2014 so two collectors would each get half the punches. Nothing here ever erases a reader.',
   },
   {
+    id: 'branch-machine',
+    title: 'A punch machine at a branch \u2014 it sends its punches here',
+    tab: 'reports',
+    keywords: [
+      'branch', 'branch machine', 'branch ka machine', 'dusri branch', 'surat', 'cloud server',
+      'adms', 'iclock', 'push', 'essl branch', 'serial', 'serial number', 'internet', 'jodna',
+      'machine jodna', 'naya machine', 'branch punching',
+    ],
+    lines: [
+      '**Reports \u2192 Tools \u2192 Our own punch readers \u2192 Add a branch machine.** A machine at head office is read over the office network. A machine at a branch cannot be reached that way, so it works the other way round: it **sends** its punches here over the internet by itself. No VPN, and nothing is opened on the branch\u2019s router.',
+      '**On the machine:** Menu \u2192 Comm. \u2192 **Cloud Server Setting** (on some models **ADMS**). Server mode ADMS, Enable domain name ON, Server address **hrms.booknfly.travel**, port **443**, HTTPS ON, proxy OFF. Save, and restart the machine. The panel shows the exact address to type.',
+      '**Then in the app:** within a minute the machine appears under *A machine is trying to send punches but is not set up here*, with its serial and how many punches are waiting. Press **Add it**, give it a name (e.g. Surat branch), Save. Its waiting punches arrive at its next try.',
+      'Until it is added, **its punches are refused and stay on the machine** \u2014 nothing is lost. A machine nobody added never gets a punch into the app.',
+      'Its punches go onto the open month by themselves, a minute after the last one arrives \u2014 never into a month that is not open or is locked, and never over a mark somebody set. **Each person still needs their Punch ID** on Employees, the number they are enrolled as on that machine.',
+      'Check the machine\u2019s **date and time** first: a punch is filed at the machine\u2019s own clock. If the menu has no HTTPS option, use port **80**, and in Cloudflare turn off \u201cAlways Use HTTPS\u201d for this address, or the machine is redirected and never arrives.',
+      '**Test** on a branch machine says when it last got in touch and from which address. There is no Collect button for it \u2014 there is nothing to collect; it sends.',
+    ],
+    note: 'THE MACHINE IS KNOWN ONLY BY ITS SERIAL NUMBER, which is printed on it \u2014 so somebody who has read it could send punches as it. Every punch keeps the machine it came in on and the address it came from, and nothing here ever sends the machine a command: it is never cleared, never rebooted, and no user is ever deleted from it.',
+  },
+  {
     id: 'bizcompass-spool',
     title: 'Punches from the Bizcompass spool',
     tab: 'reports',

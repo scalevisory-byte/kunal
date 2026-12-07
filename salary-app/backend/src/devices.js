@@ -30,6 +30,7 @@ import { log } from './logger.js';
 import { pullAttendance, testDevice } from './zk/client.js';
 import { DEFAULT_PORT } from '../../shared/zkProtocol.js';
 import { localStamp } from '../../shared/punchClock.js';
+import { cleanSerial } from '../../shared/adms.js';
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS punch_devices (
@@ -117,11 +118,36 @@ db.exec(`
     WHERE device_id IS NULL;
 `);
 
-const DEVICE_FIELDS = ['name', 'host', 'port', 'comm_key', 'company_id', 'active', 'note'];
+/*
+ * Two kinds of reader since v2.59.0. 'pull' is the original: this server
+ * reaches the machine on the office network and reads it. 'push' is a branch
+ * machine that dials OUT to us over the internet (its "Cloud Server"/ADMS
+ * setting) and is known only by its serial number - see adms.js. A push
+ * machine has no address of ours to reach, so `host` is blank for it.
+ */
+{
+  const have = new Set(db.prepare('PRAGMA table_info(punch_devices)').all().map((c) => c.name));
+  const add = (name, ddl) => {
+    if (!have.has(name)) db.exec(`ALTER TABLE punch_devices ADD COLUMN ${ddl}`);
+  };
+  add('mode', "mode TEXT NOT NULL DEFAULT 'pull'");
+  add('serial', 'serial TEXT');
+  add('push_stamp', 'push_stamp TEXT');
+  add('last_seen_ip', 'last_seen_ip TEXT');
+  add('last_seen_at', 'last_seen_at TEXT');
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS punch_devices_serial
+             ON punch_devices(serial) WHERE serial IS NOT NULL`);
+}
+
+const DEVICE_FIELDS = ['name', 'host', 'port', 'comm_key', 'company_id', 'active', 'note', 'mode', 'serial'];
+
+const isPush = (input = {}) => input.mode === 'push';
 
 const clean = (input = {}) => ({
   name: String(input.name || '').trim(),
-  host: String(input.host || '').trim(),
+  host: isPush(input) ? '' : String(input.host || '').trim(),
+  mode: isPush(input) ? 'push' : 'pull',
+  serial: cleanSerial(input.serial) || null,
   port: Number(input.port) > 0 ? Math.round(Number(input.port)) : DEFAULT_PORT,
   comm_key: Number(input.comm_key) > 0 ? Math.round(Number(input.comm_key)) : 0,
   company_id: input.company_id ? Number(input.company_id) : null,
@@ -133,6 +159,15 @@ const clean = (input = {}) => ({
 export function deviceProblem(input = {}) {
   const row = clean(input);
   if (!row.name) return 'the reader needs a name, so the office can tell them apart';
+  if (row.mode === 'push') {
+    if (!String(input.serial ?? '').trim()) {
+      return 'a machine at a branch is known only by its serial number - it is on the machine under Menu → System Info (or on the sticker at the back)';
+    }
+    if (!row.serial) return `"${String(input.serial).trim()}" is not a serial number`;
+    const twin = db.prepare('SELECT id, name FROM punch_devices WHERE serial = ?').get(row.serial);
+    if (twin && Number(twin.id) !== Number(input.id)) return `serial ${row.serial} is already set up as ${twin.name}`;
+    return '';
+  }
   if (!row.host) return 'the reader needs its address on the network';
   if (!/^[a-zA-Z0-9.:_-]+$/.test(row.host)) return `"${row.host}" is not an address`;
   if (row.port < 1 || row.port > 65535) return `${row.port} is not a port`;
@@ -156,8 +191,8 @@ export function createDevice(input = {}) {
   if (problem) return { error: problem, status: 400 };
   const row = clean(input);
   const info = db.prepare(`
-    INSERT INTO punch_devices (name, host, port, comm_key, company_id, active, note)
-    VALUES (@name, @host, @port, @comm_key, @company_id, @active, @note)
+    INSERT INTO punch_devices (name, host, port, comm_key, company_id, active, note, mode, serial)
+    VALUES (@name, @host, @port, @comm_key, @company_id, @active, @note, @mode, @serial)
   `).run(row);
   return { device: getDevice(info.lastInsertRowid) };
 }
@@ -288,6 +323,9 @@ const noteTry = (id, fields) => {
 export async function pullDevice(id) {
   const device = getDevice(id);
   if (!device) return { error: 'reader not found', status: 404 };
+  if (device.mode === 'push') {
+    return { error: `${device.name} sends its punches to us by itself; there is nothing to collect from it`, status: 400 };
+  }
 
   const got = await pullAttendance(device);
   if (!got.ok) {
@@ -328,7 +366,8 @@ export async function pullDevice(id) {
 export async function pullAll() {
   const results = [];
   for (const device of listDevices()) {
-    if (!device.active) continue;
+    // A branch machine sends its punches to us; it is never reached from here.
+    if (!device.active || device.mode === 'push') continue;
     const out = await pullDevice(device.id);
     results.push(out.body || { device, ok: false, error: out.error });
   }
@@ -343,6 +382,15 @@ export async function pullAll() {
 export async function checkDevice(input) {
   const device = input?.id ? getDevice(input.id) : input;
   if (!device) return { error: 'reader not found', status: 404 };
+  if (device.mode === 'push') {
+    // Nothing to ring: the honest answer is when it last got in touch.
+    return {
+      status: 200,
+      body: device.last_seen_at
+        ? { ok: true, push: true, last_seen_at: device.last_seen_at, ip: device.last_seen_ip }
+        : { ok: false, push: true, error: 'it has not got in touch yet - check the Cloud Server settings on the machine' },
+    };
+  }
   const got = await testDevice(device);
   /*
    * A successful test CLEARS the last error, and a failed one replaces it.

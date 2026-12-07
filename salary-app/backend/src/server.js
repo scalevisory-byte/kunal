@@ -26,6 +26,7 @@ import { documentFile, documentLinkValid, sendDocumentFile } from './documents.j
 import { resumeFile, resumeLinkValid } from './resumes.js';
 import { hiringRouter } from './routes/hiring.js';
 import { publicRouter } from './routes/public.js';
+import { admsRouter } from './routes/adms.js';
 import { onboardSelfRouter, onboardingRouter } from './routes/onboarding.js';
 import { attendanceSelfRouter } from './routes/attendanceSelf.js';
 import { punchRouter } from './routes/punch.js';
@@ -51,6 +52,12 @@ export function createServer() {
   // forwarded header for the apply form's rate limit to mean anything.
   app.set('trust proxy', true);
   app.use(cors({ origin: config.corsOrigin }));
+  /*
+   * A branch attendance machine posting its punches (v2.59.0). Before the
+   * body parsers on purpose - see routes/adms.js - and before touchSession,
+   * because a machine has no session. Unknown machines are refused there.
+   */
+  app.use('/iclock', admsRouter);
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 
