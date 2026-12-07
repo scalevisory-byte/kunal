@@ -73,7 +73,7 @@ export default function Admin({ me, companies, period, locked, onPatchPeriod, on
         ))}
       </div>
 
-      {panel === 'users' && <Users me={me} onError={onError} />}
+      {panel === 'users' && <Users me={me} onError={onError} onOpenStaff={() => setPanel('staff')} />}
       {panel === 'staff' && <StaffLogins onError={onError} />}
       {panel === 'branches' && <Branches companies={companies} onError={onError} onReload={onReload} />}
       {panel === 'logos' && <CompanyLogos companies={companies} onError={onError} onReload={onReload} />}

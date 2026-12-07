@@ -20,6 +20,7 @@ export default function StaffLogins({ onError }) {
   const [ticked, setTicked] = useState(() => new Set());
   const [made, setMade] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [which, setWhich] = useState('');
 
   const load = async () => {
     try {
@@ -38,11 +39,13 @@ export default function StaffLogins({ onError }) {
     const needle = query.trim().toLowerCase();
     return staff.filter(
       (s) =>
-        !needle ||
+        (!which || (which === 'with' ? s.has_login : which === 'without' ? !s.has_login && s.active : s.has_login && s.login_active === false)) &&
+        (!needle ||
         [s.name, s.code, s.username, s.company_name, s.department]
-          .some((f) => String(f || '').toLowerCase().includes(needle))
+          .some((f) => String(f || '').toLowerCase().includes(needle)))
     );
-  }, [staff, query]);
+  }, [staff, query, which]);
+  const withLogin = staff.filter((s) => s.has_login).length;
 
   const without = shown.filter((s) => !s.has_login && s.active);
   const allTicked = without.length > 0 && without.every((s) => ticked.has(s.employee_id));
@@ -68,6 +71,41 @@ export default function StaffLogins({ onError }) {
       if (refused?.length) {
         onError(new Error(`${refused.length} not made: ${refused[0].error}`));
       }
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /*
+   * A new password for somebody who already has a login - "abdul and harish
+   * ka password ka kuch krke do". Staff logins are not on the Logins screen,
+   * so until this there was no way to reset one at all. The server makes a
+   * sayable one and hands it back once; it lands in the same "hand these
+   * over now" card as a freshly made login, because it is the same job.
+   */
+  const resetOne = async (s) => {
+    if (!window.confirm(`Give ${s.name} a new password? The old one stops working at once. They will be asked to choose their own the first time they sign in.`)) return;
+    setBusy(true);
+    try {
+      const fresh = await api.post(`/auth/staff/${s.employee_id}/password`, {});
+      setMade((was) => [...was.filter((m) => m.employee_id !== fresh.employee_id), fresh]);
+      await load();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const switchOnOff = async (s) => {
+    const off = s.login_active !== false;
+    if (off && !window.confirm(`Switch off ${s.name}'s login? It stops working at once.`)) return;
+    setBusy(true);
+    try {
+      await api.patch(`/auth/users/${s.user_id}`, { active: !off });
+      await load();
     } catch (err) {
       onError(err);
     } finally {
@@ -102,14 +140,15 @@ export default function StaffLogins({ onError }) {
           <h3>Hand these over now</h3>
           <p className="muted small">
             These passwords are not stored anywhere readable, so this is the only time they can
-            be shown. Each one has to be changed on first use.
+            be shown. Each one has to be changed on first use - send it to the person, then press
+            "I have them".
           </p>
           <table className="sheet">
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Username</th>
-                <th>First password</th>
+                <th>Password</th>
               </tr>
             </thead>
             <tbody>
@@ -137,6 +176,12 @@ export default function StaffLogins({ onError }) {
             placeholder="Find somebody"
             onChange={(e) => setQuery(e.target.value)}
           />
+          <select value={which} onChange={(e) => setWhich(e.target.value)} aria-label="Which people">
+            <option value="">Everybody ({staff.length})</option>
+            <option value="with">With a login ({withLogin})</option>
+            <option value="without">No login yet</option>
+            <option value="off">Login switched off</option>
+          </select>
           <button
             onClick={() =>
               setTicked(allTicked ? new Set() : new Set(without.map((s) => s.employee_id)))
@@ -159,6 +204,7 @@ export default function StaffLogins({ onError }) {
                 <th>Company</th>
                 <th>Username</th>
                 <th>Last signed in</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -198,6 +244,18 @@ export default function StaffLogins({ onError }) {
                   <td className="small num muted">
                     {s.last_login_at ? String(s.last_login_at).slice(0, 10) : '—'}
                   </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {s.has_login ? (
+                      <>
+                        <button className="ghost" disabled={busy} onClick={() => resetOne(s)}>
+                          New password
+                        </button>{' '}
+                        <button className="ghost" disabled={busy} onClick={() => switchOnOff(s)}>
+                          {s.login_active === false ? 'Switch on' : 'Switch off'}
+                        </button>
+                      </>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -205,8 +263,9 @@ export default function StaffLogins({ onError }) {
         </div>
         {!shown.length ? <p className="empty">Nobody matches.</p> : null}
         <p className="muted small">
-          Somebody who has left keeps no login here — switch theirs off under Logins rather than
-          deleting it, so the sign-in record stays readable.
+          Forgotten password: press <strong>New password</strong> beside the name and send them
+          what appears at the top. Somebody who has left: <strong>Switch off</strong> their login
+          rather than deleting it, so the sign-in record stays readable.
         </p>
       </div>
     </div>

@@ -12,6 +12,7 @@ import {
   createStaffLogin,
   createUser,
   deleteUser,
+  firstPassword,
   getUser,
   listLogins,
   listUsers,
@@ -185,6 +186,31 @@ authRouter.post('/staff', requireAbility('admin'), (req, res) => {
     }
   }
   res.status(made.length ? 201 : 400).json({ made, refused });
+});
+
+/*
+ * A NEW PASSWORD FOR ONE MEMBER OF STAFF.
+ *
+ * Staff logins live on Staff access, not on Logins, and until this route the
+ * only way to reset one was the Logins screen - which does not list them.
+ * HR asked for exactly that ("abdul and harish ka password ka kuch krke do")
+ * and there was no button anywhere.
+ *
+ * It makes a sayable password the way a first one is made, hands it back ONCE
+ * (it is stored as a hash), and forces a change on first use. Only a STAFF
+ * login is reset here; an office login keeps its own dialog on Logins.
+ */
+authRouter.post('/staff/:employeeId/password', requireAbility('admin'), (req, res) => {
+  try {
+    const row = staffLogins().find((s) => s.employee_id === Number(req.params.employeeId));
+    if (!row) return res.status(404).json({ error: 'employee not found' });
+    if (!row.has_login) return res.status(400).json({ error: `${row.name} has no login yet - make one first` });
+    const password = firstPassword();
+    setPassword(row.user_id, { password, byAdmin: true });
+    res.json({ employee_id: row.employee_id, name: row.name, username: row.username, password });
+  } catch (err) {
+    bad(res, err);
+  }
 });
 
 /*

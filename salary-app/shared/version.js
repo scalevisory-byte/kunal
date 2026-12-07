@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.57.58';
+export const VERSION = '2.57.59';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.57.59',
+    date: '7 Dec 2026',
+    title: 'A new password for a member of staff, from Staff access',
+    items: [
+      'Admin → Staff access now has New password and Switch off/on beside everybody who has a login. Until now a staff password could not be reset from any screen, because Logins only lists the office logins.',
+      'New password makes a sayable one-time password and shows it once at the top, ready to send. The old one stops working at once, and they choose their own the first time they sign in.',
+      'Staff access can be narrowed to people with a login, without one, or with one switched off. On Logins, the line counting staff logins now opens Staff access.',
+    ],
+  },
   {
     version: '2.57.58',
     date: '6 Dec 2026',

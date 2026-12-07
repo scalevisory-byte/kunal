@@ -2253,6 +2253,19 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A new password for a member of staff (v2.57.59)
+
+HR, through Dinesh: *"abdul and harish ka password ka kuch krke do na"*, then off Admin → Logins,
+*"ye pure staff ka login show nhi kr rha hai"*. **Logins is office-only by design** (role ≠
+employee); staff logins live on **Admin → Staff access**, which until now could only MAKE a login -
+so a forgotten staff password had no button anywhere.
+- `POST /api/auth/staff/:employeeId/password` (admin): a sayable `firstPassword()`, shown once,
+  `must_change` set; 400 "no login yet", 404 unknown. Staff access rows gain **New password** and
+  **Switch off/on** (the existing `PATCH /auth/users/:id {active}`), plus a With/No login/Switched
+  off filter. The new password lands in the same "Hand these over now" card.
+- Logins' "N staff logins" line is a link to Staff access (`onOpenStaff`). Help `staff-logins`
+  says both. Tests: `backend/test/staffPasswordReset.test.js`.
+
 ### A second tunnel, in the company's Cloudflare account (v2.57.58)
 
 Dinesh: the old Cloudflare account (BNF/TALLY/WATASK/zynta-crm tunnels) is his **personal** one;

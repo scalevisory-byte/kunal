@@ -35,7 +35,7 @@ const ABILITY_COLUMNS = [
  * not be (an Admin narrowed to modules, the last Admin demoted). This screen
  * only offers the choices and says what each means.
  */
-export default function Users({ me, onError }) {
+export default function Users({ me, onError, onOpenStaff }) {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [areas, setAreas] = useState([]);
@@ -181,7 +181,20 @@ export default function Users({ me, onError }) {
         )}
         <span className="muted small ad-count">
           {shown.length} of {office.length}
-          {staffCount ? ` · ${staffCount} staff logins are on Staff access` : ''}
+          {staffCount ? (
+            <>
+              {' · '}
+              {/* HR: "ye pure staff ka login show nhi kr rha hai" - a sentence
+                  naming another screen is a sentence nobody follows. */}
+              {onOpenStaff ? (
+                <button type="button" className="link" onClick={onOpenStaff}>
+                  {staffCount} staff logins are on Staff access →
+                </button>
+              ) : (
+                `${staffCount} staff logins are on Staff access`
+              )}
+            </>
+          ) : null}
         </span>
         {/*
           * The reason this screen exists, so it looks like it. It was once a
