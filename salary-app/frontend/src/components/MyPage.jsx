@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BrandName } from '../brand.js';
 import { earnedSoFar } from '../../../shared/earnedSoFar.js';
 import { api } from '../api.js';
 import { rupees, rupees2, days, todayLong } from '../format.js';
@@ -182,7 +183,7 @@ export default function MyPage({ me, onError, onSignOut }) {
       {/* ---------------- the rail ---------------- */}
       <aside className="my-rail">
         <div className="my-brand">
-          <strong>BOOKNFLY</strong>
+          <strong><BrandName /></strong>
           <span>My portal</span>
         </div>
         <nav>

@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { BOOKNFLY_BRAND } from '../../shared/branding.js';
 import {
   MONTH_NAMES,
   STANDARD_WORKING_DAYS,
@@ -1486,7 +1487,7 @@ export async function handle(method, path, body) {
    * signed in.
    */
   if (route === 'GET /auth/state') {
-    return { needs_setup: false, open: true, roles: [], signed_in: null };
+    return { needs_setup: false, open: true, roles: [], signed_in: null, brand: BOOKNFLY_BRAND };
   }
 
   /* config */

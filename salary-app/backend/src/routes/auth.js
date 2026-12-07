@@ -24,7 +24,8 @@ import {
   staffLogins,
   updateUser,
 } from '../users.js';
-import { audit } from '../db.js';
+import { audit, branding, newMonthPolicy, setBranding, setNewMonthPolicy } from '../db.js';
+import { freshInstallDefaults } from '../officeRules.js';
 import { log } from '../logger.js';
 import { backupDirectory, backupFile, listBackups, pruneBackups, takeBackup } from '../backup.js';
 
@@ -64,6 +65,9 @@ authRouter.get('/state', (req, res) => {
     // Nothing guarding this installation. Said out loud rather than hidden.
     open: wideOpen(),
     roles: ROLES,
+    /* Whose name and logo the sign-in page carries. Public, because the
+       sign-in page is shown to somebody not yet signed in. */
+    brand: branding(),
     signed_in: actor
       ? {
           id: actor.id,
@@ -86,12 +90,35 @@ authRouter.get('/state', (req, res) => {
 authRouter.post('/setup', (req, res) => {
   try {
     const created = createFirstAdmin(req.body || {});
+    // A new client's install starts on none of BOOKNFLY's rules.
+    freshInstallDefaults(created.name || created.username);
     // Creating it signs you in, so it is a sign-in and goes on the record like
     // one - otherwise the login list reads "never" for somebody plainly here.
     const user = noteFirstSignIn(created.id, where(req));
     setSessionCookie(res, makeSession(user.id));
     log.info(`First admin created: ${user.username}`);
     res.status(201).json({ user });
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+/* The name, logo and footer every screen carries (shared/branding.js). */
+authRouter.put('/brand', requireAbility('admin'), (req, res) => {
+  try {
+    res.json({ brand: setBranding(req.body || {}, req.actor?.name || 'office') });
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+/* The hours rule a NEW month opens on. A month already open keeps its own. */
+authRouter.get('/new-month-policy', requireAbility('admin'), (_req, res) =>
+  res.json({ policy: newMonthPolicy() })
+);
+authRouter.put('/new-month-policy', requireAbility('admin'), (req, res) => {
+  try {
+    res.json({ policy: setNewMonthPolicy(req.body?.policy, req.actor?.name || 'office') });
   } catch (err) {
     bad(res, err);
   }

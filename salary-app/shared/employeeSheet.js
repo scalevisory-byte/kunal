@@ -332,9 +332,9 @@ export function planEmployeeImport({ people = [], employees = [], companies = []
  * ExcelJS is passed in rather than imported, so this file stays
  * dependency-free and the browser can build the identical workbook.
  */
-export async function writeEmployeeSheet(ExcelJS, { employees = [], companies = [] } = {}) {
+export async function writeEmployeeSheet(ExcelJS, { employees = [], companies = [], creator = 'HRMS' } = {}) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'BOOKNFLY HRMS';
+  wb.creator = creator;
   wb.created = new Date();
 
   const ws = wb.addWorksheet('Employees');

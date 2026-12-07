@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BrandName } from '../../brand.js';
 import { api } from '../../api.js';
 import {
   ADDRESS_PARTS,
@@ -67,7 +68,7 @@ export default function CandidateInterviewForm({ token }) {
   if (error && !page) {
     return (
       <div className="sit-page"><div className="sit-card">
-        <h1>BOOKNFLY</h1>
+        <h1><BrandName /></h1>
         <p className="banner bad">{error}</p>
         <p className="muted small">Please tell our office this link is not opening.</p>
       </div></div>
@@ -78,7 +79,7 @@ export default function CandidateInterviewForm({ token }) {
   if (sent) {
     return (
       <div className="sit-page"><div className="sit-card">
-        <h1>BOOKNFLY</h1>
+        <h1><BrandName /></h1>
         <h2>Thank you — we have your details.</h2>
         <p className="muted">
           Please bring your PAN card, Aadhaar card, bank passbook and your education certificates
@@ -95,7 +96,7 @@ export default function CandidateInterviewForm({ token }) {
       <div className="sit-card">
         <header className="sit-head">
           <div>
-            <h1>BOOKNFLY</h1>
+            <h1><BrandName /></h1>
             <p className="muted small">
               {page.position}{page.company ? ` · ${page.company}` : ''}
               {page.at ? ` · ${String(page.at).replace('T', ' ').slice(0, 16)}` : ''}

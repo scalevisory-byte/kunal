@@ -37,7 +37,7 @@ import {
   readEmployeeSheet,
   writeEmployeeSheet,
 } from '../../../shared/employeeSheet.js';
-import { listCompanies, punchSwitch, upsertCompany } from '../db.js';
+import { branding, listCompanies, punchSwitch, upsertCompany } from '../db.js';
 import { linkBase } from '../publicAddress.js';
 import { nextEmployeeCode } from '../../../shared/employeeCode.js';
 import { duplicatesOf } from '../../../shared/employeeMaster.js';
@@ -61,6 +61,7 @@ employeesRouter.get('/sheet', async (req, res, next) => {
     const wb = await writeEmployeeSheet(ExcelJS, {
       employees: blank ? [] : listEmployees(),
       companies: listCompanies(),
+      creator: branding().name,
     });
     const name = blank ? 'Employees-template.xlsx' : 'Employees.xlsx';
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

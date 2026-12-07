@@ -2253,6 +2253,44 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Brand and office rules - getting ready for a second client (v2.60.0)
+
+Dinesh: *"how can i sale to this multiple client"* -> *"haan 1 aur 2 start karo"* (step 1 the brand,
+step 2 the rules), and mid-build *"booknfly jo bana he usko wese hi rakhna"*. **His install does not
+move** - that is the half pinned hardest.
+
+- `shared/branding.js`: `DEFAULT_BRAND` (neutral, "HRMS", no logo) and `BOOKNFLY_BRAND` (exactly what
+  the screens said before, `builtin_logo: true` = the bundled `assets/booknfly.png`). Stored in
+  `settings.branding`; `branding()`/`setBranding()`/`ensureBranding()` at the end of db.js.
+  **`ensureBranding()` stores BOOKNFLY's brand on a database that has months** (his, being updated);
+  empty -> nothing stored -> neutral. A brand somebody saved is never replaced.
+- The brand rides on the PUBLIC `GET /api/auth/state` (the sign-in page needs it before anybody signs
+  in); `PUT /api/auth/brand` is admin. The logo is a data: URL in the setting, read off its BYTES
+  (`logoProblem`: PNG/JPEG/WEBP only, no SVG, 300 KB) - a file behind a session would be a broken image
+  on exactly the sign-in page.
+- `frontend/src/brand.js` is the one store (`useBrand`, `logoOf`, `BrandName`, `printFooter`,
+  `loadBrand()` from main.jsx so public hiring pages get it too). Used by Login, the rail, MyPage, the
+  hiring public pages, both print footers, the visitor pass fallback and the Excel `creator`. The
+  single-file build is his own copy and keeps BOOKNFLY (localStore answers `/auth/state` with it).
+  **The per-company letter logos (Company logos) are a different thing and stay.**
+- Left alone on purpose: shared document fallbacks (`offer.js` etc. `|| 'BOOKNFLY'`, only when a
+  company row is missing), `interviewForm.js`'s "Why do you want to join BOOKNFLY?", and placeholders
+  naming booknfly addresses. Worth doing before a real sale.
+- `shared/officeRules.js` lists seven rules (phone punch, photo, auto-absent, auto-double, missing-out
+  half day, leave notice, unpaid CL/SL) **each pointing at the route its own screen already uses** -
+  one store, two ways in. Admin -> Office rules (`OfficeRules.jsx`), confirm before a switch, "moves
+  pay" said, Open -> its screen. Plus `settings.new_month_policy` (`newMonthPolicy()`, read by
+  `createPeriod`; default still the constant) at `GET/PUT /api/auth/new-month-policy`.
+- **A fresh install starts with every rule off.** Five already were (the ensure* rules only switch on
+  for a database with months). Missing-out and leave notice read ON when nothing is stored, so
+  `freshInstallDefaults()` (`backend/src/officeRules.js`) writes them off **when the first admin is
+  made on a database with no months** - at `/auth/setup`, not at load, so the test files that open an
+  empty database keep their defaults. Never on a database with months.
+- Tests: `backend/test/brandingRules.test.js` (proved: removing the setup call fails 2). The logo test
+  in interface.test.js was rewritten to state where the import now lives (`brand.js`).
+- Still to do for selling (steps 3-7): a setup screen, licence/expiry, install and updates per client,
+  PT for other states, paperwork.
+
 ### Punching setup lives on the Attendance tab (v2.59.2)
 
 Dinesh: *"ye configuration reports me kyu, attendance ki setting me hona chahiye na"*. The

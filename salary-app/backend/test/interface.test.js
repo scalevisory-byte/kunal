@@ -954,10 +954,13 @@ test('the logo is imported, not linked, so the single file stays offline', () =>
    * Driven to confirm: the built single file makes zero requests that are not
    * file:// or data:, and .side-logo loads from a data: URI.
    */
-  assert.match(app, /import logoUrl from '\.\/assets\/booknfly\.png';/);
-  assert.match(app, /<img className="side-logo" src=\{logoUrl\}/);
+  /* v2.60.0: the logo became the brand's (frontend/src/brand.js), and the
+     built-in one is still IMPORTED there - never a path. */
+  const brand = src('brand.js');
+  assert.match(brand, /import builtinLogo from '\.\/assets\/booknfly\.png';/);
+  assert.match(app, /<img className="side-logo" src=\{brandLogo\}/);
   assert.ok(
-    !/src="[^"]*booknfly/i.test(app),
+    !/src="[^"]*booknfly/i.test(app + brand),
     'the logo is referenced by path somewhere, which breaks the offline file',
   );
 

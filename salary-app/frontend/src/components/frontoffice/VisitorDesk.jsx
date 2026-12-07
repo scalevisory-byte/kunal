@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { companyOf, getBrand } from '../../brand.js';
 import { api } from '../../api.js';
 import { onStaff } from '../../onStaff.js';
 import { loadCompanyLogos, logoFor } from '../../companyLogos.js';
@@ -131,7 +132,7 @@ export default function VisitorDesk({ day, employees = [], companyId, onError, o
     const html = visitorPassHtml(visitor, {
       qr,
       logo: logoFor(visitor.company_id) || logoFor(visitor.company_name),
-      office: visitor.company_name || 'BOOKNFLY',
+      office: visitor.company_name || companyOf(getBrand()),
     });
     const frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');

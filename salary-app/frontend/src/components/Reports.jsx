@@ -1,4 +1,5 @@
 import SlipReport from './SlipReport.jsx';
+import { printFooter } from '../brand.js';
 import Leaving from './people/Leaving.jsx';
 import LeaveLedger from './LeaveLedger.jsx';
 import LeaveCalendar from './LeaveCalendar.jsx';
@@ -302,7 +303,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
         title: report.name,
         subtitle: CATEGORIES.find((c) => c.key === report.category)?.label || '',
         meta: narrowed,
-        footer: 'Booknfly HRMS — the same records the salary sheet is paid from.',
+        footer: printFooter(),
       });
       if (!rows) setError('There is nothing in this report for the month and filters chosen.');
     } catch (err) {

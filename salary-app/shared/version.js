@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.59.2';
+export const VERSION = '2.60.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.60.0',
+    date: '7 Dec 2026',
+    title: 'Your name and logo are a setting, and every office rule is a switch',
+    items: [
+      'Admin → Brand: the name of the software, the company, the tagline, the footer and the logo on the sign-in page, the side rail, the staff portal, the public hiring pages and the foot of every printed report. Nothing on this install changes - it keeps BOOKNFLY HRMS and its logo.',
+      'Admin → Office rules: every rule the office runs on in one list - phone punching, the punch photo, no punch is an absence, leave without approval costs double, no out punch is a half day, leave notice, unpaid casual and sick leave - each with its switch and a way to its own screen. The switch is the same one that screen has.',
+      'The hours rule a new month opens on can now be chosen there. A month already open keeps its own.',
+      'A brand new installation starts neutral and with every one of these rules off, so it can be set up for another office. This one is untouched.',
+    ],
+  },
   {
     version: '2.59.2',
     date: '7 Dec 2026',

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { printFooter } from '../brand.js';
 import { cellText, totalsOf } from '../../../shared/moreReports.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
@@ -78,7 +79,7 @@ export default function ReportTable({
       landscape: columns.length > 7,
       compact: columns.length > 10,
       empty,
-      footer: 'Booknfly HRMS — the same records the salary sheet is paid from.',
+      footer: printFooter(),
     });
 
   let lastGroup = null;

@@ -6,7 +6,8 @@ import {
   minutesForMark,
   timesToDay,
 } from '../../shared/timesheet.js';
-import { DEFAULT_POLICY_FOR_NEW_MONTHS, hoursForEmployee, normalisePolicy } from '../../shared/lateEarly.js';
+import { DEFAULT_POLICY_FOR_NEW_MONTHS, POLICY, hoursForEmployee, normalisePolicy } from '../../shared/lateEarly.js';
+import { BOOKNFLY_BRAND, logoProblem, normaliseBrand } from '../../shared/branding.js';
 import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/sundayDuty.js';
 import { config } from './config.js';
 import { log } from './logger.js';
@@ -1819,7 +1820,7 @@ export function createPeriod(input) {
      * the offline build reads the same constant. A month already in the
      * table is never rewritten - see the note on the constant.
      */
-    late_policy: input.late_policy || DEFAULT_POLICY_FOR_NEW_MONTHS,
+    late_policy: input.late_policy || newMonthPolicy(),
     /*
      * Every minute counts on a month opened from now. Named here rather
      * than left to the column's default, which stays at the old 15 so that
@@ -4000,9 +4001,67 @@ export const punchSwitch = () => {
   return { on: !!config.punchEnabled, from: config.punchEnabled ? 'settings file' : 'default' };
 };
 
+/*
+ * THE BRAND (v2.60.0) - shared/branding.js. Nothing stored reads as the
+ * neutral default; ensureBranding() stores BOOKNFLY's own on a database that
+ * already has months in it, so his install looks exactly as it did.
+ */
+export const BRAND_KEY = 'branding';
+export const branding = () => normaliseBrand(getSetting(BRAND_KEY, null));
+export function setBranding(input, by) {
+  const now = branding();
+  const next = { ...now };
+  for (const k of ['name', 'company', 'footer', 'tagline']) if (k in (input || {})) next[k] = input[k];
+  if ('logo' in (input || {})) {
+    const problem = logoProblem(input.logo);
+    if (problem) throw new Error(problem);
+    next.logo = input.logo || null;
+    if (input.logo) next.builtin_logo = false;
+  }
+  if ('builtin_logo' in (input || {})) next.builtin_logo = input.builtin_logo === true;
+  const clean = normaliseBrand(next);
+  // The picture is not written into the audit line: it is kilobytes of base64.
+  db.prepare(
+    `INSERT INTO settings (key, value, by_whom) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+       updated_at = datetime('now'), by_whom = excluded.by_whom`
+  ).run(BRAND_KEY, JSON.stringify(clean), by || null);
+  audit({
+    who: by, action: 'changed', entity: 'settings', label: BRAND_KEY,
+    to_value: JSON.stringify({ ...clean, logo: clean.logo ? '(a picture)' : null }),
+  });
+  return branding();
+}
+export function ensureBranding() {
+  if (getSetting(BRAND_KEY, null)) return branding();
+  const running = db.prepare(`SELECT 1 FROM periods LIMIT 1`).get();
+  if (!running) return branding();
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+    BRAND_KEY, JSON.stringify(BOOKNFLY_BRAND), 'the v2.60.0 update'
+  );
+  return branding();
+}
+
+/*
+ * The hours rule a NEW month opens on (v2.60.0). One office's choice, not a
+ * constant: a month already in the table keeps whatever it was opened on.
+ */
+export const NEW_MONTH_POLICY_KEY = 'new_month_policy';
+export const newMonthPolicy = () => {
+  const stored = getSetting(NEW_MONTH_POLICY_KEY, null);
+  const want = stored && typeof stored === 'object' ? stored.policy : stored;
+  return Object.values(POLICY).includes(want) ? want : DEFAULT_POLICY_FOR_NEW_MONTHS;
+};
+export function setNewMonthPolicy(policy, by) {
+  if (!Object.values(POLICY).includes(policy)) throw new Error(`"${policy}" is not one of the hours rules`);
+  setSetting(NEW_MONTH_POLICY_KEY, { policy }, by);
+  return newMonthPolicy();
+}
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensurePunchPhotoRule();
 ensureLeavePolicy();
 ensureAutoAbsentRule();
+ensureBranding();
 repairUsualDayCarry();

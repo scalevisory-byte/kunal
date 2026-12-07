@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { clearToken, setToken } from '../api.js';
-import logoUrl from '../assets/booknfly.png';
+import { logoOf, setBrand, useBrand } from '../brand.js';
 
 /**
  * Getting in.
@@ -117,6 +117,8 @@ const readable = (message) => {
 
 /** The brand half: logo, promise, and four things this does. */
 function BrandPanel() {
+  const brand = useBrand();
+  const logo = logoOf(brand);
   return (
     <section className="signin-brand">
       {/*
@@ -161,14 +163,16 @@ function BrandPanel() {
 
       <div className="signin-brand-body">
         <div className="signin-mark">
-          <span className="signin-plate">
-            <img src={logoUrl} alt="Booknfly" />
-          </span>
-          <span className="signin-tagline">Fly Beyond</span>
+          {logo && (
+            <span className="signin-plate">
+              <img src={logo} alt={brand.company || brand.name} />
+            </span>
+          )}
+          {brand.tagline && <span className="signin-tagline">{brand.tagline}</span>}
         </div>
 
         <div className="signin-pitch">
-          <h1>BOOKNFLY HRMS</h1>
+          <h1>{brand.name}</h1>
           <p className="signin-kicker">People &middot; Performance &middot; Progress</p>
           <p className="signin-promise">Empowering Our People, Building a Better Tomorrow.</p>
         </div>
@@ -199,6 +203,8 @@ function BrandPanel() {
  * times itself out reads as the app having lost its place.
  */
 export default function Login({ onSignedIn, onError, notice = '' }) {
+  const brand = useBrand();
+  const logo = logoOf(brand);
   const [state, setState] = useState(null);
   const [mode, setMode] = useState('signin');
   const [form, setForm] = useState({ username: '', password: '', name: '', confirm: '' });
@@ -216,6 +222,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
       try {
         const res = await fetch('/api/auth/state', { credentials: 'same-origin' });
         const body = await res.json();
+        setBrand(body.brand);
         setState(body);
         setMode(body.needs_setup ? 'setup' : 'signin');
         if (body.signed_in) onSignedIn(body.signed_in);
@@ -324,7 +331,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
   }
 
   const title =
-    mode === 'setup' ? 'Set up BOOKNFLY HRMS' : mode === 'key' ? 'Dashboard password' : 'BOOKNFLY HRMS';
+    mode === 'setup' ? `Set up ${brand.name}` : mode === 'key' ? 'Dashboard password' : brand.name;
   const subtitle =
     mode === 'setup'
       ? 'Make the first login.'
@@ -340,12 +347,14 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
         <div className="signin-panel-inner">
           {/* The compact branding for a phone, where the panel above is hidden. */}
           <div className="signin-compact">
-            <span className="signin-plate">
-              <img src={logoUrl} alt="Booknfly" />
-            </span>
+            {logo && (
+              <span className="signin-plate">
+                <img src={logo} alt={brand.company || brand.name} />
+              </span>
+            )}
             <span className="signin-compact-text">
-              <strong>BOOKNFLY HRMS</strong>
-              <span>Fly Beyond</span>
+              <strong>{brand.name}</strong>
+              {brand.tagline && <span>{brand.tagline}</span>}
             </span>
           </div>
 
@@ -524,7 +533,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
           </form>
 
           <footer className="signin-foot">
-            <span>Booknfly Group &nbsp;|&nbsp; HRMS v1.0</span>
+            <span>{brand.footer ? <>{brand.footer} &nbsp;|&nbsp; </> : null}HRMS v1.0</span>
             <span>Together Towards Excellence</span>
           </footer>
         </div>

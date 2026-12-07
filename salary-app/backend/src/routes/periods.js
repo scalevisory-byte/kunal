@@ -29,6 +29,7 @@ import {
   setPeriodLock,
   audit,
 } from '../db.js';
+import { branding } from '../db.js';
 import { reviewPeriod, noteException, employeeStatement } from '../payrollReview.js';
 import { exceptionSummary } from '../../../shared/payrollExceptions.js';
 import { payrollStage } from '../../../shared/payrollStages.js';
@@ -107,7 +108,7 @@ periodsRouter.get('/:id/attendance-sheet', async (req, res, next) => {
       company: e.company_name || '',
       marks: marksOf.get(e.id) || {},
     }));
-    const wb = await writeAttendanceSheet(ExcelJS, { period, people });
+    const wb = await writeAttendanceSheet(ExcelJS, { period, people, creator: branding().name });
     const name = `Attendance-${period.label || `${period.year}-${period.month}`}.xlsx`.replace(/\s+/g, '-');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);

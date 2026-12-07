@@ -45,7 +45,7 @@ import { THEMES, applyTheme, readTheme, writeTheme } from '../../shared/theme.js
 /* The logo file itself. Vite inlines it as a data URI in the single-file
    build (assetsInlineLimit) and serves it as a hashed asset otherwise, so
    the offline copy stays offline - it loads nothing from the internet. */
-import logoUrl from './assets/booknfly.png';
+import { logoOf, setBrand, useBrand } from './brand.js';
 /*
  * Which tabs are about a MONTH. The month picker and its settings - working
  * days, hours a day, the PT slab, lock, delete - were on every screen, so the
@@ -209,6 +209,8 @@ export default function App() {
 
 function Shell() {
   const mainRef = useRef(null);
+  const brand = useBrand();
+  const brandLogo = logoOf(brand);
   const [ready, setReady] = useState(false);
   // Declared with the rest: this sits above two early returns, and a hook
   // after one of those is React error #310.
@@ -489,6 +491,7 @@ function Shell() {
     (async () => {
       try {
         const [, state] = await Promise.all([api.get('/config'), api.get('/auth/state')]);
+        setBrand(state.brand);
         setMe(state.signed_in);
         setAuthed(true);
       } catch (err) {
@@ -767,11 +770,13 @@ function Shell() {
             * Recolouring somebody's logo is not ours to do.
             */}
           <span className="side-id">
-            <span className="side-plate">
-              <img className="side-logo" src={logoUrl} alt="Booknfly" />
-            </span>
+            {brandLogo && (
+              <span className="side-plate">
+                <img className="side-logo" src={brandLogo} alt={brand.company || brand.name} />
+              </span>
+            )}
             <span className="side-name">
-              <strong>HRMS</strong>
+              <strong>{brandLogo ? 'HRMS' : brand.name}</strong>
               {/*
                 * Two different questions, so both are here. The VERSION says
                 * which release this is; the build stamp says which copy of it

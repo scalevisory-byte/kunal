@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BrandName } from '../../brand.js';
 import { api } from '../../api.js';
 
 /**
@@ -341,7 +342,7 @@ export default function SitTest({ token }) {
     return (
       <div className="sit-page">
         <div className="sit-card">
-          <h1>BOOKNFLY</h1>
+          <h1><BrandName /></h1>
           <p className="banner bad">{error}</p>
           <p className="muted small">
             If you were sent this link by our office, please tell them it is not opening.
@@ -355,7 +356,7 @@ export default function SitTest({ token }) {
     return (
       <div className="sit-page">
         <div className="sit-card">
-          <h1>BOOKNFLY</h1>
+          <h1><BrandName /></h1>
           <h2>{done.just_finished ? 'Thank you — your test has been sent.' : 'This test is finished.'}</h2>
 
           {/*
@@ -428,7 +429,7 @@ export default function SitTest({ token }) {
         <div className="sit-card">
           <header className="sit-head">
             <div>
-              <h1>BOOKNFLY</h1>
+              <h1><BrandName /></h1>
               <p className="muted small">
                 {paper.paper} · {paper.name}
               </p>
@@ -484,7 +485,7 @@ export default function SitTest({ token }) {
       <div className="sit-card">
         <header className="sit-head">
           <div>
-            <h1>BOOKNFLY</h1>
+            <h1><BrandName /></h1>
             <p className="muted small">
               {paper.paper} · {paper.name}
             </p>

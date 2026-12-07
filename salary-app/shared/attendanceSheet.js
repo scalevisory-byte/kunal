@@ -46,14 +46,14 @@ export const daysInMonth = (year, month) => new Date(Date.UTC(year, month, 0)).g
 
 /* ---------------- writing it out ---------------- */
 
-export async function writeAttendanceSheet(ExcelJS, { period, people = [] } = {}) {
+export async function writeAttendanceSheet(ExcelJS, { period, people = [], creator = 'HRMS' } = {}) {
   const total = daysInMonth(period.year, period.month);
   const label =
     period.label ||
     `${new Date(Date.UTC(period.year, period.month - 1, 1)).toLocaleString('en-GB', { month: 'long' })} ${period.year}`;
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'BOOKNFLY HRMS';
+  wb.creator = creator;
   wb.created = new Date();
 
   const ws = wb.addWorksheet(label.slice(0, 28));

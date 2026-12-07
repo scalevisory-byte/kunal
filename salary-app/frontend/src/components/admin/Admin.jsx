@@ -3,6 +3,8 @@ import { STANDALONE } from '../../api.js';
 import Glyph from '../../icons.jsx';
 import Backups from './Backups.jsx';
 import Branches from './Branches.jsx';
+import Brand from './Brand.jsx';
+import OfficeRules from './OfficeRules.jsx';
 import CompanyLogos from './CompanyLogos.jsx';
 import Logins from './Logins.jsx';
 import Settings from './Settings.jsx';
@@ -15,6 +17,8 @@ const PANELS = [
   ['staff', 'Staff access', 'employees', 'A login for every employee, for their own pay and attendance'],
   ['branches', 'Branches', 'building', 'Where each company works from'],
   ['logos', 'Company logos', 'sheet', 'The logo on each company’s payslips and letters'],
+  ['brand', 'Brand', 'sheet', 'The name and logo every screen carries'],
+  ['rules', 'Office rules', 'person_check', 'Every rule the office runs on, switched on or off in one place'],
   ['settings', 'Settings', 'admin', 'The month’s rules, and where every other setting lives'],
   ['backups', 'Backups', 'box', 'Copies of the database, and taking one now'],
   ['logins', 'Sign-ins', 'clock', 'Every attempt to sign in, and anybody being guessed at'],
@@ -77,6 +81,8 @@ export default function Admin({ me, companies, period, locked, onPatchPeriod, on
       {panel === 'staff' && <StaffLogins onError={onError} />}
       {panel === 'branches' && <Branches companies={companies} onError={onError} onReload={onReload} />}
       {panel === 'logos' && <CompanyLogos companies={companies} onError={onError} onReload={onReload} />}
+      {panel === 'brand' && <Brand onError={onError} />}
+      {panel === 'rules' && <OfficeRules onGo={onGo} onError={onError} />}
       {panel === 'settings' && (
         <Settings period={period} locked={locked} onPatch={onPatchPeriod} onGo={onGo} />
       )}

@@ -1373,6 +1373,19 @@ export const HELP = [
     note: 'EARNED SO FAR IS NOT TAKE-HOME, and the page says so where an employee reads it. It counts days the way the month does — a day nobody has marked counts as worked — and it stops at today: approved leave next week is neither earned nor lost yet. There is no self-service password reset. If somebody forgets theirs, an admin presses New password beside their name on Staff access and hands over the one-time password it shows.',
   },
   {
+    id: 'brand-and-rules',
+    title: 'Our name, our logo, and the office rules',
+    tab: 'admin',
+    keywords: ['brand', 'logo', 'name', 'company name', 'tagline', 'footer', 'office rules', 'rules', 'switch off', 'new client', 'another company', 'naam', 'logo badlo', 'niyam', 'new month rule'],
+    lines: [
+      '**Admin → Brand** sets the name and logo on the sign-in page, the side rail, the staff portal, the public hiring pages and the foot of every printed report. PNG, JPG or WEBP, up to 300 KB.',
+      'The logos on **offer letters** are per company and stay in **Admin → Company logos**.',
+      '**Admin → Office rules** lists every rule the office runs on with its switch: phone punching, the punch photo, no punch is an absence, leave without approval costs double, no out punch is a half day, leave notice, and unpaid casual and sick leave. **Open →** goes to the rule’s own screen.',
+      'It also sets the **hours rule a new month opens on**. A month already open keeps its own — change that one in Settings.',
+    ],
+    note: 'A switch here is the SAME switch its own screen has — one setting, two ways in. A rule marked “moves pay” asks before it changes.\n\nA brand new installation starts neutral and with every rule off. An installation that already has months keeps its name, its logo and its rules exactly as they were.',
+  },
+  {
     id: 'roles',
     title: 'Who can do what',
     tab: 'admin',
