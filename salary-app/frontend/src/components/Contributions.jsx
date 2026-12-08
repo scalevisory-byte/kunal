@@ -1,4 +1,5 @@
-import { MODES, esiFor, isAuto, isNone, pfFor, ptFor } from '../../../shared/contributions.js';
+import { MODES, esiFor, isAuto, isNone, pfFor } from '../../../shared/contributions.js';
+import { ptForRow, snapshotRules, stateName } from '../../../shared/professionalTax.js';
 import { salaryStructure } from '../../../shared/structure.js';
 import ScrollFrame from './ScrollFrame.jsx';
 
@@ -21,7 +22,12 @@ export default function Contributions({ employee, onPatch }) {
   // month, which is the figure worth showing beside the typed one.
   const pf = pfFor({ wages_basic: basic, fallback: gross });
   const esi = esiFor({ gross });
-  const pt = ptFor(gross);
+  // Their own state's slabs (their branch's, else their company's), in an
+  // ordinary month - the same function the payroll charges with. A typed
+  // state is not known here and reads as the month's usual line.
+  const ptMonth = { month: 4, pt_rules: snapshotRules([]) };
+  const ptLine = ptForRow(gross, employee, ptMonth);
+  const pt = ptLine.pt;
 
   const pfAuto = isAuto(employee.pf_mode);
   const esiAuto = isAuto(employee.esi_mode);
@@ -99,7 +105,12 @@ export default function Contributions({ employee, onPatch }) {
             <tr>
               <td>
                 Professional tax
-                <div className="muted small">Gujarat — nil up to ₹12,000, ₹200 above</div>
+                <div className="muted small">
+                  {employee.pt_state && employee.pt_state !== 'GJ'
+                    ? `${stateName(employee.pt_state)} — in an ordinary month (Admin → Professional tax)`
+                    : 'Gujarat — nil up to ₹12,000, ₹200 above'}
+                  {ptLine.gender_unknown ? ' · no gender recorded, charged on the general schedule' : ''}
+                </div>
               </td>
               <td className="num">{inr(gross)}</td>
               <td className="num">{inr(pt)}</td>

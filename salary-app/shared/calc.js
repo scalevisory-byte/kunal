@@ -53,6 +53,7 @@ import { earnedStructure } from './structure.js';
 import { esiFor, isAuto, isNone, pfFor } from './contributions.js';
 import { hoursForEmployee, lateEarlyLine, onConcession, onDaysOnly } from './lateEarly.js';
 import { monthlyHoursLine, onMonthlyHours } from './monthlyHours.js';
+import { ptForRow } from './professionalTax.js';
 
 /**
  * WHAT THE OFFICE CALLS EACH MARK.
@@ -507,7 +508,18 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
   // Sunday pay is deliberately NOT counted towards the line; it is settled on
   // its own register, and adding it would move exactly two people in the April
   // sheet.
-  const pt = grossSalary > ptThreshold ? ptAmount : 0;
+  //
+  // Which line depends on where they work (v2.64.0, shared/professionalTax.js):
+  // a month opened before state rules existed - and any Gujarat person on any
+  // month - is charged exactly as before, on the month's own threshold and
+  // amount. Only a month opened with a snapshot of the state rules charges a
+  // person in Maharashtra or Karnataka on that state's slabs.
+  const ptLine = ptForRow(grossSalary, row, {
+    ...period,
+    pt_threshold: ptThreshold,
+    pt_amount: ptAmount,
+  });
+  const pt = ptLine.pt;
 
   /*
    * The salary broken into Basic, HRA and the rest, as this month earned it.
@@ -629,6 +641,11 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
     adjustment_total: round2(adjustment),
     gross_salary: grossSalary,
     pt,
+    // Which state's rule charged it - 'month' on a month that predates state
+    // rules - and whether the state charges women differently while nothing
+    // is recorded for this person, so the PT screen can name them.
+    pt_state: ptLine.state,
+    pt_gender_unknown: ptLine.gender_unknown,
     esi: round2(esi),
     pf: round2(pf),
     loan_deduction: round2(loan),

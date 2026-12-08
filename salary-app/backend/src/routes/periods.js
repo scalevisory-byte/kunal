@@ -28,6 +28,7 @@ import {
   setPeriodApproval,
   setPeriodLock,
   audit,
+  takeCurrentPtRules,
 } from '../db.js';
 import { branding } from '../db.js';
 import { reviewPeriod, noteException, employeeStatement } from '../payrollReview.js';
@@ -269,6 +270,20 @@ periodsRouter.patch('/:id', adminOnlyFields, (req, res) => {
   const period = updatePeriod(Number(req.params.id), { ...(req.body || {}), by });
   if (!period) return res.status(404).json({ error: 'not found' });
   res.json(period);
+});
+
+/*
+ * Put the current professional-tax rules on a month (v2.64.0). A month opened
+ * before state rules charges everybody on its own line; a month opened before
+ * a slab was corrected keeps the slab it was opened on. Neither changes until
+ * an admin presses this - and never on a closed month.
+ */
+periodsRouter.post('/:id/pt-rules', requireAbility('admin'), (req, res) => {
+  try {
+    res.json(takeCurrentPtRules(Number(req.params.id), req.actor?.name));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // Deleting a month takes its payroll and its attendance with it.

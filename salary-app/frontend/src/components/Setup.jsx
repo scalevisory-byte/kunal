@@ -5,6 +5,7 @@ import OfficeRules from './admin/OfficeRules.jsx';
 import { PolicyEditor } from './WeeklyOff.jsx';
 import { DEFAULT_POLICY } from '../../../shared/weeklyOff.js';
 import { MONTH_NAMES } from '../../../shared/calc.js';
+import { PT_STATES, describeSlabs } from '../../../shared/professionalTax.js';
 
 /**
  * The first-run setup screen for a new install (v2.61.0).
@@ -27,12 +28,13 @@ export const SETUP_STEPS = [
   ['staff', 'Staff and logins'],
 ];
 
-/* Professional tax by slab. Gujarat is what the app was built on; a state
-   with no PT is a real answer, not a missing one. Other states come later. */
+/* Professional tax by state (v2.64.0). Every ready-made state from
+   shared/professionalTax.js - the same list Admin → Professional tax offers -
+   plus a single typed line for anywhere else, saved as a state of its own.
+   A state with no PT is a real answer, not a missing one. */
 const PT_CHOICES = [
-  { key: 'gujarat', label: 'Gujarat - ₹200 a month above ₹12,000', threshold: 12000, amount: 200 },
-  { key: 'none', label: 'No professional tax in this state', threshold: 0, amount: 0 },
-  { key: 'own', label: 'Another figure - type it', threshold: null, amount: null },
+  ...PT_STATES.map((s) => ({ key: s.code, label: s.name, rule: s })),
+  { key: 'own', label: 'Another state - type its figure', rule: null },
 ];
 
 function Companies({ onError }) {
@@ -148,9 +150,10 @@ function WorkingDay({ onError, onOpened }) {
     shift_lunch_out: '13:30',
     shift_lunch_in: '14:00',
     lunch_paid: true,
-    pt: 'gujarat',
+    pt: 'GJ',
     pt_threshold: 12000,
     pt_amount: 200,
+    pt_state_name: '',
   });
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
@@ -170,22 +173,24 @@ function WorkingDay({ onError, onOpened }) {
     })();
   }, [onError]);
 
-  const pickPt = (key) => {
-    const choice = PT_CHOICES.find((c) => c.key === key);
-    setForm((f) => ({
-      ...f,
-      pt: key,
-      pt_threshold: choice.threshold ?? f.pt_threshold,
-      pt_amount: choice.amount ?? f.pt_amount,
-    }));
-  };
+  const pickPt = (key) => setForm((f) => ({ ...f, pt: key }));
 
   const open = async () => {
     setBusy(true);
     setSaid('');
     try {
+      // The state each company is in decides its professional tax. A typed
+      // figure becomes a state of its own (Admin → Professional tax's route).
+      let state = form.pt;
+      if (form.pt === 'own') {
+        const typed = await api.post('/companies/pt-rules', {
+          name: form.pt_state_name || 'Our state',
+          slabs: [{ over: Number(form.pt_threshold) || 0, amount: Number(form.pt_amount) || 0 }],
+        });
+        state = typed.code;
+      }
       // The weekly off is each company's house rule (Leave -> The day off).
-      for (const c of companies) await api.patch(`/companies/${c.id}`, { weekly_off: offDay });
+      for (const c of companies) await api.patch(`/companies/${c.id}`, { weekly_off: offDay, state });
       const period = await api.post('/periods', {
         year: Number(form.year),
         month: Number(form.month),
@@ -195,8 +200,9 @@ function WorkingDay({ onError, onOpened }) {
         shift_lunch_out: form.shift_lunch_out,
         shift_lunch_in: form.shift_lunch_in,
         lunch_paid: form.lunch_paid,
-        pt_threshold: Number(form.pt_threshold) || 0,
-        pt_amount: Number(form.pt_amount) || 0,
+        // The month's own line, which only Gujarat reads - its 12,000 / 200.
+        pt_threshold: 12000,
+        pt_amount: 200,
       });
       setPeriods([period]);
       setSaid(`${period.label} is open. Every later month starts from these settings.`);
@@ -279,8 +285,24 @@ function WorkingDay({ onError, onOpened }) {
             </option>
           ))}
         </select>
+        {PT_CHOICES.find((c) => c.key === form.pt)?.rule && (
+          <ul className="muted small pt-slabs">
+            {PT_CHOICES.find((c) => c.key === form.pt).rule.monthLine
+              ? ['₹200 a month once the gross is above ₹12,000']
+                  .map((line) => <li key={line}>{line}</li>)
+              : describeSlabs(PT_CHOICES.find((c) => c.key === form.pt).rule.slabs).map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        )}
+        <p className="muted small">
+          A company or a branch in another state is set later under Admin → Professional tax, where every
+          state's slabs are listed with where they come from. Check them against the state's notification.
+        </p>
         {form.pt === 'own' ? (
           <div className="form-grid">
+            <label>
+              State
+              <input value={form.pt_state_name} placeholder="e.g. Kerala" onChange={(e) => set('pt_state_name', e.target.value)} />
+            </label>
             <label>
               Charged when the month's gross is above ₹
               <input type="number" min="0" value={form.pt_threshold} onChange={(e) => set('pt_threshold', e.target.value)} />

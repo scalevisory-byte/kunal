@@ -1387,13 +1387,27 @@ export const HELP = [
     note: 'Nothing is ever locked away: a read-only install still shows, prints and exports every record, and nobody already on the payroll is taken off it by a limit.',
   },
   {
+    id: 'professional-tax',
+    title: 'Professional tax in another state',
+    tab: 'admin',
+    keywords: ['professional tax', 'pt', 'state', 'maharashtra', 'karnataka', 'madhya pradesh', 'west bengal', 'telangana', 'andhra', 'tamil nadu', 'chennai', 'slab', 'women', 'february', 'branch', 'challan', 'pt register', 'rajya', 'dusra state'],
+    lines: [
+      'Each person\'s professional tax follows **where they work**: their **branch\'s state**, else their **company\'s**. Set both under **Admin → Professional tax**.',
+      'Ready-made states: **Gujarat, Maharashtra, Karnataka, Madhya Pradesh, West Bengal, Telangana, Andhra Pradesh, Tamil Nadu (Chennai)** and **No professional tax**. For anywhere else press **Type in a state\'s slabs**: one line per slab, the tax charged once the month\'s gross is above the figure, with an optional February amount.',
+      '**Gujarat uses the month\'s own PT line** (Settings), exactly as always. Maharashtra charges **women** on their own schedule, so fill in the gender on the employee record; anybody with none is charged the general schedule and named on the PT register.',
+      'A month keeps the rules it was **opened on**. A month opened before state rules charges everybody on its own line until an admin presses **Charge this month by state**; a slab corrected later reaches an open month only through **Take the current rules**. A closed month never changes.',
+      'The **PT register** (Reports) totals by state when people are in more than one, because each state is paid separately.',
+    ],
+    note: 'The slabs are written down from each state\'s act and notifications, and states change them. Check the figures against the current notification before the first payday on them - and Tamil Nadu\'s are set by each corporation or municipality, so check your own.',
+  },
+  {
     id: 'first-setup',
     title: 'Setting up a new installation',
     tab: 'admin',
     keywords: ['setup', 'set up', 'first time', 'new install', 'installation', 'new client', 'wizard', 'getting started', 'start', 'shuru', 'pehli baar', 'skip setup'],
     lines: [
       'A **brand new installation** opens, for its admin, on a five-step setup: **name and logo**, **companies and branches**, **working day and first month**, **office rules**, then **staff and logins**.',
-      'The working day step sets the **weekly off**, the **hours a day**, the usual **in and out**, whether **lunch is inside the paid day**, and **professional tax**, and opens the first month on them. Every month is still paid on 26 working days.',
+      'The working day step sets the **weekly off**, the **hours a day**, the usual **in and out**, whether **lunch is inside the paid day**, and **which state the company is in** for professional tax, and opens the first month on them. Every month is still paid on 26 working days.',
       'Each step is the same setting its own screen has - Admin → Brand, Admin → Branches, Leave → The day off, the month’s Settings, Admin → Office rules - so change anything later there.',
       '**Skip** leaves everything to be set up by hand. Finished or skipped, it does not come back.',
     ],

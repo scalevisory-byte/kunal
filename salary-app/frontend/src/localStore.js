@@ -82,6 +82,7 @@ import {
   waLink,
 } from '../../shared/hiringMessages.js';
 import { todayIso } from '../../shared/today.js';
+import { PRESET_CODES, PT_RULES_CHECKED, PT_STATES, snapshotRules } from '../../shared/professionalTax.js';
 import { loanSettlement } from '../../shared/loanSettlement.js';
 import { CSV_COLUMNS as HIRING_CSV, toCsv as hiringCsv } from '../../shared/hiringCsv.js';
 
@@ -558,6 +559,10 @@ function buildPayroll(periodId, { sync = true } = {}) {
         company_id: emp.company_id,
         company_name: companyOf(emp.company_id)?.name || '',
         company_weekly_off: companyOf(emp.company_id)?.weekly_off || null,
+        // Professional tax follows where they work. The single file has no
+        // branches, so it is the company's state - Gujarat unless set.
+        pt_state: companyOf(emp.company_id)?.state || 'GJ',
+        gender: emp.gender || null,
         attendance: marks,
         mark_counts: countMarks(marks),
         sunday_days: sundayDaysFromAttendance(marks),
@@ -1686,10 +1691,32 @@ export async function handle(method, path, body) {
     save();
     return company;
   }
+  /*
+   * Professional tax by state. The single file knows the ready-made states
+   * only - typing a state of your own, and branches, need the server.
+   */
+  if (parts[0] === 'companies' && parts[1] === 'pt-rules') {
+    if (method !== 'GET') throw new HttpError(400, 'typing in a state of your own needs the server copy of the HRMS');
+    const usage = {};
+    for (const c of db.companies) {
+      const code = c.state || 'GJ';
+      (usage[code] ||= { companies: [], branches: [], people: 0 }).companies.push(c.name);
+    }
+    for (const e of db.employees) {
+      if (e.active === 0 || e.active === false) continue;
+      const code = companyOf(e.company_id)?.state || 'GJ';
+      (usage[code] ||= { companies: [], branches: [], people: 0 }).people++;
+    }
+    return { states: PT_STATES, custom: [], usage, checked: PT_RULES_CHECKED, offline: true };
+  }
   if (parts[0] === 'companies' && parts[1]) {
     const company = companyOf(Number(parts[1]));
     if (!company) throw new HttpError(404, 'not found');
     if (method === 'PATCH') {
+      if ('state' in (body || {})) {
+        if (!PRESET_CODES.includes(body.state)) throw new HttpError(400, `no professional tax rule called ${body.state}`);
+        company.state = body.state;
+      }
       for (const key of ['name', 'sort_order', 'weekly_off'])
         if (key in (body || {})) company[key] = body[key] === '' ? null : body[key];
       save();
@@ -1873,6 +1900,9 @@ export async function handle(method, path, body) {
       shift_lunch_out: body.shift_lunch_out ?? before?.shift_lunch_out ?? '',
       shift_lunch_in: body.shift_lunch_in ?? before?.shift_lunch_in ?? '',
       shift_out: body.shift_out || before?.shift_out || '18:30',
+      // The state rules this month is opened on, exactly as the server does
+      // it - typed states need the server, so only the ready-made ones here.
+      pt_rules: JSON.stringify(snapshotRules([], { today: todayIso() })),
       locked: 0,
     };
     db.periods.push(period);
@@ -1956,6 +1986,14 @@ export async function handle(method, path, body) {
     const period = periodOf(Number(parts[1]));
     if (!period) throw new HttpError(404, 'period not found');
     const tail = parts.slice(2);
+
+    // Put the current state rules on a month, as the server does - never a closed one.
+    if (tail[0] === 'pt-rules' && method === 'POST') {
+      if (period.locked) throw new HttpError(400, `${period.label} is closed - its professional tax has been paid`);
+      period.pt_rules = JSON.stringify(snapshotRules([], { today: todayIso() }));
+      save();
+      return period;
+    }
 
     if (!tail.length) {
       if (method === 'GET') return period;

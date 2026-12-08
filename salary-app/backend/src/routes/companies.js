@@ -9,7 +9,12 @@ import {
   listCompanies,
   updateBranch,
   updateCompany,
+  deletePtCustomRule,
+  ptCustomRules,
+  ptStateUsage,
+  savePtCustomRule,
 } from '../db.js';
+import { PT_RULES_CHECKED, PT_STATES } from '../../../shared/professionalTax.js';
 import {
   MAX_LOGO_BYTES, logoDataUri, logoFile, removeLogo, saveLogo, uploadLogo,
 } from '../companyLogos.js';
@@ -26,10 +31,53 @@ companiesRouter.post('/', (req, res) => {
   }
 });
 
+/* ---------------- professional tax, state by state (v2.64.0) ---------------- */
+
+/*
+ * The ready-made states, what the office has typed in, and who is in each.
+ * Registered before '/:id' so the path is never read as a company id.
+ */
+companiesRouter.get('/pt-rules', (req, res) => {
+  res.json({ states: PT_STATES, custom: ptCustomRules(), usage: ptStateUsage(), checked: PT_RULES_CHECKED });
+});
+
+companiesRouter.post('/pt-rules', (req, res) => {
+  try {
+    const { code, ...rest } = req.body || {};
+    res.status(201).json(savePtCustomRule(rest, req.actor?.name));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+companiesRouter.put('/pt-rules/:code', (req, res) => {
+  try {
+    if (!ptCustomRules().some((c) => c.code === req.params.code)) {
+      return res.status(404).json({ error: 'only a state the office typed in can be changed here' });
+    }
+    res.json(savePtCustomRule({ ...(req.body || {}), code: req.params.code }, req.actor?.name));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+companiesRouter.delete('/pt-rules/:code', (req, res) => {
+  try {
+    if (!deletePtCustomRule(req.params.code, req.actor?.name)) return res.status(404).json({ error: 'not found' });
+    res.status(204).end();
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 companiesRouter.patch('/:id', (req, res) => {
-  const company = updateCompany(Number(req.params.id), req.body || {});
-  if (!company) return res.status(404).json({ error: 'not found' });
-  res.json(company);
+  try {
+    const company = updateCompany(Number(req.params.id), req.body || {});
+    if (!company) return res.status(404).json({ error: 'not found' });
+    res.json(company);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 companiesRouter.delete('/:id', (req, res) => {

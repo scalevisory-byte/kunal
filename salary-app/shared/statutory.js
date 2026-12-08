@@ -151,15 +151,36 @@ export function ptRegister(rows, { today } = {}) {
     entry.amount += row.pt;
     byCompany.set(row.company_name, entry);
   }
+  /*
+   * By state (v2.64.0): each state's PT goes to that state's department, so
+   * the challan is per state. A month opened before state rules reads
+   * 'month' for everybody - one line, as it always was.
+   */
+  const byState = new Map();
+  for (const row of paying) {
+    const code = row.pt_state || 'month';
+    const entry = byState.get(code) || { state: code, count: 0, amount: 0 };
+    entry.count++;
+    entry.amount += row.pt;
+    byState.set(code, entry);
+  }
   return {
     rows: paying.map((row) => ({
       name: row.employee_name,
       company: row.company_name,
+      state: row.pt_state || 'month',
       gross: round0(row.gross_salary),
       pt: row.pt,
       ...(today && hasLeft(row, today) ? { left: true } : {}),
     })),
     byCompany: [...byCompany.values()].sort((a, b) => a.company.localeCompare(b.company)),
+    byState: [...byState.values()].sort((a, b) => a.state.localeCompare(b.state)),
+    // Anybody in a state that charges women differently, with no gender on
+    // their record - charged on the general schedule, and named so it can
+    // be filled in rather than quietly guessed.
+    gender_unknown: rows
+      .filter((row) => row.pt_gender_unknown)
+      .map((row) => ({ name: row.employee_name, company: row.company_name, state: row.pt_state })),
     total: paying.reduce((sum, row) => sum + row.pt, 0),
     exempt: rows.length - paying.length - leftUnpaid.length,
     left_off: leftUnpaid.map((row) => ({ name: row.employee_name })),
@@ -298,7 +319,7 @@ export const CSV_COLUMNS = {
     ['Total Monthly Wages', 'wages'], ['Employee Contribution', 'employee_share'],
     ['Employer Contribution', 'employer_share'], ['Company', 'company'],
   ],
-  pt: [['Employee', 'name'], ['Company', 'company'], ['Gross', 'gross'], ['PT', 'pt']],
+  pt: [['Employee', 'name'], ['Company', 'company'], ['State', 'state'], ['Gross', 'gross'], ['PT', 'pt']],
   wages: [
     ['Sr', 'sr'], ['Employee', 'name'], ['Code', 'code'], ['Company', 'company'],
     ['Designation', 'designation'], ['Working Days', 'working_days'],

@@ -298,6 +298,10 @@ const DESCRIBES = new Set([
   /* Three-state in spirit: false means "there was nothing to judge", which is
      not "they did no hours". A number could not say that. */
   'monthly_hours_judged',
+  /* Which state's PT rule charged the row, and whether that state charges
+     women differently while no gender is recorded. Words, not money. */
+  'pt_state',
+  'pt_gender_unknown',
 ]);
 
 const assertNoNaN = (row) => {

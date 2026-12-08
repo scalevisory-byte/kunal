@@ -20,10 +20,24 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.63.0';
+export const VERSION = '2.64.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.64.0',
+    date: '8 Dec 2026',
+    title: 'Professional tax for other states',
+    items: [
+      'Professional tax now follows the state each person works in - their branch\'s state, else their company\'s. Ready-made: Gujarat, Maharashtra, Karnataka, Madhya Pradesh, West Bengal, Telangana, Andhra Pradesh, Tamil Nadu (Chennai) and "No professional tax". Any other state can be typed in, slab by slab.',
+      'Admin → Professional tax sets the state of each company and branch, and lists every state\'s slabs with where they come from. Check them against the state\'s current notification before the first payday on them.',
+      'Maharashtra charges women on their own schedule (nothing up to 25,000), so the gender on the employee record decides it. Anybody in such a state with no gender recorded is charged on the general schedule and named on the PT register and the PT screen, so it can be filled in.',
+      'February\'s 300 in Maharashtra and Karnataka, and the odd rupees that settle Madhya Pradesh\'s year and Tamil Nadu\'s half-year, are charged in their own months.',
+      'The PT register now totals by state when people are in more than one, since each state is paid separately.',
+      'Gujarat is charged exactly as before, on the month\'s own PT line. No month already run moves: a month opened before this release charges everybody on its own line until an admin presses "Charge this month by state" - and a closed month never changes.',
+      'The first-run setup asks which state the company is in.',
+    ],
+  },
   {
     version: '2.63.0',
     date: '8 Dec 2026',

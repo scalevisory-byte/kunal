@@ -125,6 +125,8 @@ test('the screen decides nothing of its own: every step is an existing route', (
   const allowed = new Set([
     'get /companies', 'get /companies/branches', 'post /companies', 'post /companies/branches',
     'patch /companies/', 'get /periods', 'post /periods', 'post /auth/setup-done',
+    // A typed state of its own - Admin → Professional tax's own route (v2.64.0).
+    'post /companies/pt-rules',
   ]);
   for (const c of calls) assert.ok(allowed.has(c), `Setup.jsx calls ${c}, which is not an existing screen's route`);
   // The brand and the rules are the Admin panels themselves, not copies.

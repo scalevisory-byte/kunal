@@ -2253,6 +2253,40 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Professional tax by state - selling step 6 (v2.64.0)
+
+Dinesh: *"step 6 start karo"*, then three answers: **main states + typed**, **per branch with the
+company as default**, and **the employee's gender where the state says so**, naming anybody with
+none. `shared/professionalTax.js` (rules, dependency-free), `components/admin/ProfessionalTax.jsx`
+(Admin → Professional tax), routes `/api/companies/pt-rules` and `POST /api/periods/:id/pt-rules`.
+Tests: `backend/test/professionalTax.test.js`.
+
+- **Every rule is held in MONTHLY terms** - slabs `{over, amount}` (gross > over) or `{from, amount}`
+  (gross >= from), optional `months: {2: 300}`, optional `women` slabs. Annual MP and half-yearly TN
+  are converted, with March (MP) and September/March (TN) carrying the odd rupees so a year/half-year
+  comes to the state total (tested). Presets: GJ, MH, KA (from 25,000 inclusive, Act 33 of 2025),
+  MP, WB, TG, AP, TN (Chennai, 2024-25 revision), NONE. **Checked by WebSearch in Dec 2026, sources
+  disagree on some (WB cap, TN's 180 vs 135); each entry carries its source and the screen says check
+  the notification.**
+- **GUJARAT DOES NOT MOVE**: its entry is `monthLine: true` = the month's own `pt_threshold`/`pt_amount`,
+  exactly what calc.js did before, including a typed month line.
+- **NO MONTH ALREADY RUN MOVES**: `periods.pt_rules` is a JSON snapshot of every rule (presets +
+  typed) taken by `createPeriod`. Null on every existing month = everybody on the month's own line,
+  whatever state a company is later given. `takeCurrentPtRules` (admin, refused on a locked month)
+  is the only way a month gets new rules. A state typed after a month opened is `missing` there ->
+  the month line.
+- `companies.state` NOT NULL DEFAULT 'GJ'; `branches.state` null = the company's. `listPayrollRows`,
+  `getPayrollRow` and `listEmployees` carry `COALESCE(b.state, c.state) AS pt_state` and `e.gender`.
+  `calculateRow` returns `pt_state` and `pt_gender_unknown` (both in calc.test's DESCRIBES).
+- Typed states: `settings.pt_custom`, codes C1, C2 ... (never reused), `cleanCustomRule` names the bad
+  line, a name twinning a preset or another typed state is refused, delete refused while a company or
+  branch is in it.
+- `ptRegister` gained `byState` and `gender_unknown`; the PT CSV has a State column.
+- Setup's PT step offers the states (plus "another state - type its figure", saved as a typed state)
+  and patches every company's `state`; the month line stays 12,000/200. Allowed-route test updated.
+- Offline build: companies carry a state (presets only), new months snapshot; typed states need the server.
+- `Contributions.jsx` shows the person's own state in an ordinary month.
+
 ### Installing and updating each client - selling step 5 (v2.63.0)
 
 Dinesh: *"step 5 start karo"*. His answers: the HRMS runs **on the client's own PC** (same kind of

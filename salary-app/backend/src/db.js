@@ -14,6 +14,7 @@ import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/su
 import { config } from './config.js';
 import { log } from './logger.js';
 import { todayIso } from '../../shared/today.js';
+import { PT_STATES, cleanCustomRule, nextCustomCode, snapshotRules } from '../../shared/professionalTax.js';
 import { MISSING_OUT_CODE, MISSING_OUT_KEY, missingOutRule } from '../../shared/missingOut.js';
 import { DEFAULT_AUTO_ABSENT, normaliseAutoAbsent } from '../../shared/autoAbsent.js';
 
@@ -582,6 +583,28 @@ for (const [column, type] of periodLateColumns) {
 }
 
 /*
+ * PROFESSIONAL TAX BY STATE (v2.64.0, shared/professionalTax.js).
+ *
+ * `periods.pt_rules` is the snapshot of the state rules a month was opened
+ * on. Null on every month already in the table, which keeps each of them on
+ * its own threshold and amount for everybody - so adding the column, or
+ * giving a company another state later, cannot move a month already run.
+ *
+ * `companies.state` defaults to Gujarat, which is where every existing
+ * company is, and whose rule IS the month's own line - so nothing moves for
+ * them on a new month either. `branches.state` is blank, meaning "the
+ * company's".
+ */
+if (!db.prepare(`PRAGMA table_info(periods)`).all().some((c) => c.name === 'pt_rules')) {
+  db.exec(`ALTER TABLE periods ADD COLUMN pt_rules TEXT`);
+  log.info('Migrated periods: added pt_rules.');
+}
+if (!db.prepare(`PRAGMA table_info(companies)`).all().some((c) => c.name === 'state')) {
+  db.exec(`ALTER TABLE companies ADD COLUMN state TEXT NOT NULL DEFAULT 'GJ'`);
+  log.info('Migrated companies: added state (Gujarat).');
+}
+
+/*
  * Branches, beneath a company.
  *
  * Dinesh's answer when asked what "branch" meant here: *"branches under a
@@ -614,6 +637,10 @@ db.exec(`
 if (!db.prepare(`PRAGMA table_info(employees)`).all().some((c) => c.name === 'branch_id')) {
   db.exec(`ALTER TABLE employees ADD COLUMN branch_id INTEGER REFERENCES branches(id) ON DELETE SET NULL`);
   log.info('Migrated employees: added branch_id (null = not in a branch).');
+}
+// A branch in another state carries its own; blank means the company's.
+if (!db.prepare(`PRAGMA table_info(branches)`).all().some((c) => c.name === 'state')) {
+  db.exec(`ALTER TABLE branches ADD COLUMN state TEXT`);
 }
 
 /*
@@ -999,12 +1026,14 @@ export function setCompanyLogo(id, filename) {
   return getCompany(id);
 }
 
-export function createCompany({ name, sort_order = 0 }) {
+export function createCompany({ name, sort_order = 0, state }) {
   const clean = String(name || '').trim();
   if (!clean) throw new Error('company name is required');
+  // Gujarat unless said otherwise - where every company before this release is.
+  const where = state === undefined || state === null || state === '' ? 'GJ' : checkPtState(state, { blank: false });
   const info = db
-    .prepare(`INSERT INTO companies (name, sort_order) VALUES (?, ?)`)
-    .run(clean, Number(sort_order) || 0);
+    .prepare(`INSERT INTO companies (name, sort_order, state) VALUES (?, ?, ?)`)
+    .run(clean, Number(sort_order) || 0, where);
   return withoutPath(getCompany(info.lastInsertRowid));
 }
 
@@ -1020,8 +1049,14 @@ export function upsertCompany(name, sortOrder = 0) {
 export function updateCompany(id, patch) {
   const fields = [];
   const values = [];
-  for (const key of ['name', 'sort_order', 'weekly_off']) {
+  for (const key of ['name', 'sort_order', 'weekly_off', 'state']) {
     if (!(key in patch)) continue;
+    if (key === 'state') {
+      // A company is always somewhere: blank is refused rather than stored.
+      fields.push('state = ?');
+      values.push(checkPtState(patch.state, { blank: false }));
+      continue;
+    }
     fields.push(`${key} = ?`);
     values.push(patch[key] === '' ? null : patch[key]);
   }
@@ -1179,6 +1214,7 @@ export function listEmployees({ company_id, branch_id, active } = {}) {
   return db
     .prepare(
       `SELECT e.*, c.name AS company_name, c.weekly_off AS company_weekly_off, b.name AS branch_name,
+              COALESCE(b.state, c.state) AS pt_state,
               -- Whether there is a face to show, not the file itself. The
               -- picture is fetched per employee from its own route; asking the
               -- list for it would mean a photograph of everybody down the wire
@@ -1239,10 +1275,11 @@ export function createBranch(input = {}) {
   }
   const id = db
     .prepare(
-      `INSERT INTO branches (company_id, name, city, address, phone, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO branches (company_id, name, city, address, phone, sort_order, state)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(companyId, name, input.city || null, input.address || null, input.phone || null, Number(input.sort_order) || 0)
+    .run(companyId, name, input.city || null, input.address || null, input.phone || null, Number(input.sort_order) || 0,
+      checkPtState(input.state, { blank: true }))
     .lastInsertRowid;
   return getBranch(id);
 }
@@ -1252,8 +1289,14 @@ export function updateBranch(id, patch = {}) {
   if (!before) throw new Error('not found');
   const fields = [];
   const values = [];
-  for (const key of ['name', 'city', 'address', 'phone', 'sort_order', 'active']) {
+  for (const key of ['name', 'city', 'address', 'phone', 'sort_order', 'active', 'state']) {
     if (!(key in patch)) continue;
+    if (key === 'state') {
+      // Blank hands the branch back to its company's state.
+      fields.push('state = ?');
+      values.push(checkPtState(patch.state, { blank: true }));
+      continue;
+    }
     if (key === 'name' && !String(patch.name || '').trim()) throw new Error('give the branch a name');
     fields.push(`${key} = ?`);
     values.push(key === 'active' ? (patch[key] ? 1 : 0) : patch[key] === '' ? null : patch[key]);
@@ -1862,6 +1905,12 @@ export function createPeriod(input) {
       input.leave_unpaid === undefined
         ? leavePolicyCovers(leavePolicy(), Number(input.year), Number(input.month)) ? 1 : 0
         : input.leave_unpaid ? 1 : 0,
+    /*
+     * The professional-tax rules this month is opened on, frozen into it so a
+     * slab corrected later - or a state typed in later - cannot reach a month
+     * already paid. Gujarat's entry still reads the month's own line.
+     */
+    pt_rules: JSON.stringify(snapshotRules(ptCustomRules(), { today: todayIso() })),
   };
   if (!row.year || !row.month) throw new Error('year and month are required');
   if (row.month < 1 || row.month > 12) throw new Error('month must be 1-12');
@@ -1869,9 +1918,9 @@ export function createPeriod(input) {
   const info = db
     .prepare(
       `INSERT INTO periods (year, month, label, working_days, hours_per_day, pt_threshold, pt_amount, late_policy, day_grace_minutes, leave_unpaid,
-                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in)
+                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in, pt_rules)
        VALUES (@year, @month, @label, @working_days, @hours_per_day, @pt_threshold, @pt_amount, @late_policy, @day_grace_minutes, @leave_unpaid,
-               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in)`
+               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in, @pt_rules)`
     )
     .run(row);
   return getPeriod(info.lastInsertRowid);
@@ -1975,7 +2024,11 @@ export function listPayrollRows(periodId, { company_id } = {}) {
               -- reads as a fault rather than as money still to pay.
               e.active,
               e.branch_id, b.name AS branch_name,
-              e.company_id, c.name AS company_name
+              e.company_id, c.name AS company_name,
+              -- Where they work, for professional tax: the branch's state,
+              -- else the company's. And their gender, which one state's
+              -- slabs depend on (Maharashtra's women's schedule).
+              COALESCE(b.state, c.state) AS pt_state, e.gender
        FROM payroll_rows p
        JOIN employees e ON e.id = p.employee_id
        JOIN companies c ON c.id = e.company_id
@@ -1993,10 +2046,12 @@ export function getPayrollRow(id) {
         `SELECT p.*, e.name AS employee_name, e.code AS employee_code, e.designation,
                 e.basic, e.hra, e.conveyance, e.medical, e.monthly_salary,
                 e.pf_mode, e.esi_mode, e.shift_in, e.shift_out,
-                e.company_id, c.name AS company_name
+                e.company_id, c.name AS company_name,
+                COALESCE(b.state, c.state) AS pt_state, e.gender
          FROM payroll_rows p
          JOIN employees e ON e.id = p.employee_id
          JOIN companies c ON c.id = e.company_id
+         LEFT JOIN branches b ON b.id = e.branch_id
          WHERE p.id = ?`
       )
       .get(id) || null
@@ -4156,3 +4211,111 @@ ensureBranding();
 ensureSetupDone();
 ensureLicence(() => newInstallCode(() => randomInt(0, 1_000_000_000) / 1_000_000_000));
 repairUsualDayCarry();
+
+
+/* ---------------- professional tax by state (v2.64.0) ---------------- */
+
+const PT_CUSTOM_KEY = 'pt_custom';
+
+/** The states the office has typed in itself. */
+export function ptCustomRules() {
+  const list = getSetting(PT_CUSTOM_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+/** Every state a company or branch may be given: the ready ones, then typed. */
+export function ptStateCodes() {
+  return [...PT_STATES.map((s) => s.code), ...ptCustomRules().map((c) => c.code)];
+}
+
+function checkPtState(value, { blank }) {
+  const code = String(value ?? '').trim();
+  if (!code) {
+    if (blank) return null;
+    throw new Error('choose the state the company is in');
+  }
+  if (!ptStateCodes().includes(code)) throw new Error(`no professional tax rule called ${code}`);
+  return code;
+}
+
+/** Add or change a typed state. Returns the saved rule. */
+export function savePtCustomRule(input = {}, by) {
+  const list = ptCustomRules();
+  const clean = cleanCustomRule(input);
+  const code = clean.code && list.some((c) => c.code === clean.code) ? clean.code : nextCustomCode(list);
+  const twin = list.find((c) => c.code !== code && c.name.toLowerCase() === clean.name.toLowerCase());
+  if (twin) throw new Error(`there is already a typed state called ${twin.name}`);
+  if (PT_STATES.some((s) => s.name.toLowerCase() === clean.name.toLowerCase())) {
+    throw new Error(`${clean.name} is already on the list of ready-made states`);
+  }
+  const saved = { ...clean, code };
+  const next = list.some((c) => c.code === code) ? list.map((c) => (c.code === code ? saved : c)) : [...list, saved];
+  setSetting(PT_CUSTOM_KEY, next, by);
+  return saved;
+}
+
+/** Remove a typed state - refused while a company or branch is in it. */
+export function deletePtCustomRule(code, by) {
+  const list = ptCustomRules();
+  if (!list.some((c) => c.code === code)) return false;
+  const users = ptStateUsage()[code];
+  if (users && (users.companies.length || users.branches.length)) {
+    throw new Error(`${[...users.companies, ...users.branches].join(', ')} still ${users.companies.length + users.branches.length === 1 ? 'uses' : 'use'} it - move them first`);
+  }
+  setSetting(PT_CUSTOM_KEY, list.filter((c) => c.code !== code), by);
+  return true;
+}
+
+/** Which companies and branches are in each state, by name. */
+export function ptStateUsage() {
+  const out = {};
+  const slot = (code) => (out[code] ||= { companies: [], branches: [], people: 0 });
+  for (const c of db.prepare(`SELECT id, name, state FROM companies ORDER BY sort_order, name`).all()) {
+    slot(c.state || 'GJ').companies.push(c.name);
+  }
+  for (const b of db
+    .prepare(
+      `SELECT b.name, b.state, c.name AS company_name FROM branches b
+       JOIN companies c ON c.id = b.company_id WHERE b.state IS NOT NULL AND b.state != ''`
+    )
+    .all()) {
+    slot(b.state).branches.push(`${b.company_name} - ${b.name}`);
+  }
+  for (const r of db
+    .prepare(
+      `SELECT COALESCE(b.state, c.state) AS state, COUNT(*) AS n
+       FROM employees e JOIN companies c ON c.id = e.company_id
+       LEFT JOIN branches b ON b.id = e.branch_id
+       WHERE e.active = 1 GROUP BY 1`
+    )
+    .all()) {
+    slot(r.state || 'GJ').people = r.n;
+  }
+  return out;
+}
+
+/**
+ * Put the current rules on a month - a month opened before state rules, or
+ * one opened before a slab was corrected. Refused on a locked month, because
+ * that month has been paid.
+ */
+export function takeCurrentPtRules(periodId, by) {
+  const period = getPeriod(periodId);
+  if (!period) throw new Error('month not found');
+  if (period.locked) throw new Error(`${period.label} is closed - its professional tax has been paid`);
+  db.prepare(`UPDATE periods SET pt_rules = ? WHERE id = ?`).run(
+    JSON.stringify(snapshotRules(ptCustomRules(), { today: todayIso() })),
+    periodId
+  );
+  audit({
+    who: by,
+    action: 'changed',
+    entity: 'periods',
+    entity_id: periodId,
+    label: period.label,
+    field: 'pt_rules',
+    from_value: period.pt_rules ? 'state rules as taken earlier' : "the month's own line for everybody",
+    to_value: `state rules as of ${todayIso()}`,
+  });
+  return getPeriod(periodId);
+}

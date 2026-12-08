@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, download } from '../api.js';
 import { rupees } from '../format.js';
+import { stateName } from '../../../shared/professionalTax.js';
+
+const ptStateLabel = (code) => (code === 'month' ? "The month's own line" : stateName(code));
 
 /**
  * The compliance registers for a month: PF, ESI, professional tax, and the wage
@@ -187,6 +190,25 @@ export default function Statutory({ period, show = 'pf' }) {
             rows={report.pt.byCompany.map((c) => [c.company, c.count, rupees(c.amount)])}
             empty="Nobody is over the slab this month."
           />
+          {/* Each state's PT goes to that state, so a month with people in two
+              states needs two challans. One state reads as one line. */}
+          {report.pt.byState?.length > 1 && (
+            <Table
+              columns={['State', 'Employees', 'Amount']}
+              rows={report.pt.byState.map((c) => [ptStateLabel(c.state), c.count, rupees(c.amount)])}
+            />
+          )}
+          {report.pt.gender_unknown?.length > 0 && (
+            <p className="warn-text small">
+              <strong>
+                {report.pt.gender_unknown.length} {report.pt.gender_unknown.length === 1 ? 'person has' : 'people have'} no
+                gender on their record
+              </strong>{' '}
+              in a state that charges women on their own schedule, so they were charged on the general one:{' '}
+              {report.pt.gender_unknown.map((p) => p.name).join(', ')}. Fill it in on the employee record and the
+              month works it out again.
+            </p>
+          )}
           {report.pt.left_off?.length > 0 && (
             <p className="muted small">
               <strong>

@@ -3,6 +3,7 @@ import { STANDALONE } from '../../api.js';
 import Glyph from '../../icons.jsx';
 import Backups from './Backups.jsx';
 import Branches from './Branches.jsx';
+import ProfessionalTax from './ProfessionalTax.jsx';
 import Brand from './Brand.jsx';
 import OfficeRules from './OfficeRules.jsx';
 import Licence from './Licence.jsx';
@@ -17,6 +18,7 @@ const PANELS = [
   ['users', 'Logins', 'person', 'Office logins, roles and the modules each may use'],
   ['staff', 'Staff access', 'employees', 'A login for every employee, for their own pay and attendance'],
   ['branches', 'Branches', 'building', 'Where each company works from'],
+  ['pt', 'Professional tax', 'rupee', 'Which state each company and branch is in, and that state’s PT slabs'],
   ['logos', 'Company logos', 'sheet', 'The logo on each company’s payslips and letters'],
   ['brand', 'Brand', 'sheet', 'The name and logo every screen carries'],
   ['rules', 'Office rules', 'person_check', 'Every rule the office runs on, switched on or off in one place'],
@@ -88,6 +90,9 @@ export default function Admin({ me, companies, period, locked, onPatchPeriod, on
       {panel === 'users' && <Users me={me} onError={onError} onOpenStaff={() => setPanel('staff')} />}
       {panel === 'staff' && <StaffLogins onError={onError} />}
       {panel === 'branches' && <Branches companies={companies} onError={onError} onReload={onReload} />}
+      {panel === 'pt' && (
+        <ProfessionalTax companies={companies} period={period} locked={locked} onError={onError} onReload={onReload} />
+      )}
       {panel === 'logos' && <CompanyLogos companies={companies} onError={onError} onReload={onReload} />}
       {panel === 'brand' && <Brand onError={onError} />}
       {panel === 'rules' && <OfficeRules onGo={onGo} onError={onError} />}
