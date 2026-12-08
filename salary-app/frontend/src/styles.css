@@ -7745,3 +7745,15 @@ table.sheet.office-rules td { white-space: normal; vertical-align: top; }
   .setup-card { padding: 1rem; }
   .setup-inline input { min-width: 0; flex: 1 1 10rem; }
 }
+
+/* ---- Licence (v2.62.0) ---- */
+.licence-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; margin: 0.6rem 1rem 0; padding: 0.45rem 0.8rem; border: 1px solid var(--line); border-left: 3px solid var(--accent, #1d4ed8); border-radius: 7px; background: var(--surface); font-size: 0.82rem; }
+.licence-banner.warn { border-left-color: var(--warn); }
+.licence-banner.bad { border-left-color: var(--bad); }
+.licence-banner > span { flex: 1 1 22rem; }
+.licence-panel { max-width: 46rem; }
+.licence-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.8rem 0; font-size: 0.85rem; }
+.licence-facts dt { color: var(--muted); }
+.licence-facts dd { margin: 0; }
+.licence-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: 0.08em; font-weight: 600; }
+textarea.licence-key { width: 100%; min-height: 5.5rem; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; word-break: break-all; }

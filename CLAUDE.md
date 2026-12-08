@@ -2253,6 +2253,40 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A licence for each client - selling step 4 (v2.62.0)
+
+Dinesh: *"step 4 start karo"*, then three answers: **grace, then read-only**; a **30-day
+trial**; a **staff limit per key**. `shared/licence.js` (rules, dependency-free),
+`shared/licenceKeys.js` (public keys by kid), `backend/src/licence.js` (signature, gate,
+guard), `components/admin/Licence.jsx`, `deploy/licence/Licence-Maker.html` +
+`make-licence.mjs`. Tests: `backend/test/licence.test.js`.
+
+- **A key is `HRMS1.<b64url payload>.<b64url Ed25519 sig over the payload TEXT>`**, payload
+  `{v, id, kid, client, install, issued_on, expires_on, max_employees}`. Checked offline
+  against the public key. **THE PRIVATE KEY IS NOT IN THE REPO** (a test sweeps for `.pem` and
+  `BEGIN PRIVATE KEY`); it was sent to Dinesh. Tests sign with their own pair via
+  `useLicenceKeysForTests`. Rotation: add `{kid:'k2', spki}` and ship an update.
+- **`ensureLicence` decides ONCE at load** (`settings.licence`): a DB with a period or an
+  employee -> `{own:true}` by "the v2.62.0 update" (BOOKNFLY, never needs a key, cannot even
+  enter one); empty -> `{trial_started: today}`. `settings.install_code` `ABCD-EFGH` binds a key.
+- `licenceState`: licensed -> expiring (30 days, warn) -> grace (15 days, bad, still writes) ->
+  expired (read-only); trial (info, warn from 10 days) -> trial_over (read-only, no grace).
+- **Read-only is ONE middleware**, `app.use('/api', licenceGate)` after `touchSession`: GET/HEAD/
+  OPTIONS, `/api/auth/*` (sign in, change password, enter the key), `/api/me/punch` and the punch
+  link's punch pass; everything else 403 with the sentence. Timers (readers, spool) and ADMS at
+  `/iclock` are outside it, so **no attendance is lost while renewing**. A failing check never
+  blocks (`next()`).
+- **The staff limit is one guard** (`setEmployeeGuard` in db.js, registered from licence.js,
+  which db.js cannot import): `createEmployee` when the new row `countsOnPayroll` (active, not
+  draft, not `not_on_payroll`), `updateEmployee` when somebody BECOMES counted. Nobody already
+  on is touched; a lower limit only stops adding.
+- The key is never returned by any read, and the audit line names the client and the date, not
+  the key. A stored key that stops verifying reads as no key (`key_on_file_rejected`).
+- Banner under the header from `GET /auth/state` -> `licence` (`licenceForScreen`), refreshed
+  after a key is entered (`onLicenceChanged`) and after setup.
+- **The honest limit, on the screen:** it runs on the client's own computer; somebody who can
+  edit its database or code can get round it. A fair lever and clear terms, not a lock.
+
 ### The first-run setup screen - selling step 3 (v2.61.0)
 
 Dinesh: *"step 3 start karo"*. `frontend/src/components/Setup.jsx`, `setupState`/`setupPending`/

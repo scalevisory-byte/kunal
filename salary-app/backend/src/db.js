@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import { randomInt } from 'node:crypto';
+import { newInstallCode } from '../../shared/licence.js';
 import { MONTH_NAMES, STANDARD_WORKING_DAYS } from '../../shared/calc.js';
 import {
   DEFAULT_DAY_GRACE_FOR_NEW_MONTHS,
@@ -1289,6 +1291,23 @@ export function getEmployee(id) {
   );
 }
 
+/*
+ * The licence's staff limit (v2.62.0). db.js cannot import licence.js (that
+ * reads the settings through this file), so the licence module hands its
+ * check in here. Unset - a test that never loads it - means no limit.
+ */
+let employeeGuard = null;
+export function setEmployeeGuard(fn) {
+  employeeGuard = typeof fn === 'function' ? fn : null;
+}
+/** On the payroll, for the licence: active, not a draft, not marked off it. */
+export const countsOnPayroll = (e) =>
+  !!e && Number(e.active ?? 1) === 1 && !Number(e.is_draft || 0) && !Number(e.not_on_payroll || 0);
+export const payrollHeadcount = () =>
+  db.prepare(
+    `SELECT COUNT(*) AS n FROM employees WHERE active = 1 AND COALESCE(is_draft, 0) = 0 AND COALESCE(not_on_payroll, 0) = 0`
+  ).get().n;
+
 export function createEmployee(input) {
   const row = {
     company_id: Number(input.company_id),
@@ -1395,6 +1414,7 @@ export function createEmployee(input) {
   };
   if (!row.name) throw new Error('employee name is required');
   if (!row.company_id) throw new Error('company_id is required');
+  if (countsOnPayroll(row)) employeeGuard?.();
   const info = db
     .prepare(
       `INSERT INTO employees (${EMPLOYEE_FIELDS.join(', ')})
@@ -1568,6 +1588,13 @@ export function updateEmployee(id, patch) {
     values.push(value);
   }
   if (!fields.length) return before;
+  // Putting somebody (back) on the payroll is adding one, for the licence's
+  // staff limit. A change to somebody already counted is not.
+  if (!countsOnPayroll(before)) {
+    const merged = { ...before };
+    fields.forEach((f, i) => { merged[f.split(' = ')[0]] = values[i]; });
+    if (countsOnPayroll(merged)) employeeGuard?.();
+  }
   db.prepare(`UPDATE employees SET ${fields.join(', ')} WHERE id = ?`).run(...values, id);
   const after = getEmployee(id);
 
@@ -4090,6 +4117,36 @@ export function ensureSetupDone() {
   return setupState();
 }
 
+/*
+ * The licence (v2.62.0, shared/licence.js). Stored as one setting:
+ *   { own: true }                 an install that predates licensing - BOOKNFLY's
+ *   { trial_started: 'YYYY-MM-DD', key?: 'HRMS1...' }   everybody else
+ * plus `install_code`, the install's own name for whoever issues keys.
+ *
+ * Decided ONCE, on the first load after this release: a database that already
+ * has a month or a member of staff was running before licences existed, so it
+ * is its owner's own copy. An empty one starts its trial that day. After that
+ * the setting is never re-derived - otherwise a client's install would turn
+ * into an "own" copy the day it had its first month.
+ */
+export const LICENCE_KEY = 'licence';
+export const INSTALL_CODE_KEY = 'install_code';
+export function ensureLicence(makeCode) {
+  if (!getSetting(INSTALL_CODE_KEY, null) && makeCode) {
+    db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+      INSTALL_CODE_KEY, JSON.stringify(makeCode()), 'the install'
+    );
+  }
+  if (getSetting(LICENCE_KEY, null)) return getSetting(LICENCE_KEY, null);
+  const running =
+    db.prepare(`SELECT 1 FROM periods LIMIT 1`).get() || db.prepare(`SELECT 1 FROM employees LIMIT 1`).get();
+  const value = running ? { own: true } : { trial_started: todayIso() };
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+    LICENCE_KEY, JSON.stringify(value), running ? 'the v2.62.0 update' : 'the install'
+  );
+  return getSetting(LICENCE_KEY, null);
+}
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensurePunchPhotoRule();
@@ -4097,4 +4154,5 @@ ensureLeavePolicy();
 ensureAutoAbsentRule();
 ensureBranding();
 ensureSetupDone();
+ensureLicence(() => newInstallCode(() => randomInt(0, 1_000_000_000) / 1_000_000_000));
 repairUsualDayCarry();

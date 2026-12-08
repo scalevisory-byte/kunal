@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.61.0';
+export const VERSION = '2.62.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.62.0',
+    date: '8 Dec 2026',
+    title: 'A licence for each client\'s installation',
+    items: [
+      'A new installation runs as a 30-day trial, with a line at the top counting the days down.',
+      'Admin → Licence shows the install\'s own code, whose licence it runs on, until when, and how many people it covers - and takes a new key.',
+      'From 30 days before a licence ends a warning shows. After it ends, 15 more days work as normal; then the software becomes read-only until a new key is entered. Read-only means everything can still be seen, printed and exported, signing in works and punches are still collected - only new entries and changes stop.',
+      'A key can carry a limit on people on the payroll. Adding one more than the limit is refused with a sentence saying how to make room; nobody already on the payroll is ever affected.',
+      'This installation is the owner\'s own copy and needs no licence. Nothing here changes.',
+    ],
+  },
   {
     version: '2.61.0',
     date: '8 Dec 2026',

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { licenceGate } from './licence.js';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -68,6 +69,13 @@ export function createServer() {
    * 401 exactly as it did before.
    */
   app.use(touchSession);
+  /*
+   * The licence (v2.62.0): once the grace or the trial is over, the install
+   * is READ-ONLY - every read still answers, signing in and entering a new
+   * key still work, and punches are still recorded. One gate here rather than
+   * a check on every route, so a route added later cannot forget it.
+   */
+  app.use('/api', licenceGate);
 
   // Unauthenticated: lets a load balancer or Railway health check reach the app.
   /*

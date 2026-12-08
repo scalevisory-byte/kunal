@@ -34,6 +34,7 @@ import {
   setupPending,
 } from '../db.js';
 import { freshInstallDefaults } from '../officeRules.js';
+import { enterKey, licenceForScreen, licenceNow } from '../licence.js';
 import { log } from '../logger.js';
 import { backupDirectory, backupFile, listBackups, pruneBackups, takeBackup } from '../backup.js';
 
@@ -81,6 +82,9 @@ authRouter.get('/state', (req, res) => {
        use. Not while wide open with no logins either: there is nobody for the
        brand and finish routes to act as, so it could never be closed. */
     setup_pending: !!actor && setupPending() && (actor.abilities || []).includes('admin'),
+    /* Trial days left, a licence running out, or read-only: the banner every
+       signed-in screen carries. Nothing for somebody not signed in. */
+    licence: actor ? licenceForScreen() : null,
     signed_in: actor
       ? {
           id: actor.id,
@@ -123,6 +127,14 @@ authRouter.put('/brand', requireAbility('admin'), (req, res) => {
   } catch (err) {
     bad(res, err);
   }
+});
+
+/* The licence: where it stands, the install code to quote, and a new key. */
+authRouter.get('/licence', requireAbility('admin'), (_req, res) => res.json(licenceNow()));
+authRouter.put('/licence', requireAbility('admin'), (req, res) => {
+  const out = enterKey(req.body?.key, req.actor?.name || 'office');
+  if (out.error) return res.status(400).json({ error: out.error });
+  res.json(licenceNow());
 });
 
 /* Finishing or skipping the first-run screen. Either way it is not shown again. */

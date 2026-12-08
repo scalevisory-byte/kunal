@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { STANDALONE } from '../../api.js';
 import Glyph from '../../icons.jsx';
 import Backups from './Backups.jsx';
 import Branches from './Branches.jsx';
 import Brand from './Brand.jsx';
 import OfficeRules from './OfficeRules.jsx';
+import Licence from './Licence.jsx';
 import CompanyLogos from './CompanyLogos.jsx';
 import Logins from './Logins.jsx';
 import Settings from './Settings.jsx';
@@ -19,6 +20,7 @@ const PANELS = [
   ['logos', 'Company logos', 'sheet', 'The logo on each company’s payslips and letters'],
   ['brand', 'Brand', 'sheet', 'The name and logo every screen carries'],
   ['rules', 'Office rules', 'person_check', 'Every rule the office runs on, switched on or off in one place'],
+  ['licence', 'Licence', 'license', 'Whose licence this install runs on, until when, and a new key'],
   ['settings', 'Settings', 'admin', 'The month’s rules, and where every other setting lives'],
   ['backups', 'Backups', 'box', 'Copies of the database, and taking one now'],
   ['logins', 'Sign-ins', 'clock', 'Every attempt to sign in, and anybody being guessed at'],
@@ -31,8 +33,14 @@ const PANELS = [
  * the server refuses these calls by role whoever asks, so hiding the tab is the
  * second line of defence and not the first.
  */
-export default function Admin({ me, companies, period, locked, onPatchPeriod, onError, onReload, onGo }) {
-  const [panel, setPanel] = useState('users');
+export default function Admin({ me, companies, period, locked, onPatchPeriod, onError, onReload, onGo, onLicenceChanged, focus, onFocused }) {
+  const [panel, setPanel] = useState(focus || 'users');
+  // Arriving from the licence banner opens the Licence panel.
+  useEffect(() => {
+    if (!focus) return;
+    setPanel(focus);
+    onFocused?.();
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (STANDALONE) {
     return (
@@ -83,6 +91,7 @@ export default function Admin({ me, companies, period, locked, onPatchPeriod, on
       {panel === 'logos' && <CompanyLogos companies={companies} onError={onError} onReload={onReload} />}
       {panel === 'brand' && <Brand onError={onError} />}
       {panel === 'rules' && <OfficeRules onGo={onGo} onError={onError} />}
+      {panel === 'licence' && <Licence onError={onError} onChanged={onLicenceChanged} />}
       {panel === 'settings' && (
         <Settings period={period} locked={locked} onPatch={onPatchPeriod} onGo={onGo} />
       )}

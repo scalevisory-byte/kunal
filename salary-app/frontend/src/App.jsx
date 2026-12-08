@@ -239,6 +239,17 @@ function Shell() {
   const [me, setMe] = useState(null);
   // A new install's first-run screen, for an admin (Setup.jsx).
   const [setupPending, setSetupPending] = useState(false);
+  // Trial days left, a licence running out, or read-only (shared/licence.js).
+  const [licence, setLicence] = useState(null);
+  const [adminFocus, setAdminFocus] = useState(null);
+  const refreshLicence = useCallback(async () => {
+    try {
+      const state = await api.get('/auth/state');
+      setLicence(state.licence || null);
+    } catch {
+      // The banner is a courtesy; the server's gate is the rule.
+    }
+  }, []);
   /*
    * ASK BEFORE FETCHING.
    *
@@ -497,6 +508,7 @@ function Shell() {
         setBrand(state.brand);
         setMe(state.signed_in);
         setSetupPending(!!state.setup_pending);
+        setLicence(state.licence || null);
         setAuthed(true);
       } catch (err) {
         if (!(err instanceof AuthError)) setError(err.message);
@@ -664,6 +676,7 @@ function Shell() {
             const state = await api.get('/auth/state');
             setMe(state.signed_in);
             setSetupPending(!!state.setup_pending);
+            setLicence(state.licence || null);
           } catch {
             // Signed in but could not read the state back: carry on rather
             // than bouncing them to the login screen they just used.
@@ -707,6 +720,7 @@ function Shell() {
         onError={(err) => setError(err.message)}
         onDone={async (go) => {
           setSetupPending(false);
+          refreshLicence();
           await loadAll();
           if (go?.tab) setTab(go.tab);
           if (go?.employee) setOpenEmployee(go.employee);
@@ -1079,6 +1093,24 @@ function Shell() {
           </span>
         </span>
         </header>
+
+        {/* The licence: trial days left, an end date near, or read-only. */}
+        {!STANDALONE && licence?.level ? (
+          <div className={`licence-banner ${licence.level}`} role="status">
+            <span>{licence.message}</span>
+            {me?.abilities?.includes('admin') || !Array.isArray(me?.abilities) ? (
+              <button
+                className="link"
+                onClick={() => {
+                  setAdminFocus('licence');
+                  setTab('admin');
+                }}
+              >
+                Admin → Licence
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {/*
           * The month and the company filter, on their own strip BELOW the
@@ -1608,6 +1640,9 @@ function Shell() {
             onError={handle}
             onReload={loadAll}
             onGo={setTab}
+            onLicenceChanged={refreshLicence}
+            focus={adminFocus}
+            onFocused={() => setAdminFocus(null)}
           />
         )}
       </main>

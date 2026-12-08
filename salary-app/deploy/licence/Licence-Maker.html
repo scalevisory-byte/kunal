@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licence Maker</title>
+<!--
+  Makes a licence key for one client's HRMS install (v2.62.0).
+
+  Runs entirely in this browser: open the file by double-clicking it. Nothing
+  is sent anywhere - there is no server behind this page and it loads nothing
+  from the internet. The private key is read from the file you pick and is
+  never stored.
+
+  THE PRIVATE KEY NEVER GOES ON A CLIENT'S SERVER. Anybody holding it can make
+  keys for this software. Keep it on your own computer, with a copy somewhere
+  safe (a pen drive in a drawer), and never send it to anybody.
+-->
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1b2333; --muted: #5d6676; --line: #d6dbe4; --accent: #1f3a68; --bad: #b42318; --good: #157f3b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #10141b; --card: #171d27; --text: #e6e9ef; --muted: #9aa3b2; --line: #2b3444; --accent: #8fb0ff; --bad: #ff8a80; --good: #6fd08c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.35rem; margin: 0 0 0.2rem; }
+  h2 { font-size: 1rem; margin: 0 0 0.6rem; }
+  p { margin: 0.3rem 0 0.8rem; }
+  .muted { color: var(--muted); font-size: 0.88rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin-top: 1rem; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.6rem 0 0.2rem; }
+  input, textarea { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--text); font: inherit; }
+  textarea { min-height: 6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  button { margin-top: 0.9rem; padding: 0.5rem 1rem; border: 0; border-radius: 7px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { button { color: #0b1220; } }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  .err { color: var(--bad); }
+  .ok { color: var(--good); }
+  .warn { border-left: 3px solid var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Licence Maker</h1>
+  <p class="muted">Makes the key a client types into <b>Admin → Licence</b>. Everything happens in this browser; nothing is sent anywhere.</p>
+
+  <section class="warn">
+    <h2>Keep the private key safe</h2>
+    <p class="muted">The file <b>HRMS-licence-PRIVATE-key.pem</b> is what makes keys. Never put it on a client's computer, never send it on WhatsApp or email, never put it in git. Keep one copy on your own computer and one on a pen drive.</p>
+  </section>
+
+  <section>
+    <h2>1. Your private key</h2>
+    <label for="pem">Pick HRMS-licence-PRIVATE-key.pem</label>
+    <input id="pem" type="file" accept=".pem,.txt">
+    <p id="pemSaid" class="muted"></p>
+  </section>
+
+  <section>
+    <h2>2. The client</h2>
+    <label for="client">Client's name (shown on their Licence screen)</label>
+    <input id="client" placeholder="e.g. Acme Travels Pvt Ltd">
+    <div class="row">
+      <div>
+        <label for="install">Their install code (from their Admin → Licence)</label>
+        <input id="install" placeholder="e.g. ABCD-EFGH" autocomplete="off">
+      </div>
+      <div>
+        <label for="until">Licence valid until</label>
+        <input id="until" type="date">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="staff">Most people on the payroll (blank = no limit)</label>
+        <input id="staff" type="number" min="1" step="1" placeholder="e.g. 50">
+      </div>
+      <div>
+        <label for="id">Your reference for this key (optional)</label>
+        <input id="id" placeholder="e.g. ACME-2027">
+      </div>
+    </div>
+    <button id="make">Make the key</button>
+    <p id="said"></p>
+  </section>
+
+  <section id="out" hidden>
+    <h2>3. The key - send this to the client</h2>
+    <textarea id="key" readonly></textarea>
+    <button id="copy" class="ghost">Copy</button>
+    <p class="muted">They paste it into Admin → Licence → "Use this key". It works on that install code only, until the date above. This key is safe to send; the private key is not.</p>
+  </section>
+
+  <section>
+    <h2>Only if the private key is lost or leaked</h2>
+    <p class="muted">Makes a brand-new pair. The new public key has to be added to <code>shared/licenceKeys.js</code> (with a new kid, e.g. k2) and shipped in an update before keys made with the new private key will work. Old keys keep working until the old public key is removed.</p>
+    <button id="pair" class="ghost">Make a new key pair</button>
+    <p id="pairSaid"></p>
+    <textarea id="pairOut" readonly hidden></textarea>
+  </section>
+</main>
+<script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  let privateKey = null;
+
+  const b64url = (bytes) => {
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const b64 = (bytes) => {
+    let bin = '';
+    for (const b of new Uint8Array(bytes)) bin += String.fromCharCode(b);
+    return btoa(bin);
+  };
+  const say = (el, text, cls) => { el.textContent = text; el.className = cls || 'muted'; };
+
+  if (!window.crypto || !crypto.subtle) {
+    say($('said'), 'This browser cannot sign here. Open the file in a current Chrome, Edge or Firefox by double-clicking it.', 'err');
+  }
+
+  $('pem').addEventListener('change', async (e) => {
+    privateKey = null;
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const body = text.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+      const der = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+      privateKey = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
+      say($('pemSaid'), 'Private key loaded. It stays in this page only until you close it.', 'ok');
+    } catch (err) {
+      say($('pemSaid'), 'That file is not the licence private key (or this browser cannot read Ed25519 keys).', 'err');
+    }
+  });
+
+  $('make').addEventListener('click', async () => {
+    const said = $('said');
+    if (!privateKey) return say(said, 'Pick the private key file first (step 1).', 'err');
+    const client = $('client').value.trim();
+    const install = $('install').value.trim().toUpperCase().replace(/\s/g, '');
+    const until = $('until').value;
+    const staffText = $('staff').value.trim();
+    if (!client) return say(said, 'Type the client\'s name.', 'err');
+    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(install)) return say(said, 'The install code looks like ABCD-EFGH - read it off their Admin → Licence screen.', 'err');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return say(said, 'Pick the date the licence runs until.', 'err');
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    if (until < iso) return say(said, 'That date has already passed.', 'err');
+    const staff = staffText === '' ? null : Number(staffText);
+    if (staff !== null && !(Number.isInteger(staff) && staff > 0)) return say(said, 'The staff limit must be a whole number, or blank.', 'err');
+    const payload = {
+      v: 1,
+      id: $('id').value.trim() || `${client.replace(/\s+/g, '-').slice(0, 30)}-${iso}`,
+      kid: 'k1',
+      client,
+      install,
+      issued_on: iso,
+      expires_on: until,
+      max_employees: staff,
+    };
+    try {
+      const part = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+      const sig = await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, new TextEncoder().encode(part));
+      $('key').value = `HRMS1.${part}.${b64url(new Uint8Array(sig))}`;
+      $('out').hidden = false;
+      say(said, `Key made for ${client}, install ${install}, until ${until}${staff ? `, up to ${staff} people` : ', no staff limit'}.`, 'ok');
+    } catch (err) {
+      say(said, `Could not sign: ${err.message}`, 'err');
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('key').value);
+      $('copy').textContent = 'Copied';
+    } catch {
+      $('key').select();
+      document.execCommand('copy');
+      $('copy').textContent = 'Copied';
+    }
+  });
+
+  $('pair').addEventListener('click', async () => {
+    if (!confirm('Make a NEW key pair? Only do this if the old private key is lost or leaked.')) return;
+    try {
+      const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+      const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+      const spki = await crypto.subtle.exportKey('spki', pair.publicKey);
+      const pem = `-----BEGIN PRIVATE KEY-----\n${b64(pkcs8).match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([pem], { type: 'text/plain' }));
+      a.download = 'HRMS-licence-PRIVATE-key-NEW.pem';
+      a.click();
+      $('pairOut').hidden = false;
+      $('pairOut').value = `{ kid: 'k2', spki: '${b64(spki)}' },`;
+      say($('pairSaid'), 'New private key downloaded. Add the line below to shared/licenceKeys.js and ship an update.', 'ok');
+    } catch (err) {
+      say($('pairSaid'), `Could not make a pair: ${err.message}`, 'err');
+    }
+  });
+</script>
+</body>
+</html>

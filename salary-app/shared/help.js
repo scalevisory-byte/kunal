@@ -1373,6 +1373,20 @@ export const HELP = [
     note: 'EARNED SO FAR IS NOT TAKE-HOME, and the page says so where an employee reads it. It counts days the way the month does — a day nobody has marked counts as worked — and it stops at today: approved leave next week is neither earned nor lost yet. There is no self-service password reset. If somebody forgets theirs, an admin presses New password beside their name on Staff access and hands over the one-time password it shows.',
   },
   {
+    id: 'licence',
+    title: 'The licence, the trial and the staff limit',
+    tab: 'admin',
+    keywords: ['licence', 'license', 'key', 'licence key', 'trial', 'expiry', 'expired', 'renew', 'read only', 'read-only', 'install code', 'staff limit', 'limit', 'renewal', 'chalu', 'band', 'khatam'],
+    lines: [
+      '**Admin → Licence** shows this installation\'s **install code**, whose licence it runs on, **until when**, and how many people it covers.',
+      'A **new installation** runs as a **30-day trial**. A licence warns from **30 days** before its end date, and keeps working for **15 days** after it.',
+      'After that the software is **read-only** until a new key is put in: everything can still be seen, printed and exported, signing in works and **punches are still collected** - only new entries and changes stop.',
+      'To renew, send the install code to whoever issues keys, paste the key you get into **Use this key**. Spaces or line breaks from WhatsApp do not matter.',
+      'A key may cover a number of **people on the payroll**. A draft and somebody marked off the payroll are not counted. Past the limit, adding somebody is refused; mark a leaver as left to make room.',
+    ],
+    note: 'Nothing is ever locked away: a read-only install still shows, prints and exports every record, and nobody already on the payroll is taken off it by a limit.',
+  },
+  {
     id: 'first-setup',
     title: 'Setting up a new installation',
     tab: 'admin',
