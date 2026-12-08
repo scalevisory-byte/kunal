@@ -1373,6 +1373,19 @@ export const HELP = [
     note: 'EARNED SO FAR IS NOT TAKE-HOME, and the page says so where an employee reads it. It counts days the way the month does — a day nobody has marked counts as worked — and it stops at today: approved leave next week is neither earned nor lost yet. There is no self-service password reset. If somebody forgets theirs, an admin presses New password beside their name on Staff access and hands over the one-time password it shows.',
   },
   {
+    id: 'first-setup',
+    title: 'Setting up a new installation',
+    tab: 'admin',
+    keywords: ['setup', 'set up', 'first time', 'new install', 'installation', 'new client', 'wizard', 'getting started', 'start', 'shuru', 'pehli baar', 'skip setup'],
+    lines: [
+      'A **brand new installation** opens, for its admin, on a five-step setup: **name and logo**, **companies and branches**, **working day and first month**, **office rules**, then **staff and logins**.',
+      'The working day step sets the **weekly off**, the **hours a day**, the usual **in and out**, whether **lunch is inside the paid day**, and **professional tax**, and opens the first month on them. Every month is still paid on 26 working days.',
+      'Each step is the same setting its own screen has - Admin → Brand, Admin → Branches, Leave → The day off, the month’s Settings, Admin → Office rules - so change anything later there.',
+      '**Skip** leaves everything to be set up by hand. Finished or skipped, it does not come back.',
+    ],
+    note: 'An installation that already has a month or anybody on the staff list is not new, and never sees the setup screen.',
+  },
+  {
     id: 'brand-and-rules',
     title: 'Our name, our logo, and the office rules',
     tab: 'admin',

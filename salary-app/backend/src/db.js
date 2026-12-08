@@ -4058,10 +4058,43 @@ export function setNewMonthPolicy(policy, by) {
   return newMonthPolicy();
 }
 
+/*
+ * The first-run setup screen (v2.61.0). A new client's install opens on it for
+ * an admin until they finish or skip it. Nothing about it decides anything:
+ * every step calls the route its own screen already uses.
+ *
+ * An install that already has a month or a member of staff is not new, so on
+ * load it is marked done - that is BOOKNFLY's install being updated, and the
+ * screen must never appear there.
+ */
+export const SETUP_KEY = 'setup_done';
+export const setupState = () => {
+  const stored = getSetting(SETUP_KEY, null);
+  return stored && typeof stored === 'object' && stored.done ? stored : null;
+};
+export const setupPending = () => !setupState();
+export function finishSetup({ skipped = false } = {}, by) {
+  setSetting(SETUP_KEY, { done: true, skipped: !!skipped, at: new Date().toISOString() }, by);
+  return setupState();
+}
+export function ensureSetupDone() {
+  if (getSetting(SETUP_KEY, null)) return setupState();
+  const running =
+    db.prepare(`SELECT 1 FROM periods LIMIT 1`).get() || db.prepare(`SELECT 1 FROM employees LIMIT 1`).get();
+  if (!running) return null;
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, by_whom) VALUES (?, ?, ?)`).run(
+    SETUP_KEY,
+    JSON.stringify({ done: true, skipped: false, at: new Date().toISOString(), already_running: true }),
+    'the v2.61.0 update'
+  );
+  return setupState();
+}
+
 // Last, once every table it reads exists.
 ensureAutoDoubleRule();
 ensurePunchPhotoRule();
 ensureLeavePolicy();
 ensureAutoAbsentRule();
 ensureBranding();
+ensureSetupDone();
 repairUsualDayCarry();

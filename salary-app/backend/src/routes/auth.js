@@ -24,7 +24,15 @@ import {
   staffLogins,
   updateUser,
 } from '../users.js';
-import { audit, branding, newMonthPolicy, setBranding, setNewMonthPolicy } from '../db.js';
+import {
+  audit,
+  branding,
+  finishSetup,
+  newMonthPolicy,
+  setBranding,
+  setNewMonthPolicy,
+  setupPending,
+} from '../db.js';
 import { freshInstallDefaults } from '../officeRules.js';
 import { log } from '../logger.js';
 import { backupDirectory, backupFile, listBackups, pruneBackups, takeBackup } from '../backup.js';
@@ -68,6 +76,11 @@ authRouter.get('/state', (req, res) => {
     /* Whose name and logo the sign-in page carries. Public, because the
        sign-in page is shown to somebody not yet signed in. */
     brand: branding(),
+    /* A new install's first-run screen. Only a SIGNED-IN admin is told - it is
+       theirs to fill in, and anybody else would only see a screen they cannot
+       use. Not while wide open with no logins either: there is nobody for the
+       brand and finish routes to act as, so it could never be closed. */
+    setup_pending: !!actor && setupPending() && (actor.abilities || []).includes('admin'),
     signed_in: actor
       ? {
           id: actor.id,
@@ -110,6 +123,11 @@ authRouter.put('/brand', requireAbility('admin'), (req, res) => {
   } catch (err) {
     bad(res, err);
   }
+});
+
+/* Finishing or skipping the first-run screen. Either way it is not shown again. */
+authRouter.post('/setup-done', requireAbility('admin'), (req, res) => {
+  res.json({ setup: finishSetup({ skipped: !!req.body?.skipped }, req.actor?.name || 'office') });
 });
 
 /* The hours rule a NEW month opens on. A month already open keeps its own. */

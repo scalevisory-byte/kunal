@@ -16,7 +16,7 @@ import { onStaff } from '../onStaff.js';
  * ones. The salary engine counts marks and never asks what day of the week it
  * is, so nothing already marked moves.
  */
-function PolicyEditor({ value, onChange, disabled }) {
+export function PolicyEditor({ value, onChange, disabled }) {
   const policy = readPolicy(value);
   const alt = policy.alternate;
 

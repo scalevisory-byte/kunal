@@ -2253,6 +2253,27 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The first-run setup screen - selling step 3 (v2.61.0)
+
+Dinesh: *"step 3 start karo"*. `frontend/src/components/Setup.jsx`, `setupState`/`setupPending`/
+`finishSetup`/`ensureSetupDone` at the end of `db.js` (`settings.setup_done`),
+`POST /api/auth/setup-done` (admin), `setup_pending` on `GET /api/auth/state`.
+
+- **Shown only to an admin** (or anybody, while the install is wide open with no logins - they ARE
+  the admin), only while `setup_done` is not stored. App.jsx renders it after the forced password
+  change and before the office, never for a staff login or in the single-file build.
+- **`ensureSetupDone()` runs at load and marks done any database with a period or an employee** -
+  BOOKNFLY's install being updated never sees it (`already_running: true`, by "the v2.61.0 update").
+  A stored answer is never replaced. Opening a month from the wizard does NOT end it - the staff step
+  comes after the month; only Finish or Skip does.
+- **It decides nothing of its own.** Steps reuse: `<Brand>` (Admin → Brand), `POST /companies` +
+  `/companies/branches`, `<PolicyEditor>` (now exported from WeeklyOff.jsx) patched onto every
+  company's `weekly_off`, `POST /periods` with hours/shift/lunch/PT, `<OfficeRules>` (which now draws
+  no "Open →" without `onGo`). A test lists the only routes the screen may call.
+- PT choices: Gujarat 12,000/200, none (0/0), or typed. Other states' slabs are step 6.
+- The last step finishes and lands on Employees (`openFor 'new'` = the joining form; `'import'`
+  scrolls to the staff Excel import, new) or Admin. Tests: `backend/test/firstRunSetup.test.js`.
+
 ### Brand and office rules - getting ready for a second client (v2.60.0)
 
 Dinesh: *"how can i sale to this multiple client"* -> *"haan 1 aur 2 start karo"* (step 1 the brand,

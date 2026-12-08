@@ -32,6 +32,7 @@ import TimeSheet from './components/TimeSheet.jsx';
 import Admin from './components/admin/Admin.jsx';
 import MyPage from './components/MyPage.jsx';
 import ChangePassword from './components/ChangePassword.jsx';
+import Setup from './components/Setup.jsx';
 import People from './components/people/People.jsx';
 import AssetsTab from './components/AssetsTab.jsx';
 import Renewals from './components/people/Renewals.jsx';
@@ -236,6 +237,8 @@ function Shell() {
   // cannot do - the server refuses it regardless, so this is courtesy rather
   // than the control.
   const [me, setMe] = useState(null);
+  // A new install's first-run screen, for an admin (Setup.jsx).
+  const [setupPending, setSetupPending] = useState(false);
   /*
    * ASK BEFORE FETCHING.
    *
@@ -493,6 +496,7 @@ function Shell() {
         const [, state] = await Promise.all([api.get('/config'), api.get('/auth/state')]);
         setBrand(state.brand);
         setMe(state.signed_in);
+        setSetupPending(!!state.setup_pending);
         setAuthed(true);
       } catch (err) {
         if (!(err instanceof AuthError)) setError(err.message);
@@ -659,6 +663,7 @@ function Shell() {
           try {
             const state = await api.get('/auth/state');
             setMe(state.signed_in);
+            setSetupPending(!!state.setup_pending);
           } catch {
             // Signed in but could not read the state back: carry on rather
             // than bouncing them to the login screen they just used.
@@ -686,6 +691,25 @@ function Shell() {
         onDone={async () => {
           const state = await api.get('/auth/state');
           setMe(state.signed_in);
+        }}
+      />
+    );
+  }
+
+  /*
+   * A new install opens on its setup screen, once, for an admin. The server
+   * only says `setup_pending` to an admin, and an install already running
+   * (BOOKNFLY's) is marked done on load, so it never appears there.
+   */
+  if (!STANDALONE && setupPending && me?.role !== 'employee') {
+    return (
+      <Setup
+        onError={(err) => setError(err.message)}
+        onDone={async (go) => {
+          setSetupPending(false);
+          await loadAll();
+          if (go?.tab) setTab(go.tab);
+          if (go?.employee) setOpenEmployee(go.employee);
         }}
       />
     );

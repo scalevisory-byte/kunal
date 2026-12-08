@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STANDALONE, api } from '../api.js';
 import ProfileApprovals from './ProfileApprovals.jsx';
 import { col, num, printReport } from '../printReport.js';
@@ -181,12 +181,17 @@ export default function Employees({
    * name. Cleared straight away so returning to this tab later does not
    * reopen a drawer nobody asked for.
    */
+  const bulkRef = useRef(null);
   useEffect(() => {
     if (!openFor) return;
     // 'new' is another tab's "Add employee" (People): the SAME joining form,
     // never a second one.
     if (openFor === 'new') setAdding(true);
-    else setProfileFor(openFor);
+    // 'import' is the setup screen's "Import staff from Excel".
+    else if (openFor === 'import') {
+      const at = bulkRef.current;
+      if (at) requestAnimationFrame(() => at.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    } else setProfileFor(openFor);
     onOpened?.();
   }, [openFor, onOpened]);
   // The same people, read two ways: down a list, or up a reporting line.
@@ -1338,7 +1343,9 @@ export default function Employees({
         onError={(err) => setError(err.message)}
       />
 
-      <BulkEmployees onReload={onReload} onError={(m) => (onError ? onError(m) : setError(m))} />
+      <div ref={bulkRef}>
+        <BulkEmployees onReload={onReload} onError={(m) => (onError ? onError(m) : setError(m))} />
+      </div>
 
       <PunchIdImport onReload={onReload} />
 

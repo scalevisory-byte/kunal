@@ -96,8 +96,13 @@ export default function OfficeRules({ onGo, onError }) {
                 <td className="right">
                   <button className="ghost" disabled={!known || busy === r.key} onClick={() => flip(r)}>
                     {on ? 'Switch off' : 'Switch on'}
-                  </button>{' '}
-                  <button className="link" onClick={() => onGo?.(...r.open)}>Open →</button>
+                  </button>
+                  {onGo ? (
+                    <>
+                      {' '}
+                      <button className="link" onClick={() => onGo(...r.open)}>Open →</button>
+                    </>
+                  ) : null}
                 </td>
               </tr>
             );

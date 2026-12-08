@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.60.0';
+export const VERSION = '2.61.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.61.0',
+    date: '8 Dec 2026',
+    title: 'A new installation opens on a five-step setup',
+    items: [
+      'A brand new installation now opens, for its admin, on a setup screen: the name and logo, the companies and branches, the working day and the first month, the office rules, then where to start with the staff.',
+      'The working day step sets the weekly off (alternate Saturdays included), the hours, the usual in and out, whether lunch is inside the paid day, and professional tax - Gujarat, none, or another figure - and opens the first month on them.',
+      'Each step uses the same setting its own screen uses, so anything set there can be changed later where it lives. It can be skipped, and once finished or skipped it does not come back.',
+      'This installation is already running, so it never sees it. Nothing here changes.',
+    ],
+  },
   {
     version: '2.60.0',
     date: '7 Dec 2026',
