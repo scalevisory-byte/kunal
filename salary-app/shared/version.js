@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.65.1';
+export const VERSION = '2.65.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.65.2',
+    date: '8 Dec 2026',
+    title: 'A phone punch after midnight lands on the right day',
+    items: [
+      'A punch made from a phone between midnight and 5:30 in the morning was filed under the day before - the punch button then forgot it, and its time went in as the IN of yesterday on the Attendance grid. It is now filed on the day it was made. Punches already held are moved to their right day once, when this update starts; no attendance mark or salary moves.',
+      'Clicking a day on the Attendance grid now says when somebody punched but the day shows no In and Out - usually because the page was opened before the punch - with a button to put the first and last punch on the day.',
+      'A day with nothing on it now says it looked at phone punches too, not only the punch machines.',
+    ],
+  },
   {
     version: '2.65.1',
     date: '8 Dec 2026',

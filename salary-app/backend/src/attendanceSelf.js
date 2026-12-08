@@ -207,9 +207,9 @@ export function phonePunchesForMonth({ year, month }) {
   const m = String(Number(month)).padStart(2, '0');
   const want = `${Number(year)}-${m}`;
 
-  /* `day` on the row is derived from the ISO, so it is a UTC date. A day
+  /* `day` was the UTC date until v2.65.1 and is the local one now. A day
      either side covers every local punch of this month without having to
-     trust it. */
+     trust either. */
   const from = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
   from.setUTCDate(from.getUTCDate() - 1);
   const to = new Date(Date.UTC(Number(year), Number(month), 1));
@@ -297,7 +297,10 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
    * not refuse the punch.
    */
   const stamp = at instanceof Date ? at : new Date(at);
-  const day = stamp.toISOString().slice(0, 10);
+  /* The LOCAL day (v2.65.1). The UTC date filed a punch made between
+     midnight and 05:30 in India under the day before - see rekeyPunchDays
+     in db.js. Every reader of this column asks for the local day. */
+  const day = isoOf(stamp);
 
   const allowed = punchAllowed(judgement, restrictions, { code: markOn(employee.id, day) });
   if (!allowed.ok) return { ok: false, reason: allowed.reason, judgement };

@@ -14,6 +14,7 @@ import { days, daysInMonth, isSunday, weekday } from '../format.js';
 import { leftLabel } from '../../../shared/onStaff.js';
 import { todayIso } from '../../../shared/today.js';
 import {
+  departureTime,
   formatDuration,
   dayGrace,
   minutesForMark,
@@ -1581,7 +1582,36 @@ function DayPicker({
               were typed in.
             </p>
           ) : punches ? (
-            <p className="muted small">No reader punches held for this day.</p>
+            <p className="muted small">
+              No punches held for this day — nothing from a reader, and no phone punch.
+            </p>
+          ) : null}
+
+          {/*
+            * PUNCHED, BUT NOT ON THE DAY (v2.65.1). Dinesh: "PH SE PUNCH KIYA
+            * HE TO YAHA PE DIKHNA HCIAYE NA IN OUT ME". A phone punch writes
+            * the day's In/Out by itself - but the grid on screen was loaded
+            * before it, or the month was not open when they punched. Say so,
+            * and offer to write the first and last punch here.
+            */}
+          {dayPunches.length && !entry.in_time && !entry.out_time ? (
+            <p className="warn small">
+              Punched at <strong>{dayPunches[0].at.slice(0, 5)}</strong>
+              {dayPunches.length > 1 ? <> and last at <strong>{dayPunches.at(-1).at.slice(0, 5)}</strong></> : null},
+              but In and Out above are empty — the page may have been opened before the punch (reload it).{' '}
+              <button
+                type="button"
+                className="ghost tiny"
+                onClick={() =>
+                  onChange({
+                    in_time: dayPunches[0].at.slice(0, 5),
+                    out_time: departureTime(dayPunches[0].at.slice(0, 5), dayPunches.at(-1).at.slice(0, 5)),
+                  })
+                }
+              >
+                Put them on the day
+              </button>
+            </p>
           ) : null}
         </div>
 

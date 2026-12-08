@@ -1343,6 +1343,7 @@ export const HELP = [
       'photo punch', 'selfie', 'photo', 'camera', 'branch', 'new branch', 'nayi branch', 'branch punching',
       'punch nahi dikh raha', 'punch button nahi', 'switch on', 'chalu karo',
       'photo wale punch', 'photo kaha dikhega', 'kaun phone se punch', 'phone punch kaise pata',
+      'in out nahi dikh raha', 'phone se punch kiya', 'punch kiya par dikh nahi raha',
     ],
     lines: [
       '**Two ways in, and they punch the same thing.** Somebody with a login taps **Punch IN at the top of their own dashboard**; somebody without one opens their **personal link**. Both write the same day on the same grid.',
@@ -1354,6 +1355,7 @@ export const HELP = [
       '**Which days were punched from a phone:** on the **Attendance grid** a day punched from a phone carries a small **📷** in its corner (a **📱** when no photo was taken). Click that day: under *Every punch that day* each phone punch is listed with a **photo** button, which opens it beside the photo on that person’s record. The same button is on every phone punch in **Reports → Punch log**. Photos are kept **90 days** and then removed; the punch itself stays.',
       '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Attendance → Punching setup, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
       'A new joiner can punch on day one, before any payroll month is open — the punch is kept and lands on the grid once the month is opened.',
+      '**Punched, but In/Out are empty?** A phone punch writes the day’s In and Out by itself. If the Attendance grid was already open, **reload the page**. Clicking the day also says so — *“Punched at 10:12, but In and Out above are empty”* — with **Put them on the day**, which writes the first and last punch there.',
     ],
     note: 'THE APP DOES NOT RECOGNISE FACES. The photo is evidence a person looks at; a machine that guessed wrong would cost somebody a day’s pay. The camera needs the https address — over plain http a phone will not open it. A punch from outside the fence is RECORDED and flagged, never refused. Refusing leaves somebody genuinely at a client’s office with no attendance at all, and it gets retyped from memory that evening with no record. A link can be forwarded and a phone handed over — the fence narrows it and the log makes it visible, and that is the honest limit.',
   },

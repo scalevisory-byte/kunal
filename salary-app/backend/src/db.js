@@ -13,7 +13,7 @@ import { BOOKNFLY_BRAND, logoProblem, normaliseBrand } from '../../shared/brandi
 import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/sundayDuty.js';
 import { config } from './config.js';
 import { log } from './logger.js';
-import { todayIso } from '../../shared/today.js';
+import { isoOf, todayIso } from '../../shared/today.js';
 import { setFallbackCompany } from '../../shared/fallbackCompany.js';
 import { buildNotice, cleanNotice } from '../../shared/privacyNotice.js';
 import { PT_STATES, cleanCustomRule, nextCustomCode, snapshotRules } from '../../shared/professionalTax.js';
@@ -4373,3 +4373,41 @@ export function setPrivacyNotice(input, by) {
   setSetting(PRIVACY_KEY, clean, by);
   return privacyStored();
 }
+
+/*
+ * PHONE PUNCHES FILED ON THE DAY THEY WERE MADE (v2.65.1).
+ *
+ * `punch_events.day` was the UTC date, while everything reading it asked for
+ * the LOCAL one (`todayIso()` on the punch screens, `localStamp` in the
+ * statements). In India UTC is five and a half hours behind, so a punch
+ * between midnight and 05:30 was filed under the day before: the punch
+ * button forgot it, and it landed as an IN on yesterday's grid. Dinesh,
+ * looking at a day with no In/Out after punching from a phone:
+ * "PH SE PUNCH KIYA HE TO YAHA PE DIKHNA HCIAYE NA IN OUT ME".
+ *
+ * New punches are filed on the local day (`recordPunch`). This re-keys the
+ * ones already held, once. It moves the INDEX of a punch only - no attendance
+ * row is touched, so no day already marked or paid changes.
+ */
+export function rekeyPunchDays() {
+  if (getSetting('punch_day_local')) return 0;
+  const rows = db.prepare(`SELECT id, at, day FROM punch_events`).all();
+  if (!rows.length) return 0;
+  const fix = db.prepare(`UPDATE punch_events SET day = ? WHERE id = ?`);
+  let moved = 0;
+  db.transaction(() => {
+    for (const row of rows) {
+      const local = isoOf(new Date(row.at));
+      if (local && local !== row.day) {
+        fix.run(local, row.id);
+        moved += 1;
+      }
+    }
+    db.prepare(
+      `INSERT INTO settings (key, value, by_whom) VALUES ('punch_day_local', ?, 'the v2.65.1 update')
+       ON CONFLICT(key) DO NOTHING`
+    ).run(JSON.stringify({ on: todayIso(), moved }));
+  })();
+  return moved;
+}
+rekeyPunchDays();

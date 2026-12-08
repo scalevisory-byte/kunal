@@ -2253,6 +2253,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A phone punch after midnight was filed under yesterday (v2.65.2)
+
+Dinesh, at 00:21 on the grid's day menu for the 7th: *"PH SE PUNCH KIYA HE TO YAHA PE DIKHNA
+HCIAYE NA IN OUT ME"*. `recordPunch` keyed `punch_events.day` as the **UTC** date (the v2.23
+audit had left it "on purpose") while every reader asked for the LOCAL one (`todayIso()` in
+`me.js`/`punch.js`, `localStamp` in `punchesByDay`). So a punch 00:00-05:30 IST was invisible to
+the punch button and rolled up as yesterday's IN. Now `isoOf(stamp)`; `rekeyPunchDays()` (end of
+db.js, once, `settings.punch_day_local`, written by a plain INSERT so no audit line) re-keys held
+rows and **touches no attendance row** - anything already rolled onto the wrong day stays and is
+the office's to correct. The day menu also says when punches are held but In/Out are empty (grid
+loaded before the punch, or month not open then) with **Put them on the day**, and an empty day
+says it looked at phone punches too. Tests: `backend/test/punchLocalDay.test.js` (TZ Asia/Kolkata;
+the old line fails 2).
+
 ### Photo punches on the Attendance grid (v2.65.1)
 
 Dinesh, on the live grid: *"PHOTO WALE PUNCH KESE PATA CHALENGE"*. The photos existed (v2.58.0)
