@@ -976,6 +976,19 @@ td.mark { padding: 0.1rem !important; }
   border: 1px solid var(--line);
 }
 .mark-cell.open { outline: 2px solid var(--brand); }
+/*
+ * A day punched from a phone (v2.65.1): a camera when a photo was taken with
+ * it, a phone when not. In the corner, so the mark and the hours keep their
+ * places; the photo itself opens from the day menu.
+ */
+.mark-cell { position: relative; }
+.mark-phone {
+  position: absolute; top: -0.15rem; right: -0.1rem;
+  font-size: 0.55rem; line-height: 1; font-weight: 400; pointer-events: none;
+}
+.phone-key { white-space: nowrap; }
+.picker-phone { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; gap: 0.25rem; }
+.picker-phone li { display: flex; align-items: center; gap: 0.5rem; }
 .mark-cell.code-none .mark-code { color: var(--muted); font-weight: 400; }
 .mark-minutes { font-size: 0.55rem; font-weight: 700; }
 /*

@@ -1342,6 +1342,7 @@ export const HELP = [
       'punch in', 'punch out', 'portal', 'hajri', 'andar', 'bahar',
       'photo punch', 'selfie', 'photo', 'camera', 'branch', 'new branch', 'nayi branch', 'branch punching',
       'punch nahi dikh raha', 'punch button nahi', 'switch on', 'chalu karo',
+      'photo wale punch', 'photo kaha dikhega', 'kaun phone se punch', 'phone punch kaise pata',
     ],
     lines: [
       '**Two ways in, and they punch the same thing.** Somebody with a login taps **Punch IN at the top of their own dashboard**; somebody without one opens their **personal link**. Both write the same day on the same grid.',
@@ -1350,7 +1351,7 @@ export const HELP = [
       'Office locations and the allowed distance are set in the same panel.',
       'It is off until it is switched on, and until it is, **no button appears** — on either one. **Switch it on under Attendance → Punching setup → “Staff can punch from their phone”.** No settings file to edit and no restart.',
       '**A photo with every punch.** With “A photo is needed to punch from a phone” ticked (Attendance → Punching setup), pressing Punch IN opens the **front camera**; the punch goes in with the picture. There is no gallery to pick from — it is taken there and then. Without a photo the punch is refused and says why.',
-      'The office opens it from the **photo** button on the punch log, beside the photo on that person’s record. Photos are kept **90 days** and then removed; the punch itself stays.',
+      '**Which days were punched from a phone:** on the **Attendance grid** a day punched from a phone carries a small **📷** in its corner (a **📱** when no photo was taken). Click that day: under *Every punch that day* each phone punch is listed with a **photo** button, which opens it beside the photo on that person’s record. The same button is on every phone punch in **Reports → Punch log**. Photos are kept **90 days** and then removed; the punch itself stays.',
       '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Attendance → Punching setup, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
       'A new joiner can punch on day one, before any payroll month is open — the punch is kept and lands on the grid once the month is opened.',
     ],

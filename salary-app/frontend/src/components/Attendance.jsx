@@ -27,7 +27,8 @@ import { isWeeklyOff, policyFor } from '../../../shared/weeklyOff.js';
 import ScrollFrame from './ScrollFrame.jsx';
 import AttendanceStatement from './AttendanceStatement.jsx';
 import { TimeInput } from './TimeSheet.jsx';
-import { api } from '../api.js';
+import { api, STANDALONE } from '../api.js';
+import PunchPhotoButton from './PunchPhotoView.jsx';
 import { col, num, printReport } from '../printReport.js';
 import { hoursForEmployee } from '../../../shared/lateEarly.js';
 
@@ -66,6 +67,37 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
       .then(({ holidays: list }) => setHolidays(list || []))
       .catch(() => setHolidays([]));
   }, [period?.id]);
+  /*
+   * WHICH DAYS WERE PUNCHED FROM A PHONE (v2.65.1).
+   *
+   * Dinesh, on this grid: *"PHOTO WALE PUNCH KESE PATA CHALENGE"*. The
+   * photos were in Reports -> Punch log and nowhere he was standing. One
+   * request for the month - the same one the Time tab and the in/out
+   * register read - and a camera on the day. It reads; it marks nothing and
+   * pays nothing. The single file has no phone punching, so it does not ask.
+   */
+  const [phoneDays, setPhoneDays] = useState({});
+  useEffect(() => {
+    if (STANDALONE || !period?.year) return;
+    const month = `${period.year}-${String(period.month).padStart(2, '0')}`;
+    let live = true;
+    api
+      .get(`/punches/month?month=${month}`)
+      .then(({ punches }) => {
+        if (!live) return;
+        const out = {};
+        for (const [id, byDay] of Object.entries(punches || {})) {
+          for (const [day, list] of Object.entries(byDay || {})) {
+            const phone = (list || []).filter((p) => p.phone);
+            if (!phone.length) continue;
+            out[`${id}:${day}`] = { count: phone.length, photos: phone.filter((p) => p.photo_id).length };
+          }
+        }
+        setPhoneDays(out);
+      })
+      .catch(() => live && setPhoneDays({}));
+    return () => { live = false; };
+  }, [period?.year, period?.month]);
   const saveTimer = useRef(null);
 
   const total = daysInMonth(period.year, period.month);
@@ -694,6 +726,12 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
           ))}
           <em className="muted">neither changes the pay</em>
         </span>
+        {/* The key for the camera, only once there is one on the grid. */}
+        {Object.values(phoneDays).some((p) => p.photos) ? (
+          <span className="phone-key muted small">
+            {'\u{1F4F7}'} punched from a phone with a photo — click the day to see it
+          </span>
+        ) : null}
         <button className="ghost" onClick={printMuster} disabled={!filtered.length}>
           Print the muster
         </button>
@@ -820,6 +858,7 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                     /* The day's hours, by the same reader the Time tab and
                        the payslip use — so no second opinion is possible. */
                     const worked = readTimes(entry, { deductLunch: !period.lunch_paid }).worked;
+                    const phone = phoneDays[`${row.employee_id}:${d}`];
                     return (
                       <td
                         key={d}
@@ -853,6 +892,11 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                               /* Both figures on hover, whichever is on screen. */
                               worked === null ? '' : `${formatDuration(worked)} worked`,
                               entry.minutes ? `${entry.minutes > 0 ? '+' : ''}${entry.minutes} minutes` : '',
+                              phone
+                                ? phone.photos
+                                  ? `punched from a phone, with a photo - click to see it`
+                                  : 'punched from a phone, no photo'
+                                : '',
                             ]
                               .filter(Boolean)
                               .join(' · ')
@@ -874,6 +918,11 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
                           {/* A Sunday or holiday worked reads as the day off it was
                               (v2.54.0); the work is on the Sunday tab. */}
                           <span className="mark-code">{shownMark(entry.code) || '·'}</span>
+                          {phone ? (
+                            <span className={`mark-phone${phone.photos ? ' with-photo' : ''}`} aria-hidden="true">
+                              {phone.photos ? '\u{1F4F7}' : '\u{1F4F1}'}
+                            </span>
+                          ) : null}
                           {/*
                             * Hours where the clock knows them; otherwise the
                             * ± figure, because a day with minutes typed on it
@@ -1500,6 +1549,28 @@ function DayPicker({
                 </span>
               </div>
               <p className="mono small">{punchTimes(dayPunches)}</p>
+              {/* Punched from a phone: when, from where, and the photo
+                  taken with it (v2.65.1). The face is for a person to judge. */}
+              {dayPunches.some((p) => p.phone) ? (
+                <ul className="picker-phone">
+                  {dayPunches.filter((p) => p.phone).map((p) => (
+                    <li key={`${p.at}-${p.photo_id || ''}`}>
+                      <span className="mono">{p.at.slice(0, 5)}</span>
+                      <span className="muted small">from {p.where}</span>
+                      {p.photo_id ? (
+                        <PunchPhotoButton
+                          punchId={p.photo_id}
+                          employeeId={row?.employee_id}
+                          name={picker.name}
+                          when={`${picker.day} ${date.toLocaleString('en-IN', { month: 'long' })}, ${p.at.slice(0, 5)}`}
+                        />
+                      ) : (
+                        <span className="muted small">no photo</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <p className="muted small">
                 Only the first and the last count towards the hours.
               </p>

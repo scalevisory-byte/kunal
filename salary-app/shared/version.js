@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.65.0';
+export const VERSION = '2.65.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.65.1',
+    date: '8 Dec 2026',
+    title: 'Phone punches with a photo, marked on the Attendance grid',
+    items: [
+      'A day somebody punched from their phone now carries a small camera in the corner of its square on the Attendance grid (a phone when no photo was taken), with a line saying so when you hover. The key sits beside "Under each mark".',
+      'Click that day: under "Every punch that day" each phone punch is listed with its time, whether it came from their login or their punch link, and a photo button that opens the picture beside the photo on their record.',
+      'Until now the photos were only in Reports → Punch log, which still has them. Nothing about pay or marks changes.',
+    ],
+  },
   {
     version: '2.65.0',
     date: '8 Dec 2026',

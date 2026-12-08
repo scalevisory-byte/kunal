@@ -687,7 +687,13 @@ reportsRouter.get('/punches/month', (req, res, next) => {
       const m = String(punch.at || '').match(/^\d{4}-\d{2}-(\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/);
       if (!m) continue;
       const day = Number(m[1]);
-      ((byPerson[person.id] ||= {})[day] ||= []).push({ at: m[2] });
+      /* A phone punch says so, and carries its photo by the punch's id
+         (v2.65.1): the grid marks the day with a camera. Only when present,
+         so a reader's punch is still just its time. */
+      const entry = { at: m[2] };
+      if (String(punch.raw_source || '').startsWith('phone:')) entry.phone = true;
+      if (punch.photo_id) entry.photo_id = punch.photo_id;
+      ((byPerson[person.id] ||= {})[day] ||= []).push(entry);
     }
 
     res.json({

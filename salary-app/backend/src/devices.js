@@ -625,10 +625,10 @@ export function punchesByDay(employee, { year, month }) {
    * that is the day most in need of explaining - it is why the out time is
    * blank.
    */
-  const add = (at, where) => {
+  const add = (at, where, extra) => {
     const day = Number(String(at).slice(8, 10));
     if (!Number.isFinite(day)) return;
-    (days[day] ||= []).push({ at: String(at).slice(11, 19), where });
+    (days[day] ||= []).push({ at: String(at).slice(11, 19), where, ...extra });
   };
 
   /* What the READERS saw, if any of them can reach this person at all.
@@ -664,7 +664,7 @@ export function punchesByDay(employee, { year, month }) {
    */
   if (employee?.id) {
     const mine = db.prepare(`
-      SELECT p.at AS at, p.source AS source
+      SELECT p.id AS id, p.at AS at, p.source AS source, p.photo IS NOT NULL AS has_photo
         FROM punch_events p
        WHERE p.employee_id = ?
        ORDER BY p.at
@@ -673,7 +673,13 @@ export function punchesByDay(employee, { year, month }) {
     for (const r of mine) {
       const at = localStamp(r.at);
       if (!at.startsWith(want)) continue;
-      add(at, r.source === 'portal' ? 'their login' : 'their punch link');
+      /* `phone` and the punch's own id when a photo was taken with it
+         (v2.65.1) - so the day menu on the grid can open the photo. Never
+         the file name. */
+      add(at, r.source === 'portal' ? 'their login' : 'their punch link', {
+        phone: true,
+        ...(r.has_photo ? { photo_id: r.id } : {}),
+      });
     }
   }
 

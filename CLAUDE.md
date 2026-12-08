@@ -2253,6 +2253,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Photo punches on the Attendance grid (v2.65.1)
+
+Dinesh, on the live grid: *"PHOTO WALE PUNCH KESE PATA CHALENGE"*. The photos existed (v2.58.0)
+but only in Reports -> Punch log and the corrections screen; **fifteenth-plus time for "it exists,
+but not where he is standing."** `GET /punches/month` entries now carry `phone: true` and
+`photo_id` (only when present, so a reader's punch is still `{at}`); `punchesByDay` phone rows carry
+the same. `Attendance.jsx` fetches the month once (`phoneDays`, skipped in STANDALONE) and puts
+`.mark-phone` in the cell's corner (camera with a photo, phone without), with a key beside "Under
+each mark"; the day menu lists phone punches with `PunchPhotoButton`. Display only - no mark or pay
+moves. Tests: `backend/test/photoPunchGrid.test.js`.
+
 ### The paperwork - selling step 7 (v2.65.0)
 
 Dinesh: *"step 7 start karo"*. Step 7 was defined in the original selling plan as **"a privacy
