@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Licence Maker</title>
 <!--
-  Makes a licence key for one client's HRMS install (v2.62.0).
+  Makes a licence key for one client's HRMS install (v2.62.0), and keeps a
+  register of the clients it has made keys for (v2.63.0).
 
   Runs entirely in this browser: open the file by double-clicking it. Nothing
   is sent anywhere - there is no server behind this page and it loads nothing
   from the internet. The private key is read from the file you pick and is
-  never stored.
+  never stored. The client register is kept in THIS BROWSER's storage only -
+  press Backup after every key, because clearing the browser clears it.
 
   THE PRIVATE KEY NEVER GOES ON A CLIENT'S SERVER. Anybody holding it can make
   keys for this software. Keep it on your own computer, with a copy somewhere
@@ -40,6 +42,22 @@
   .err { color: var(--bad); }
   .ok { color: var(--good); }
   .warn { border-left: 3px solid var(--bad); }
+  section.wide { width: min(76rem, calc(100vw - 2rem)); position: relative; left: 50%; transform: translateX(-50%); }
+  .tools { display: flex; flex-wrap: wrap; gap: 0 0.6rem; align-items: center; }
+  .tools label.file { margin: 0.9rem 0 0; display: inline-block; }
+  .tools label.file input { display: none; }
+  .tools label.file span { display: inline-block; font-size: 15px; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 7px; color: var(--accent); font-weight: 600; cursor: pointer; }
+  .table-wrap { overflow-x: auto; margin-top: 0.6rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.notes { white-space: normal; min-width: 12rem; }
+  td.notes input { padding: 0.2rem 0.35rem; font-size: 0.85rem; }
+  td button { margin: 0 0.3rem 0 0; padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+  .pill { display: inline-block; padding: 0 0.45rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .pill.warn { background: color-mix(in srgb, #b7791f 18%, transparent); color: #b7791f; border: 0; }
+  .pill.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
 </style>
 </head>
 <body>
@@ -60,7 +78,15 @@
   </section>
 
   <section>
-    <h2>2. The client</h2>
+    <h2>2. Paste details from the client (optional)</h2>
+    <p class="muted">On their PC: Admin → Licence → <b>Copy details for your supplier</b>. Paste what they send here and the name and install code fill themselves in - nobody retypes a code off a phone screen.</p>
+    <textarea id="paste" rows="5" placeholder="Name: Acme Travels Pvt Ltd&#10;Install code: ABCD-EFGH&#10;Version: 2.63.0&#10;People on the payroll: 42&#10;Licence: trial until 2027-01-07 (trial)"></textarea>
+    <button id="read" class="ghost">Read these details</button>
+    <p id="pasteSaid"></p>
+  </section>
+
+  <section>
+    <h2>3. The client</h2>
     <label for="client">Client's name (shown on their Licence screen)</label>
     <input id="client" placeholder="e.g. Acme Travels Pvt Ltd">
     <div class="row">
@@ -88,10 +114,27 @@
   </section>
 
   <section id="out" hidden>
-    <h2>3. The key - send this to the client</h2>
+    <h2>4. The key - send this to the client</h2>
     <textarea id="key" readonly></textarea>
     <button id="copy" class="ghost">Copy</button>
     <p class="muted">They paste it into Admin → Licence → "Use this key". It works on that install code only, until the date above. This key is safe to send; the private key is not.</p>
+  </section>
+
+  <section class="wide" id="register">
+    <h2>Your clients</h2>
+    <p class="muted">Every key made here is added to this list, one line per install code. It lives in <b>this browser only</b> - press <b>Backup</b> after every key and keep the file with the private key. Nothing here is sent anywhere.</p>
+    <div class="tools">
+      <button id="csv" class="ghost">Export to Excel (CSV)</button>
+      <button id="backup" class="ghost">Backup</button>
+      <label class="file"><input id="restore" type="file" accept=".json"><span>Restore a backup…</span></label>
+    </div>
+    <p id="regSaid" class="muted"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Client</th><th>Install code</th><th>Until</th><th>Status</th><th>Staff limit</th><th>Version</th><th>On payroll</th><th>Last key</th><th>Keys</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="regBody"></tbody>
+      </table>
+    </div>
   </section>
 
   <section>
@@ -118,6 +161,147 @@
     return btoa(bin);
   };
   const say = (el, text, cls) => { el.textContent = text; el.className = cls || 'muted'; };
+  const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  /* readSupplierDetails:start - a copy of shared/licence.js readSupplierDetails; a test runs both on one text */
+  const DETAIL_LABELS = { name: 'Name', install: 'Install code', version: 'Version', headcount: 'People on the payroll', licence: 'Licence' };
+  function readSupplierDetails(text) {
+    const out = { name: '', install: '', version: '', headcount: '', licence: '' };
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.replace(/[*_~]/g, '').trim();
+      for (const [k, label] of Object.entries(DETAIL_LABELS)) {
+        const m = line.match(new RegExp(`^${label}\\s*:\\s*(.*)$`, 'i'));
+        if (m && !out[k]) out[k] = m[1].trim() === '-' ? '' : m[1].trim();
+      }
+    }
+    const code = out.install.toUpperCase().replace(/\s+/g, '');
+    out.install = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code) ? code : '';
+    out.headcount = /^\d+$/.test(out.headcount) ? out.headcount : '';
+    return out;
+  }
+  /* readSupplierDetails:end */
+
+  /* ---- the client register: this browser's storage only ---- */
+  const REGISTER_KEY = 'hrms-licence-register-v1';
+  function loadRegister() {
+    try {
+      const rows = JSON.parse(localStorage.getItem(REGISTER_KEY) || '[]');
+      return Array.isArray(rows) ? rows.filter((r) => r && typeof r.install === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  function saveRegister(rows) {
+    try {
+      localStorage.setItem(REGISTER_KEY, JSON.stringify(rows));
+      return true;
+    } catch {
+      say($('regSaid'), 'This browser would not keep the list (private window?). Press Backup now or it will be lost.', 'err');
+      return false;
+    }
+  }
+  /** One line per install code: a new key for the same PC updates its line. */
+  function upsert(rows, patch) {
+    const at = rows.findIndex((r) => r.install === patch.install);
+    const next = at >= 0 ? { ...rows[at] } : { install: patch.install, keys: 0, notes: '' };
+    for (const [k, v] of Object.entries(patch)) if (v !== undefined && v !== '') next[k] = v;
+    const out = rows.slice();
+    if (at >= 0) out[at] = next; else out.push(next);
+    return out;
+  }
+  function daysLeft(until) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until || '')) return null;
+    const a = Date.UTC(...todayIso().split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+    const b = Date.UTC(...until.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+    return Math.round((b - a) / 86400000);
+  }
+  function statusOf(row) {
+    const d = daysLeft(row.until);
+    if (d === null) return { text: 'no key yet', cls: '' };
+    if (d < 0) return { text: `ended ${-d} days ago`, cls: 'bad' };
+    if (d <= 30) return { text: `${d} days left`, cls: 'warn' };
+    return { text: `${d} days left`, cls: 'good' };
+  }
+  const COLUMNS = [
+    ['client', 'Client'], ['install', 'Install code'], ['until', 'Valid until'], ['staff', 'Staff limit'],
+    ['version', 'Version installed'], ['headcount', 'People on payroll'], ['last_key_on', 'Last key made'],
+    ['last_key_id', 'Last key reference'], ['keys', 'Keys made'], ['details_on', 'Details last received'], ['notes', 'Notes'],
+  ];
+  function registerCsv(rows) {
+    const cell = (v) => {
+      const t = v === null || v === undefined ? '' : String(v);
+      return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const lines = [COLUMNS.map(([, h]) => h).concat('Status').map(cell).join(',')];
+    for (const r of rows) lines.push(COLUMNS.map(([k]) => cell(r[k])).concat(cell(statusOf(r).text)).join(','));
+    return '\ufeff' + lines.join('\r\n') + '\r\n';
+  }
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function drawRegister() {
+    const rows = loadRegister().sort((x, y) => (daysLeft(x.until) ?? 1e9) - (daysLeft(y.until) ?? 1e9));
+    const body = $('regBody');
+    body.textContent = '';
+    if (!rows.length) {
+      const tr = body.insertRow();
+      const td = tr.insertCell();
+      td.colSpan = 11;
+      td.className = 'muted';
+      td.textContent = 'No clients yet - the first key you make adds one.';
+      return;
+    }
+    for (const r of rows) {
+      const tr = body.insertRow();
+      const text = (v) => { tr.insertCell().textContent = v === null || v === undefined || v === '' ? '-' : String(v); };
+      text(r.client); text(r.install); text(r.until);
+      const st = statusOf(r);
+      const pill = document.createElement('span');
+      pill.className = `pill ${st.cls}`;
+      pill.textContent = st.text;
+      tr.insertCell().appendChild(pill);
+      text(r.staff ? r.staff : 'no limit'); text(r.version); text(r.headcount); text(r.last_key_on); text(r.keys);
+      const notes = tr.insertCell();
+      notes.className = 'notes';
+      const box = document.createElement('input');
+      box.value = r.notes || '';
+      box.placeholder = 'e.g. paid till March, 2 PCs';
+      box.addEventListener('change', () => { saveRegister(upsert(loadRegister(), { install: r.install, notes: box.value })); });
+      notes.appendChild(box);
+      const acts = tr.insertCell();
+      const renew = document.createElement('button');
+      renew.className = 'ghost';
+      renew.textContent = 'Renew';
+      renew.title = 'Fill the form from this client';
+      renew.addEventListener('click', () => {
+        $('client').value = r.client || '';
+        $('install').value = r.install;
+        $('staff').value = r.staff || '';
+        $('until').value = '';
+        $('id').value = '';
+        say($('said'), `Filled from ${r.client || r.install}. Pick the new end date and press Make the key.`, 'ok');
+        $('until').focus();
+        $('client').scrollIntoView({ block: 'center' });
+      });
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = 'Delete';
+      del.addEventListener('click', () => {
+        if (!confirm(`Take ${r.client || r.install} off this list? Their key keeps working; this only removes your note of it.`)) return;
+        saveRegister(loadRegister().filter((x) => x.install !== r.install));
+        drawRegister();
+      });
+      acts.append(renew, del);
+    }
+  }
+  let pastedFor = null; // what the last pasted details said, kept for the register
 
   if (!window.crypto || !crypto.subtle) {
     say($('said'), 'This browser cannot sign here. Open the file in a current Chrome, Edge or Firefox by double-clicking it.', 'err');
@@ -168,11 +352,64 @@
       const sig = await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, new TextEncoder().encode(part));
       $('key').value = `HRMS1.${part}.${b64url(new Uint8Array(sig))}`;
       $('out').hidden = false;
-      say(said, `Key made for ${client}, install ${install}, until ${until}${staff ? `, up to ${staff} people` : ', no staff limit'}.`, 'ok');
+      const before = loadRegister().find((r) => r.install === install);
+      const extra = pastedFor && pastedFor.install === install ? pastedFor : {};
+      saveRegister(upsert(loadRegister(), {
+        install, client, until, staff, last_key_on: iso, last_key_id: payload.id,
+        keys: ((before && before.keys) || 0) + 1,
+        version: extra.version, headcount: extra.headcount, details_on: extra.details_on,
+      }));
+      drawRegister();
+      say(said, `Key made for ${client}, install ${install}, until ${until}${staff ? `, up to ${staff} people` : ', no staff limit'}. Added to Your clients - press Backup there.`, 'ok');
     } catch (err) {
       say(said, `Could not sign: ${err.message}`, 'err');
     }
   });
+
+  $('read').addEventListener('click', () => {
+    const d = readSupplierDetails($('paste').value);
+    const out = $('pasteSaid');
+    if (!d.install) return say(out, 'No install code found. It is the line "Install code: ABCD-EFGH" on their Licence screen.', 'err');
+    if (d.name) $('client').value = d.name;
+    $('install').value = d.install;
+    pastedFor = { install: d.install, version: d.version, headcount: d.headcount, details_on: todayIso() };
+    const known = loadRegister().find((r) => r.install === d.install);
+    if (known) {
+      // A client already on the list: what they are running and how many
+      // people they carry is worth recording even with no new key.
+      saveRegister(upsert(loadRegister(), pastedFor));
+      drawRegister();
+      if (!$('staff').value && known.staff) $('staff').value = known.staff;
+    }
+    say(out, `${d.name || 'Client'} · ${d.install}${d.version ? ` · version ${d.version}` : ''}${d.headcount ? ` · ${d.headcount} on the payroll` : ''}${d.licence ? ` · now: ${d.licence}` : ''}${known ? ' - already on your list, updated.' : ' - new; the list gets them when you make the key.'}`, 'ok');
+  });
+
+  $('csv').addEventListener('click', () => {
+    download(`HRMS-clients-${todayIso()}.csv`, registerCsv(loadRegister()), 'text/csv');
+  });
+  $('backup').addEventListener('click', () => {
+    download(`HRMS-clients-backup-${todayIso()}.json`, JSON.stringify({ kind: REGISTER_KEY, saved_on: todayIso(), rows: loadRegister() }, null, 2), 'application/json');
+    say($('regSaid'), 'Backup downloaded. Keep it with the private key.', 'ok');
+  });
+  $('restore').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const rows = Array.isArray(data) ? data : data && Array.isArray(data.rows) ? data.rows : null;
+      if (!rows || !rows.every((r) => r && typeof r.install === 'string')) throw new Error('not a client list');
+      const now = loadRegister();
+      if (now.length && !confirm(`Replace the ${now.length} clients on this list with the ${rows.length} in the backup?`)) return;
+      saveRegister(rows);
+      drawRegister();
+      say($('regSaid'), `Restored ${rows.length} clients.`, 'ok');
+    } catch {
+      say($('regSaid'), 'That file is not a backup of this list.', 'err');
+    }
+  });
+
+  drawRegister();
 
   $('copy').addEventListener('click', async () => {
     try {

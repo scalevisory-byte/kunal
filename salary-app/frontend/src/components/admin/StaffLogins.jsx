@@ -79,7 +79,7 @@ export default function StaffLogins({ onError }) {
   };
 
   /*
-   * A new password for somebody who already has a login - "abdul and harish
+   * A new password for somebody who already has a login - "do logo
    * ka password ka kuch krke do". Staff logins are not on the Logins screen,
    * so until this there was no way to reset one at all. The server makes a
    * sayable one and hands it back once; it lands in the same "hand these

@@ -6,6 +6,9 @@
 #
 #   ./deploy/make-update.sh                 -> dist/BNFHRMS-update.zip  (screens only)
 #   ./deploy/make-update.sh --server        -> screens + backend/src + shared
+#   add --client                            -> HRMS-update-v<ver>.zip for a
+#                                              client: the same app, without
+#                                              BOOKNFLY's tunnel/domain/eSSL jobs
 #
 # Why this exists rather than a line in a document: the dashboard is built
 # into frontend/dist and then COPIED into backend/public, and forgetting the
@@ -17,7 +20,15 @@
 set -euo pipefail
 
 WITH_SERVER=false
-[ "${1:-}" = "--server" ] && WITH_SERVER=true
+CLIENT=false
+for a in "$@"; do
+  case "$a" in
+    --server) WITH_SERVER=true ;;
+    --client) CLIENT=true ;;
+    *) echo "unknown option: $a (--server, --client)"; exit 2 ;;
+  esac
+done
+if [ "$CLIENT" = true ]; then TOP="HRMS-update"; else TOP="BNFHRMS-update"; fi
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # ...../salary-app
 OUT="$HERE/dist"
@@ -42,7 +53,7 @@ if [ -n "$newest_src" ]; then
 fi
 
 say "Staging the update"
-U="$WORK/BNFHRMS-update"
+U="$WORK/$TOP"
 mkdir -p "$U"
 cp -r "$HERE/backend/public" "$U/public-new"
 cp "$HERE/deploy/windows-local/UPDATE.ps1" "$U/"
@@ -51,12 +62,14 @@ cp "$HERE/deploy/windows-local/UPDATE.ps1" "$U/"
 # of them runs by itself: UPDATE.ps1 is the only thing anybody is told to
 # double-click.
 cp "$HERE/deploy/windows-local/RETIRE-KEY.ps1" "$U/"
+if [ "$CLIENT" = false ]; then
 cp "$HERE/deploy/windows-local/ESSL-CHECK.ps1" "$U/"
 cp "$HERE/deploy/windows-local/ESSL-PULL.ps1" "$U/"
 # The address the HRMS answers on (v2.57.55, hrms.booknfly.travel). Adds the
 # hostname and sets PUBLIC_URL in .env; never removes the old one.
 cp "$HERE/deploy/windows-local/GO-LIVE.ps1" "$U/"
 cp "$HERE/deploy/windows-local/TUNNEL.ps1" "$U/"
+fi
 
 if [ "$WITH_SERVER" = true ]; then
   cp -r "$HERE/backend/src" "$U/src-new"
@@ -104,11 +117,15 @@ mkdir -p "$OUT"
 # SalarySheet (2).html copies, and the same fix: put the version where it
 # can be read without opening anything.
 VER="$(sed -n "s/.*VERSION = '\([^']*\)'.*/\1/p" "$HERE/shared/version.js" | head -1)"
-ZIP="$OUT/BNFHRMS-update-v${VER:-unknown}.zip"
+if [ "$CLIENT" = true ]; then
+  ZIP="$OUT/HRMS-update-v${VER:-unknown}.zip"
+else
+  ZIP="$OUT/BNFHRMS-update-v${VER:-unknown}.zip"
+fi
 rm -f "$OUT/BNFHRMS-update.zip" "$ZIP"
-(cd "$WORK" && zip -q -r "$ZIP" BNFHRMS-update)
+(cd "$WORK" && zip -q -r "$ZIP" "$TOP")
 
 printf '\n%s\n' "Done:  $ZIP  ($(du -h "$ZIP" | cut -f1))"
 printf '%s\n' "Built: $(date -u -r "$HERE/backend/public/index.html" '+%d %b %Y %H:%M UTC')"
-printf '%s\n' "On the server: extract it anywhere and run UPDATE.ps1 - it finds the install"
-printf '%s\n' "from the BNFHRMS scheduled task, keeps a rollback copy, and restarts."
+printf '%s\n' "On the PC: extract it anywhere and run UPDATE.ps1 - it finds the install"
+printf '%s\n' "from its scheduled task, copies the database, keeps a rollback copy, and restarts."

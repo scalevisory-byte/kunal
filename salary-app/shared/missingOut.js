@@ -46,7 +46,7 @@ export const wroteByRule = (row) => Number(row?.missing_out) === 1;
 /**
  * Days already on the grid that the rule WOULD mark today, but never did.
  *
- * Dinesh, on v2.36 with AJEETKUMAR's 27th still reading P, in 10:29 and no
+ * Dinesh, on v2.36 with RAMESHKUMAR's 27th still reading P, in 10:29 and no
  * out: *"what u done for missing punch"*. The rule only acts on what the
  * import writes FROM NOW ON, and it never overwrites a mark already stored -
  * a day imported before the update came in as P and stays P. That is

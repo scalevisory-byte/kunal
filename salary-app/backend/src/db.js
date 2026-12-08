@@ -1800,7 +1800,7 @@ export function findPeriod(year, month) {
 /*
  * THE OFFICE'S USUAL DAY CARRIES INTO A NEW MONTH (v2.57.54).
  *
- * Dinesh, on Vishal Katariya's 1 December: 10:17-19:14 with a 30-minute
+ * Dinesh, on Deepak Rana's 1 December: 10:17-19:14 with a 30-minute
  * lunch read "-33 minutes". November ran with "Lunch is inside the day"
  * ticked; December was opened from the month picker, which named only the
  * hours and the PT slab - so every column below fell back to its default
@@ -2064,7 +2064,7 @@ export function updatePayrollRow(id, patch) {
   /*
    * The salary sheet's own trail. One line per column that actually moved -
    * typing a figure and typing it again does not count as a change - so the
-   * trail answers "who put 2,363 in Suleman's Sunday pay" without filling up
+   * trail answers "who put 2,363 in one person's Sunday pay" without filling up
    * with lines that say nothing happened.
    */
   if (before && after) {
@@ -3887,7 +3887,7 @@ export function clearAttendance(periodId, employeeId) {
  * Until v2.57.54 the month picker's "Open <Month>" named only the hours and
  * the PT slab, so a month opened that way fell back to the column defaults:
  * lunch deducted, 09:30-18:30, no usual lunch. Dinesh's December did exactly
- * that while November ran with "Lunch is inside the day" - Vishal Katariya's
+ * that while November ran with "Lunch is inside the day" - Deepak Rana's
  * 10:17-19:14 day read -33 where November's rule gives -3. He installed the
  * fix and the month still read -33 ("ye abhi nahi hua"), because a fix to
  * how months are OPENED cannot reach a month already open.

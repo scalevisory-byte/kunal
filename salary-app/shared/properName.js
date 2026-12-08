@@ -1,8 +1,8 @@
 /**
  * TIDYING THE CAPITALISATION OF NAMES.
  *
- * Dinesh, pointing at the roll call: *"sab ke letters thik karo"* — ANSHIKA
- * GUPTA in capitals sitting next to Mahek Gotawala in ordinary letters,
+ * Dinesh, pointing at the roll call: *"sab ke letters thik karo"* — NEHA
+ * JOSHI in capitals sitting next to Ritu Desai in ordinary letters,
  * because eighty-five names were typed by different people over two years.
  *
  * THE RULE THE WHOLE THING RESTS ON: **only a name that is ALL CAPITALS or

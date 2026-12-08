@@ -93,7 +93,7 @@ export function punchIdReport({ people = [], seen = [] } = {}) {
    * TWO PEOPLE ON ONE NUMBER is the quiet disaster, not a tidiness problem:
    * every punch on that number lands on whichever of them the importer meets
    * first, so one person is paid for the other's attendance. Found on his real
-   * data the first time this was run (ALPESH SHUKLA enrolled as 60 and 82).
+   * data the first time this was run (RAHUL SHUKLA enrolled as 60 and 82).
    */
   const byId = new Map();
   for (const r of rows) {

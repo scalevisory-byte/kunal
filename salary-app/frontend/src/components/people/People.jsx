@@ -25,7 +25,7 @@ import Trail from './Trail.jsx';
  *               record type, listing the whole office. This is what the tab
  *               has always been and nothing has been taken out of it.
  *
- *   ONE PERSON - "what is going on with Vaibhav?" Which used to mean opening
+ *   ONE PERSON - "what is going on with Rohan?" Which used to mean opening
  *               six panels and remembering. Pick a name and you get their
  *               file, built from the SAME panels narrowed to them.
  *

@@ -428,7 +428,7 @@ reportsRouter.post('/periods/:id/monthly-status', upload.single('file'), async (
  * second idea of what that file is.
  *
  * THIS ONLY PROPOSES. The two lists are typed by different people and do not
- * agree ("AJEET UPADHYAY" against "AJEETKUMAR UPDHYAY"), and a wrong number
+ * agree ("RAMESH CHATURVEDI" against "RAMESHKUMAR CHATURVEDI"), and a wrong number
  * puts one person's attendance on another person's payslip.
  */
 reportsRouter.post('/employees/punch-ids/match', upload.single('file'), (req, res, next) => {

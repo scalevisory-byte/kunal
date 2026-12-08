@@ -16,6 +16,8 @@ import {
 import { LICENCE_PUBLIC_KEYS } from '../../shared/licenceKeys.js';
 import { allowedWhileReadOnly, licenceState, limitProblem, splitKey } from '../../shared/licence.js';
 import { todayIso } from '../../shared/today.js';
+import { VERSION } from '../../shared/version.js';
+import { branding } from './db.js';
 
 const asKeys = (list) => list.map((k) => ({
   kid: k.kid,
@@ -72,6 +74,22 @@ function licenceOnFile(options) {
 }
 
 /** Where this install stands today, for the screens and the gate. */
+/**
+ * Who this install is, in words, for the details the client sends their
+ * supplier: the company on the brand, else the first company on the books,
+ * else the brand's name. Never an employee's name.
+ */
+function clientName() {
+  try {
+    const b = branding();
+    if (b.company) return b.company;
+    const first = db.prepare('SELECT name FROM companies ORDER BY id LIMIT 1').get();
+    return first?.name || b.name || '';
+  } catch {
+    return '';
+  }
+}
+
 export function licenceNow({ today = todayIso(), keys } = {}) {
   const s = stored();
   const licence = licenceOnFile(keys ? { keys } : undefined);
@@ -80,6 +98,8 @@ export function licenceNow({ today = todayIso(), keys } = {}) {
     ...state,
     install_code: installCode(),
     headcount: payrollHeadcount(),
+    version: VERSION,
+    client_name: clientName(),
     licence: licence
       ? {
           id: licence.id, client: licence.client, issued_on: licence.issued_on,

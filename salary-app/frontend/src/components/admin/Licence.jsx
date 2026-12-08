@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
-import { LICENCE_RULES } from '../../../../shared/licence.js';
+import { LICENCE_RULES, supplierDetails } from '../../../../shared/licence.js';
 
 /**
  * Admin → Licence (v2.62.0). Where the install stands, the code to quote when
@@ -25,6 +25,7 @@ export default function Licence({ onError, onChanged }) {
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [sentCopied, setSentCopied] = useState(false);
 
   const load = async () => {
     try {
@@ -61,6 +62,18 @@ export default function Licence({ onError, onChanged }) {
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // A browser that will not copy still shows the code to read out.
+    }
+  };
+
+  // The whole block, so the supplier's Licence Maker reads it back without
+  // anybody retyping an install code off a phone screen (v2.63.0).
+  const copyDetails = async () => {
+    try {
+      await navigator.clipboard.writeText(supplierDetails(now));
+      setSentCopied(true);
+      setTimeout(() => setSentCopied(false), 1500);
+    } catch {
+      // The block is on screen to select by hand.
     }
   };
 
@@ -121,6 +134,16 @@ export default function Licence({ onError, onChanged }) {
               A key is on file but it no longer checks out, so it is being ignored. Enter the key again.
             </p>
           ) : null}
+
+          <h3>Details for your supplier</h3>
+          <p className="muted small">
+            Send this to whoever issues your keys - for a new key, a renewal or a bigger staff limit. It carries no
+            password, no key and nobody's salary.
+          </p>
+          <pre className="licence-details">{supplierDetails(now)}</pre>
+          <div className="setup-inline">
+            <button className="ghost" onClick={copyDetails}>{sentCopied ? 'Copied' : 'Copy details for your supplier'}</button>
+          </div>
 
           <h3>Enter a {l ? 'new ' : ''}key</h3>
           <textarea

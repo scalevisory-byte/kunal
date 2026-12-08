@@ -250,7 +250,7 @@ authRouter.post('/staff', requireAbility('admin'), (req, res) => {
  *
  * Staff logins live on Staff access, not on Logins, and until this route the
  * only way to reset one was the Logins screen - which does not list them.
- * HR asked for exactly that ("abdul and harish ka password ka kuch krke do")
+ * HR asked for exactly that ("do logo ka password ka kuch krke do")
  * and there was no button anywhere.
  *
  * It makes a sayable password the way a first one is made, hands it back ONCE

@@ -11,7 +11,7 @@ const listNames = (people, limit = 4) =>
  *
  * Setting the line person by person is hopeless at a hundred and fifteen, and
  * even ticking rows means doing it a department at a time. An office thinks in
- * departments - "Accounts reports to Alpesh, Operations to Arqam" - so that is
+ * departments - "Accounts reports to Rahul, Operations to Sameer" - so that is
  * what this takes.
  *
  * Three things it deliberately does NOT do:

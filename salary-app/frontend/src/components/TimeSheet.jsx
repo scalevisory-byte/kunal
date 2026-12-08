@@ -157,7 +157,7 @@ export default function TimeSheet({ period, rows, onSave, onPatchPeriod, locked,
    * the day's MARK does with them - a shortfall on a Sunday, on leave or on a
    * holiday is not charged, and a day under half is already paid at half.
    *
-   * Reading it without the mark showed ALIFAYA CHIKHALIWALA -219m against a
+   * Reading it without the mark showed FATEMA DARUWALA -219m against a
    * Sunday the payslip took nothing for. The same call now answers here, in
    * db.js, in localStore.js and in the import preview, so the four cannot
    * disagree.
@@ -458,8 +458,8 @@ export default function TimeSheet({ period, rows, onSave, onPatchPeriod, locked,
   /*
    * TICKING "LUNCH IS INSIDE THE DAY" RE-WORKS THE DAYS ALREADY STORED
    * (v2.57.54). Each day keeps the minutes it was saved with, so switching
-   * the rule alone left every clocked day carrying the old figure - Vishal
-   * Katariya's 1 December went on reading -33 after lunch stopped coming off.
+   * the rule alone left every clocked day carrying the old figure - Deepak
+   * Rana's 1 December went on reading -33 after lunch stopped coming off.
    *
    * Only a day whose stored figure is exactly what the OLD rule gives is
    * re-worked: that one came off the clock. A figure somebody typed over the

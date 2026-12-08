@@ -733,7 +733,7 @@ table.sheet tfoot td {
 thead .sticky-name, tfoot .sticky-name { z-index: 4; background: var(--line-soft); text-align: left; }
 /* v2.57.2: `table.sheet thead th` (z-index 2) out-ranks the line above, so the
    header's name cell sat UNDER the body's sticky names (z-index 3) and a row
-   scrolling up showed through it - "Hiral Khatri" where "Employee" belonged.
+   scrolling up showed through it - "Ritu Desai" where "Employee" belonged.
    The corner cells must be on top of both the header row and the name column. */
 table.sheet.lop th { white-space: normal; }
 table.sheet thead th.sticky-name, table.sheet thead th.row-no { z-index: 5; background: var(--line-soft); }
@@ -930,8 +930,8 @@ table.attendance .sticky-name { min-width: var(--name-col); max-width: var(--nam
  * A name too long for the column is cut off INSIDE the cell.
  *
  * The ellipsis belonged to the `td`, which drew it past its own right border
- * and over the code beside it - so AJEETKUMAR UPDHYAY read as "AJEETKUMAR
- * UPDHYAY." and ALIFAYA CHIKHALIWALA as "ALIFAYA CHIKHALIWALA.", which looks
+ * and over the code beside it - so RAMESHKUMAR CHATURVEDI read as "RAMESHKUMAR
+ * CHATURVEDI." and FATEMA DARUWALA as "FATEMA DARUWALA.", which looks
  * like a full stop typed into somebody's name rather than a column that is
  * too narrow. Widening alone would only move it to the next longer name, so
  * both halves are needed.
@@ -6335,9 +6335,9 @@ table.sheet.roll-table td.one-line {
 /*
  * The name column, with slack in it.
  *
- * Measured: 160px wide against a name needing 159, so ALIFAYA CHIKHALIWALA
+ * Measured: 160px wide against a name needing 159, so FATEMA DARUWALA
  * wrapped and that row alone stood 48px against the others' 32. His names run
- * past twenty characters - AJEETKUMAR UPDHYAY, NIDHEE CHAUDHARI - so this is
+ * past twenty characters - RAMESHKUMAR CHATURVEDI, NIDHEE CHAUDHARI - so this is
  * the v2.5.1 lesson again: a column sized to exactly the longest name today
  * wraps on the next person hired. One line each, cut cleanly if it ever
  * overflows, with the whole name on the title.
@@ -7756,4 +7756,5 @@ table.sheet.office-rules td { white-space: normal; vertical-align: top; }
 .licence-facts dt { color: var(--muted); }
 .licence-facts dd { margin: 0; }
 .licence-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: 0.08em; font-weight: 600; }
+.licence-details { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; background: var(--line-soft); border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 0.75rem; margin: 0.4rem 0; white-space: pre-wrap; word-break: break-word; max-width: 40rem; }
 textarea.licence-key { width: 100%; min-height: 5.5rem; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; word-break: break-all; }

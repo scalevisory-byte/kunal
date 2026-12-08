@@ -2253,6 +2253,49 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Installing and updating each client - selling step 5 (v2.63.0)
+
+Dinesh: *"step 5 start karo"*. His answers: the HRMS runs **on the client's own PC** (same kind of
+zip as BOOKNFLY's, installed over AnyDesk); updates are **one zip for every client, run with
+UPDATE.ps1** (nothing on a client's PC calls home); and **a client register in the Licence Maker**.
+Guide for him: `deploy/client/VENDOR-GUIDE.md` (never in any zip). Tests: `backend/test/clientInstall.test.js`.
+
+- **`EDITION.txt` beside the scripts decides which copy it is** (`Name`, `TaskName`, `PublicUrl`,
+  `Port`, `Lan`). **No file = BOOKNFLY's values** (BNFHRMS, port 3002, hrms.booknfly.travel), so
+  his install and his update zips behave exactly as before. INSTALL/UPDATE/START/STOP/RETIRE-KEY
+  all read it or find the task themselves.
+- `make-bundle.sh --client` -> `dist/HRMS-setup-v<ver>.zip`: folder `HRMS`, task `HRMS`, no
+  PUBLIC_URL, `Lan=yes`, only INSTALL/START/STOP/UPDATE/RETIRE-KEY + `deploy/client/README.txt`
+  (names nobody - tested). No GO-LIVE/TUNNEL/ESSL/PADHO. Plain still builds `BNFHRMS.zip`.
+  `make-update.sh --server --client` -> `HRMS-update-v<ver>.zip` without BOOKNFLY's jobs.
+- **A LEAK FIXED ON THE WAY: make-bundle.sh copied `backend` including `backend/data`** - the dev
+  database, documents and photos. It is removed in both editions (and any `salary.db*`,
+  `seed.json`, `*.pem`), and the build fails if `backend/data` survives. Tested by putting it back.
+- INSTALL: an existing `.env`'s PORT wins; otherwise the next free port within 20 (`PortBusy`), and
+  it says so. `Lan=yes` adds a firewall rule for **Domain,Private only** - never Public.
+- UPDATE: finds BNFHRMS or HRMS; **two on one PC -> stops and asks for `-TaskName`**. Reads PORT
+  and DATA_DIR from `.env`. **Copies salary.db (+ -wal/-shm) to `data\backups\salary-before-update-
+  v<old>-<stamp>.db` with the app stopped, before any folder moves; if the copy fails it restarts
+  the old app and changes nothing.**
+- **Admin -> Licence -> Copy details for your supplier**: `supplierDetails(now)` in
+  `shared/licence.js` (Name / Install code / Version / People on the payroll / Licence). `licenceNow`
+  gained `version` and `client_name` (brand company, else first company, else brand name). No key,
+  password, salary or employee name in it.
+- **Licence-Maker.html register**: localStorage `hrms-licence-register-v1`, one line per install
+  code, upserted on every key made (a blank never wipes a known value); **Paste details** fills the
+  form via a COPY of `readSupplierDetails` - a test runs both on the same text, and runs the maker's
+  own script in a `vm` box. Renew / Delete / notes, sorted by days left, **Export CSV** (BOM, quoted),
+  **Backup/Restore JSON**. Still loads nothing and fetches nothing (tested); one setItem, never the key.
+- **A SECOND LEAK, found by grepping the client zip for a seed name:** the in-app release notes
+  (`shared/version.js`), help, a tooltip and code comments named BOOKNFLY staff (written off his
+  live screens). Every client would read them under What's new, and `backend/src` + `shared` ship
+  as plain source. Replaced with made-up names (RAHUL MEHTA, NEHA JOSHI, RAMESHKUMAR CHATURVEDI...);
+  a test scans everything that ships against **sha256 hashes** of the real names, so the test does
+  not carry them either. **Write new release notes, help and comments without real staff names.**
+  CLAUDE.md and the tests are not shipped and still hold them.
+- Not built: a `--register` flag on make-licence.mjs (the HTML is the register).
+- Not yet done for selling: step 6 PT for other states, step 7 paperwork.
+
 ### A licence for each client - selling step 4 (v2.62.0)
 
 Dinesh: *"step 4 start karo"*, then three answers: **grace, then read-only**; a **30-day

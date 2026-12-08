@@ -219,3 +219,58 @@ export function newInstallCode(random = Math.random) {
   for (let i = 0; i < 8; i += 1) out += letters[Math.floor(random() * letters.length)];
   return `${out.slice(0, 4)}-${out.slice(4)}`;
 }
+
+/**
+ * WHAT THE CLIENT SENDS THE SUPPLIER (v2.63.0). Admin -> Licence copies this
+ * block; the Licence Maker's "Paste details from the client" reads it back,
+ * so the install code is never retyped off a phone screen. Plain labelled
+ * lines, because it travels over WhatsApp and gets read by people too.
+ *
+ * Deliberately NOT in it: the key itself, any login, any salary, any name of
+ * an employee. A headcount is a number.
+ */
+export const DETAIL_LABELS = Object.freeze({
+  name: 'Name',
+  install: 'Install code',
+  version: 'Version',
+  headcount: 'People on the payroll',
+  licence: 'Licence',
+});
+
+export function supplierDetails(now = {}) {
+  const l = now.licence;
+  const licence = now.mode === 'own'
+    ? 'own copy'
+    : l
+      ? `${l.client} until ${l.expires_on}${l.max_employees ? `, up to ${l.max_employees} people` : ''} (${now.mode})`
+      : `trial until ${now.ends_on || '?'} (${now.mode || 'trial'})`;
+  return [
+    `${DETAIL_LABELS.name}: ${now.client_name || '-'}`,
+    `${DETAIL_LABELS.install}: ${now.install_code || '-'}`,
+    `${DETAIL_LABELS.version}: ${now.version || '-'}`,
+    `${DETAIL_LABELS.headcount}: ${Number.isFinite(now.headcount) ? now.headcount : '-'}`,
+    `${DETAIL_LABELS.licence}: ${licence}`,
+  ].join('\n');
+}
+
+/**
+ * The reverse, for the Licence Maker. Tolerant of what WhatsApp does to a
+ * paste: stars for bold, extra spaces, a line forwarded with other chat
+ * around it. A label it cannot find comes back as '' - never a guess.
+ * Licence-Maker.html carries a copy of this function (it loads nothing);
+ * a test runs both on the same text.
+ */
+export function readSupplierDetails(text) {
+  const out = { name: '', install: '', version: '', headcount: '', licence: '' };
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/[*_~]/g, '').trim();
+    for (const [k, label] of Object.entries(DETAIL_LABELS)) {
+      const m = line.match(new RegExp(`^${label}\\s*:\\s*(.*)$`, 'i'));
+      if (m && !out[k]) out[k] = m[1].trim() === '-' ? '' : m[1].trim();
+    }
+  }
+  const code = out.install.toUpperCase().replace(/\s+/g, '');
+  out.install = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code) ? code : '';
+  out.headcount = /^\d+$/.test(out.headcount) ? out.headcount : '';
+  return out;
+}

@@ -92,8 +92,8 @@ export function hoursDecision(calcs = [], { period = null } = {}) {
      * This was one figure, the sum of `ot_salary` across everybody, and on
      * Dinesh's live November that printed as *"\u20b91,251 across 60 people"* -
      * which reads as a trivial amount and was why he reported the deduction
-     * twice. It was the NET: ASHOK MISHRA was +13,237 of overtime paid and
-     * AJEETKUMAR -3,192 of hours charged, and they cancelled.
+     * twice. It was the NET: MANOJ PANDEY was +13,237 of overtime paid and
+     * RAMESHKUMAR -3,192 of hours charged, and they cancelled.
      *
      * The module already holds that short and over are two decisions and not
      * one, for the buttons. The same is true of the figure describing them:

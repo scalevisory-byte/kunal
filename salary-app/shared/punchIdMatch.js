@@ -9,8 +9,8 @@
  *
  * NOTHING HERE IS APPLIED BY ITSELF, and that is not caution for its own
  * sake. The two lists are typed by different people and do not agree:
- * "AJEET UPADHYAY" on the machine is "AJEETKUMAR UPDHYAY" on the payroll,
- * "ALIFIYA CHIKHALIWAL" is "ALIFAYA CHIKHALIWALA". A fuzzy match that wrote
+ * "RAMESH CHATURVEDI" on the machine is "RAMESHKUMAR CHATURVEDI" on the payroll,
+ * "FATIMA DARUWAL" is "FATEMA DARUWALA". A fuzzy match that wrote
  * itself through would put one person's attendance on another person's
  * payslip, and nobody would find it until somebody queried their own pay.
  *
@@ -51,7 +51,7 @@ export function editDistance(a = '', b = '') {
 }
 
 /** Two words count as the same person's word if one is a near-miss or a
- *  prefix of the other - AJEET/AJEETKUMAR, UPDHYAY/UPADHYAY. */
+ *  prefix of the other - RAMESH/RAMESHKUMAR, CHATURVEDI/CHATURVEDI. */
 function wordsMatch(a, b) {
   if (a === b) return true;
   const long = a.length >= b.length ? a : b;
@@ -66,9 +66,9 @@ function wordsMatch(a, b) {
  *
  * Measured on the WORDS, because that is how these two lists differ: a middle
  * name present on one side, a surname spelt a letter differently, the order
- * swapped. Scored over the shorter name's words, so "AJEET UPADHYAY" against
- * "AJEETKUMAR UPDHYAY" is a strong match and "AJEET" alone against
- * "AJEET UPADHYAY" is only a partial one.
+ * swapped. Scored over the shorter name's words, so "RAMESH CHATURVEDI" against
+ * "RAMESHKUMAR CHATURVEDI" is a strong match and "RAMESH" alone against
+ * "RAMESH CHATURVEDI" is only a partial one.
  */
 export function nameScore(a, b) {
   const left = tokens(a);

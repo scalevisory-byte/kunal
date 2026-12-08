@@ -40,8 +40,8 @@ const listNames = (people, limit = 6) =>
 /**
  * TAKE THE SHOUTING OUT OF THE NAMES.
  *
- * Dinesh, looking at the roll call: *"sab ke letters thik karo"* — ANSHIKA
- * GUPTA next to Mahek Gotawala, because eighty-five names were typed by
+ * Dinesh, looking at the roll call: *"sab ke letters thik karo"* — NEHA
+ * JOSHI next to Ritu Desai, because eighty-five names were typed by
  * different people over two years.
  *
  * It SHOWS what it would do first and renames nobody until the button is
@@ -536,7 +536,7 @@ export default function Employees({
           <button
             className={tidying ? 'active' : undefined}
             onClick={() => setTidying((v) => !v)}
-            title="ANSHIKA GUPTA beside Mahek Gotawala — take the shouting out"
+            title="NEHA JOSHI beside Ritu Desai — take the shouting out"
           >
             Tidy names
           </button>

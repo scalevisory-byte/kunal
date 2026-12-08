@@ -129,8 +129,8 @@ export function wouldLoop(employees, personId, managerId) {
  * Doing this one record at a time is fine for a team of four and hopeless for
  * a hundred and fifteen, but a manager is not a religion: tick everybody,
  * choose a manager, and two things go wrong at once. The manager is almost
- * always among the people ticked - "select all, report to Vaibhav" asks
- * Vaibhav to report to himself - and anybody the manager already reports to
+ * always among the people ticked - "select all, report to Rohan" asks
+ * Rohan to report to himself - and anybody the manager already reports to
  * would close a circle.
  *
  * So the plan is worked out first and says what it will and will not do. The

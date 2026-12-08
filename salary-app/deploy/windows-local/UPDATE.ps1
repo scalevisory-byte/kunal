@@ -1,4 +1,4 @@
-# BOOKNFLY HRMS - update the app to a newer build.
+# HRMS - update the app to a newer build (BOOKNFLY's own copy or a client's).
 #
 # It swaps the code and the screens and restarts. YOUR DATA IS NOT
 # TOUCHED: the database, the uploads, backend\.env and the installed
@@ -15,26 +15,35 @@
 #   1. Put this file and those folders ANYWHERE, together.
 #   2. Right-click this file -> Run with PowerShell.
 #
-# It finds the running HRMS by asking Windows where the BNFHRMS scheduled
-# task points, so it does not matter which folder you put this in - and it
-# cannot update some other copy of the app by mistake.
+# It finds the running HRMS by asking Windows where its scheduled task
+# points - BNFHRMS on BOOKNFLY's server, HRMS on a client's PC - so it does
+# not matter which folder you put this in, and it cannot update some other
+# copy of the app by mistake. If a PC somehow has both, it stops and asks
+# for -TaskName rather than choosing.
+#
+# Before anything is swapped it copies the database into data\backups, named
+# for the version it is leaving, because the new version may change the
+# database's shape when it first starts and there is no going back from that
+# without a copy.
 #
 # PLAIN ASCII ONLY - Windows PowerShell 5.1 reads a BOM-less UTF-8 file as
 # ANSI, so one accented character can break the whole script.
 
 param(
-  [string]$Port = '3002',
-  [string]$TaskName = 'BNFHRMS'
+  [string]$Port = '',
+  [string]$TaskName = ''
 )
 
 # ---- Administrator ----------------------------------------------------
 $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   Write-Host 'Asking for Administrator...'
-  Start-Process powershell -Verb RunAs -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"",
-    '-Port', $Port, '-TaskName', $TaskName
-  )
+  # An empty value is left out rather than passed: an empty argument is
+  # dropped on the way and would shift the next one into its place.
+  $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+  if ($Port) { $relaunch += @('-Port', $Port) }
+  if ($TaskName) { $relaunch += @('-TaskName', $TaskName) }
+  Start-Process powershell -Verb RunAs -ArgumentList $relaunch
   return
 }
 
@@ -103,6 +112,17 @@ try {
   # than one copy of the app on this server (an older attempt is still
   # lying about), and updating the wrong one changes nothing while
   # reporting success - which is worse than failing.
+  if (-not $TaskName) {
+    $known = @('BNFHRMS', 'HRMS') | Where-Object { Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue }
+    $known = @($known)
+    if ($known.Count -gt 1) {
+      throw ("This PC has more than one HRMS task: " + ($known -join ', ') + ".`r`n" +
+             "  Nothing has been changed. Say which one to update, e.g.`r`n" +
+             "    .\UPDATE.ps1 -TaskName " + $known[0])
+    }
+    $TaskName = if ($known.Count -eq 1) { $known[0] } else { 'HRMS' }
+  }
+  Write-Host "Service (task): $TaskName"
   $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   $backend = $null
   if ($task) {
@@ -129,6 +149,19 @@ try {
   $root = Split-Path -Parent $backend   # ...\app
   Write-Host "Updating:      $root"
 
+  # The port and the data folder are whatever THIS install was given: a
+  # client's PC may be on 3003 because something else had 3002.
+  $envFile = Join-Path $backend '.env'
+  $dataDir = $null
+  if (Test-Path $envFile) {
+    $pm = Select-String -Path $envFile -Pattern '^\s*PORT\s*=\s*(\d+)' | Select-Object -First 1
+    if ($pm -and -not $Port) { $Port = $pm.Matches[0].Groups[1].Value }
+    $dm = Select-String -Path $envFile -Pattern '^\s*DATA_DIR\s*=\s*(.+?)\s*$' | Select-Object -First 1
+    if ($dm) { $dataDir = $dm.Matches[0].Groups[1].Value }
+  }
+  if (-not $Port) { $Port = '3002' }
+  if (-not $dataDir) { $dataDir = Join-Path (Split-Path -Parent $root) 'data' }
+
   # What is running now, so going backwards is visible rather than silent.
   $liveVersion = $null
   $liveFile = Join-Path $root 'shared\version.js'
@@ -146,7 +179,7 @@ try {
       # and reports success, which is the worst of both.
       throw "This zip is OLDER than what is installed (v$zipVersion over v$liveVersion).`r`n" +
             "  Nothing has been changed. You almost certainly extracted an older`r`n" +
-            "  BNFHRMS-update zip - check the newest one in Downloads.`r`n" +
+            "  update zip - check the newest one in Downloads.`r`n" +
             "  To go back on purpose, use the -old-<date> folders beside the app."
     }
     if ($z -eq $l) {
@@ -190,10 +223,38 @@ try {
   }
   if ($held.Count) { Start-Sleep -Seconds 2 }
 
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+
+  # ---- a copy of the database first ----------------------------------
+  #
+  # Taken with the app stopped, so the file is whole. The -wal and -shm
+  # files ride along because SQLite may still hold the last writes in them.
+  # If the copy cannot be made, nothing is updated: an update that changes
+  # the database's shape with no copy behind it cannot be undone.
+  $db = Join-Path $dataDir 'salary.db'
+  if (Test-Path $db) {
+    $bk = Join-Path $dataDir 'backups'
+    New-Item -ItemType Directory -Force -Path $bk | Out-Null
+    $from = if ($liveVersion) { "v$liveVersion" } else { 'old' }
+    $copy = Join-Path $bk ("salary-before-update-" + $from + "-" + $stamp + ".db")
+    try {
+      Copy-Item $db $copy -ErrorAction Stop
+      foreach ($side in @('-wal', '-shm')) {
+        if (Test-Path ($db + $side)) { Copy-Item ($db + $side) ($copy + $side) -ErrorAction Stop }
+      }
+      Write-Host "  database copied to $copy"
+    } catch {
+      Start-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+      throw ("Could not copy the database before updating, so nothing was changed.`r`n" +
+             "  " + $_.Exception.Message)
+    }
+  } else {
+    Write-Host "  (no database at $db yet - nothing to copy)"
+  }
+
   # Every old folder is kept, not deleted, until all the new ones are in
   # place - so a failure half way through puts the whole lot back rather
   # than leaving the office with half an app.
-  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
   $moved = @()
   try {
     foreach ($f in $found) {

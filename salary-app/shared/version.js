@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.62.0';
+export const VERSION = '2.63.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.63.0',
+    date: '8 Dec 2026',
+    title: 'Installing and updating at another company',
+    items: [
+      'Admin → Licence has a "Copy details for your supplier" button: the name, the install code, the version and how many people are on the payroll, in a few lines to send on WhatsApp when asking for a key. It carries no password, no key and nobody\'s salary.',
+      'An installation at another company is now its own setup file: it runs under its own name, picks a free port by itself, lets the other PCs in that office open it, and carries none of this office\'s addresses or attendance-machine tools.',
+      'Updating now copies the database before anything is changed, finds the installation by itself, and stops if it cannot make that copy.',
+      'The release notes and help no longer name anybody from this office - they are shown on every installation, including other companies\'.',
+      'This installation updates exactly as before.',
+    ],
+  },
   {
     version: '2.62.0',
     date: '8 Dec 2026',
@@ -132,7 +144,7 @@ export const CHANGELOG = [
     date: '5 Dec 2026',
     title: 'December put right by itself: lunch inside the day',
     items: [
-      'A month opened before 2.57.54 started with lunch coming off the hours, even where the month before had "Lunch is inside the day". Installing this update puts such a month right once: it takes the month before\'s lunch rule and usual timings, and every clocked day is worked out again. Vishal Katariya\'s 1 December goes from -33 to -3.',
+      'A month opened before 2.57.54 started with lunch coming off the hours, even where the month before had "Lunch is inside the day". Installing this update puts such a month right once: it takes the month before\'s lunch rule and usual timings, and every clocked day is worked out again. A 10:17-19:14 day with a 30-minute lunch goes from -33 to -3.',
       'Only where nobody changed that setting by hand - a month whose lunch rule somebody set is left exactly as it is. A locked month is never touched, and a figure typed over the clock is left as typed. Each change is on the audit trail as "the v2.57.56 update".',
     ],
   },
@@ -1102,7 +1114,7 @@ export const CHANGELOG = [
     date: '27 Nov 2026',
     title: 'Leave through the manager, HR’s approvals, and the office’s list of twenty',
     items: [
-      '**Leave now goes manager first, then the office.** Where somebody’s reporting manager has a login, the office cannot approve their leave until the manager has backed it — the request reads “waiting for ALPESH SHAH”. Nobody is stuck: somebody with no manager, or whose manager has no login, is decided by the office as before.',
+      '**Leave now goes manager first, then the office.** Where somebody’s reporting manager has a login, the office cannot approve their leave until the manager has backed it — the request reads “waiting for RAHUL MEHTA”. Nobody is stuck: somebody with no manager, or whose manager has no login, is decided by the office as before.',
       '**The leave balance is shown at every step** — to the employee when they apply, to their manager beside the request (“Casual leave: 7 left · this takes 2 · 5 after”), and to the office on the approvals list. A manager also sees what each of their people has left.',
       '**The manager and the office are told.** A manager’s own page opens with “2 requests from your team are waiting for you”; the office sees a count in the top bar. Nothing is sent by WhatsApp or email — it is on the screen, and re-checked every minute.',
       '**Leave is 7 days at a time at most.** A longer application is refused with the reason.',
@@ -1411,7 +1423,7 @@ export const CHANGELOG = [
     items: [
       '**The date is in the table header now**, under *Employee* \u2014 `EMPLOYEE / MON 23 NOVEMBER`. The header sticks to the top as you scroll, so the day can no longer scroll away from the rows it belongs to.',
       'Dinesh compared a row off this tab with the same person on the attendance grid and asked how one of them could have two different out times. They were **two different days**: the date picker had scrolled off the top of the screen.',
-      '**In the month view it names the person instead** \u2014 `DAY / SUHANI KAPADNIS` \u2014 because there the first column already IS the day.',
+      '**In the month view it names the person instead** \u2014 `DAY / RAHUL MEHTA` \u2014 because there the first column already IS the day.',
     ],
   },
   {
@@ -1485,7 +1497,7 @@ export const CHANGELOG = [
     date: '23 Nov 2026',
     title: 'Long names fit the attendance grid',
     items: [
-      '**A long name no longer runs into the Code column on the attendance grid.** AJEETKUMAR UPDHYAY read as *\u201cAJEETKUMAR UPDHYAY.\u201d* and ALIFAYA CHIKHALIWALA as *\u201cALIFAYA CHIKHALIWALA.\u201d* \u2014 that full stop was not part of anybody\u2019s name, it was the column cutting the name off and drawing the \u2026 past its own border. It read as a typo in somebody\u2019s name.',
+      '**A long name no longer runs into the Code column on the attendance grid.** RAMESHKUMAR CHATURVEDI read as *\u201cRAMESHKUMAR CHATURVEDI.\u201d* and FATEMA DARUWALA as *\u201cFATEMA DARUWALA.\u201d* \u2014 that full stop was not part of anybody\u2019s name, it was the column cutting the name off and drawing the \u2026 past its own border. It read as a typo in somebody\u2019s name.',
       'The name column is wider, and a name still too long for it is now cut off **inside** the cell with a proper \u2026 \u2014 widening alone would only have moved the problem to the next longer name. On a phone the column narrows again and the Code column follows it.',
       'Nothing else changed: no figure, no mark and no pay. One day fewer fits on screen at a time, which the grid scrolls past as it always did.',
     ],
@@ -1522,7 +1534,7 @@ export const CHANGELOG = [
     date: '23 Nov 2026',
     title: 'Where a day\u2019s minutes came from \u2014 and nobody is charged for a day still running',
     items: [
-      '**ANOTHER ONE THAT WAS COSTING MONEY.** People still at work were being handed a departure and charged a shortfall. ANURAG VERMA read in 10:49, out 15:37 and **\u2212252 minutes** at twenty past four, with two hours of his day left to run. Last night\u2019s release caught the clearest case \u2014 a last punch that is the return from lunch \u2014 but somebody with only two punches was still being judged.',
+      '**ANOTHER ONE THAT WAS COSTING MONEY.** People still at work were being handed a departure and charged a shortfall. One person read in 10:49, out 15:37 and **\u2212252 minutes** at twenty past four, with two hours of the day left to run. Last night\u2019s release caught the clearest case \u2014 a last punch that is the return from lunch \u2014 but somebody with only two punches was still being judged.',
       'The rule now is the one sentence that is always true: **you cannot have finished your day before your day\u2019s length has gone by.** Until then the departure is not known, nothing is charged and nothing is paid, and the row says **still in** rather than flagging a missing out time. The evening\u2019s pull writes the real departure.',
       'It only ever looks at today, so no day in the past can move.',
       '**Click a day on the attendance grid and it now says where its minutes came from** \u2014 asked for exactly that way. The four clock times, the sum in words (*\u201c8h 05m worked against 9h 00m expected, after taking the 40-minute lunch out = \u221255 minutes\u201d*), and every punch the reader recorded that day. It sits at the TOP of the menu, above the marks, because it is why you clicked.',
@@ -1611,7 +1623,7 @@ export const CHANGELOG = [
     date: '23 Nov 2026',
     title: 'A Sunday pays no overtime, and a punch-totals report',
     items: [
-      '**Hours on a Sunday no longer pay overtime.** A Sunday is paid BY THE DAY on the Sunday register \u2014 six hours on it earns the whole day \u2014 so paying the clock as well paid the same work twice. ASHOK MISHRA did 10h 11m on Sunday 22 November and drew a full day\u2019s Sunday rate AND 71 minutes of overtime on his salary.',
+      '**Hours on a Sunday no longer pay overtime.** A Sunday is paid BY THE DAY on the Sunday register \u2014 six hours on it earns the whole day \u2014 so paying the clock as well paid the same work twice. Somebody who did 10h 11m on a Sunday drew a full day\u2019s Sunday rate AND 71 minutes of overtime on their salary.',
       'It covers the weekly off, a weekly off worked, a holiday and a holiday worked. **Leave is not in it, and neither is Official Duty** \u2014 somebody out on the company\u2019s business who puts in eleven hours is doing a working day somewhere else.',
       '**No month already paid moves.** A figure already stored on a day stays until that day is saved again. An open month still carrying it says so on the Sunday register, names who, prices it, and has one button to clear it.',
       'And on the Sunday register: **a Sunday the clock puts under six hours can now be paid half a day or nothing, in one click** \u2014 the office picks which, and it is written as the ordinary Amount on their row, where it can be seen and typed over.',
@@ -1636,10 +1648,10 @@ export const CHANGELOG = [
     title: 'One punch is not a twenty-four hour shift',
     items: [
       '**A day with only ONE punch read as a whole day on the premises.** The readers are door locks, so a day normally carries many punches and the earliest counts as the arrival and the latest as the departure. Somebody who went through the door once has only an arrival \u2014 and that one minute was being written into BOTH the in and the out column, which the hours then read as a shift from 10:50 to 10:50 the following day.',
-      'On the live November month that showed as **24h 00m worked and +900 minutes of overtime** on ABDULHAK BHENSWALA, ASHOK MISHRA, ANURAG VERMA, ASHUTOSH JHA and AXAY DHADUK \u2014 fifteen hours of overtime each, for one punch.',
+      'On the live November month that showed as **24h 00m worked and +900 minutes of overtime** on five people \u2014 fifteen hours of overtime each, for one punch.',
       '**No payslip moved**, because the import sends the minutes it worked out and the server does not recalculate them. It was still a mine waiting to go off: editing any such day on the Time tab would have saved the 900 minutes for real.',
       'Now a single punch writes the arrival and leaves the departure **blank**, which is the honest record \u2014 nobody can say when they left. The day is still Present and nothing is charged or paid for hours nobody can measure. **Reports \u2192 Missing punch** lists those days so the office can type the real out time in.',
-      '**The Time tab now judges a day by its MARK, not by the clock alone.** A Sunday, a holiday or a day on leave was showing a shortfall the payslip never took \u2014 ALIFAYA CHIKHALIWALA read \u2212219m against a Sunday that cost her nothing. Worse, typing a time onto such a day **saved** that deduction, which the biometric import deliberately refuses to write. The screen, the save, the server and the import now all ask the same question.',
+      '**The Time tab now judges a day by its MARK, not by the clock alone.** A Sunday, a holiday or a day on leave was showing a shortfall the payslip never took \u2014 One person read \u2212219m against a Sunday that cost them nothing. Worse, typing a time onto such a day **saved** that deduction, which the biometric import deliberately refuses to write. The screen, the save, the server and the import now all ask the same question.',
     ],
   },
   {
@@ -1724,7 +1736,7 @@ export const CHANGELOG = [
     items: [
       '**Why nothing was matching.** The punch spool carries a reader number and **no name at all**, and nobody on the staff list had that number \u2014 the office codes are `BNF-EMP-0043` and the reader says `128`. So every punch belonged to nobody.',
       '**Employees \u2192 Punch IDs from the machine\u2019s report.** Upload the same `BasicWorkDurationReport` the attendance import takes: its **Emp. Code** is that number, with the name beside it. The app works out who is who.',
-      '**NOTHING IS SAVED UNTIL IT IS TICKED, and that matters.** The two lists are typed by different people and do not agree \u2014 *AJEET UPADHYAY* on the machine is *AJEETKUMAR UPDHYAY* on the payroll, *ALIFIYA CHIKHALIWAL* is *ALIFAYA CHIKHALIWALA*. An exact name arrives ticked; anything less arrives **unticked** with the match percentage and what differs. A wrong tick puts one person\u2019s attendance on another person\u2019s payslip.',
+      '**NOTHING IS SAVED UNTIL IT IS TICKED, and that matters.** The two lists are typed by different people and do not agree \u2014 *RAMESH CHATURVEDI* on the machine is *RAMESHKUMAR CHATURVEDI* on the payroll, *FATIMA DARUWAL* is *FATEMA DARUWALA*. An exact name arrives ticked; anything less arrives **unticked** with the match percentage and what differs. A wrong tick puts one person\u2019s attendance on another person\u2019s payslip.',
       '**Two numbers pointing at one person tick neither** \u2014 somebody enrolled twice on the machine, and one of those numbers is somebody else. A number already on somebody else is refused **by name**, and a number already on the record is never silently replaced.',
       'It also names **who is on the machine but not on the staff list** (left, or never added) and **who is on the staff list with no number at all** \u2014 those are the people whose attendance will not arrive.',
       '**A punch can no longer overrule a mark somebody decided.** Leave, a holiday, a weekly off worked, a day at home: the clock times still land, but the mark stays. Somebody on casual leave who came in for ten minutes would otherwise have had their CL turned into a present day and taken off the leave register with it.',
@@ -2651,7 +2663,7 @@ export const CHANGELOG = [
       '**The register is typed in like a sheet.** Kind, name, serial, department, cost and the warranty date are cells now — change one and it saves, with no drawer and no form. Only what actually changed is sent.',
       '**Company, department and kind filters** on the register itself, offering only what the register really holds. They were on the asset dashboard, which is no use to somebody already standing on the register.',
       '**Generate codes** is on the register too, not only under Lists — that is where you can see which rows still wear their spreadsheet’s ID.',
-      '**Employees → Tidy names** takes the shouting out: ANSHIKA GUPTA becomes Anshika Gupta. It shows every change first and renames nobody until you press the button. A name somebody has already mixed — McDonald, D’Souza — is left exactly as it is, because there is no telling a deliberate capital from an accidental one.',
+      '**Employees → Tidy names** takes the shouting out: NEHA JOSHI becomes Neha Joshi. It shows every change first and renames nobody until you press the button. A name somebody has already mixed — McDonald, D’Souza — is left exactly as it is, because there is no telling a deliberate capital from an accidental one.',
       '**Time → Import from Excel** reads your own sheet of in and out times, with Lunch out / Lunch in as well if you keep them. It is the SAME importer Reports uses for the attendance machine, so a day read off a file and a day typed by hand are judged identically — a second importer would mean two sets of rules about what a short day is.',
       'The **roll call fills the screen** instead of ending two thirds of the way across.',
       'One fix worth knowing: a warranty date typed into the register used to leave the row marked red against the OLD date until the page was reloaded — a detail read and a list read were answering differently about the same asset.',

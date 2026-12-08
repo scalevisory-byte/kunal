@@ -1,3 +1,11 @@
 # Stop the HRMS. Right-click -> Run with PowerShell.
-Stop-ScheduledTask -TaskName 'BNFHRMS'
-Write-Host 'Stopped.'
+# The task's name comes from EDITION.txt beside this file (HRMS on a client's
+# PC); without it this is BOOKNFLY's copy, BNFHRMS.
+$TaskName = 'BNFHRMS'
+$edFile = Join-Path $PSScriptRoot 'EDITION.txt'
+if (Test-Path $edFile) {
+  $m = Select-String -Path $edFile -Pattern '^\s*TaskName\s*=\s*(\S+)' | Select-Object -First 1
+  if ($m) { $TaskName = $m.Matches[0].Groups[1].Value }
+}
+Stop-ScheduledTask -TaskName $TaskName
+Write-Host "Stopped $TaskName."

@@ -8,7 +8,7 @@
  *
  *     Company:            BNF
  *     Sl   Emp. Code  Name              1 Th  2 F  3 St  4 S  5 M  ...
- *     1    3          AJEET UPADHYAY    P     P    P     WO   P    ...
+ *     1    3          RAMESH CHATURVEDI    P     P    P     WO   P    ...
  *
  * Dependency-free: the caller hands over a workbook already read into plain
  * rows, so the server and the browser read a file exactly the same way.
@@ -232,7 +232,7 @@ export function readSheet(name, rows) {
  * The **Basic Work Duration** export: one BLOCK per person rather than one row.
  *
  *     Days          1 S    2 M    3 T    4 W   ...
- *     Emp. Code:  3        Emp. Name:   AJEET UPADHYAY
+ *     Emp. Code:  3        Emp. Name:   RAMESH CHATURVEDI
  *     Status        WO     P      P      P
  *     InTime               13:21  15:33  13:23
  *     OutTime              16:19  19:39  19:06

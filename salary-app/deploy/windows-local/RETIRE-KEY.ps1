@@ -1,4 +1,4 @@
-# BOOKNFLY HRMS - retire the shared office password (APP_PASSWORD)
+# HRMS - retire the shared office password (APP_PASSWORD)
 #
 # APP_PASSWORD is a master key. Anyone holding it is full Admin with NO NAME
 # on them: the audit trail records everything they do as "the API key", so
@@ -26,19 +26,25 @@
 # ANSI, so one accented character can break the whole script.
 
 param(
-  [string]$Port = '3002',
-  [string]$TaskName = 'BNFHRMS'
+  [string]$Port = '',
+  [string]$TaskName = ''
 )
 
 # ---- Administrator ----------------------------------------------------
 $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   Write-Host 'Asking for Administrator...'
-  Start-Process powershell -Verb RunAs -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"",
-    '-Port', $Port, '-TaskName', $TaskName
-  )
+  $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+  if ($Port) { $relaunch += @('-Port', $Port) }
+  if ($TaskName) { $relaunch += @('-TaskName', $TaskName) }
+  Start-Process powershell -Verb RunAs -ArgumentList $relaunch
   return
+}
+
+# BNFHRMS on BOOKNFLY's server, HRMS on a client's PC.
+if (-not $TaskName) {
+  $known = @(@('BNFHRMS', 'HRMS') | Where-Object { Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue })
+  $TaskName = if ($known.Count -ge 1) { $known[0] } else { 'BNFHRMS' }
 }
 
 $ErrorActionPreference = 'Stop'
@@ -52,7 +58,7 @@ try {
   $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if (-not $task) {
     Write-Host "  No scheduled task called $TaskName on this machine."
-    Write-Host '  Nothing was changed. Is this the BNF server?'
+    Write-Host '  Nothing was changed. Is the HRMS installed on this PC?'
     Read-Host 'Enter to close'
     return
   }
@@ -70,6 +76,10 @@ try {
   }
 
   $lines = [IO.File]::ReadAllLines($envFile)
+  if (-not $Port) {
+    $pl = @($lines | Where-Object { $_ -match '^\s*PORT\s*=\s*(\d+)' }) | Select-Object -First 1
+    $Port = if ($pl -and ($pl -match '(\d+)\s*$')) { $Matches[1] } else { '3002' }
+  }
   $keyLines = @($lines | Where-Object { $_ -match '^\s*APP_PASSWORD\s*=' })
   if ($keyLines.Count -eq 0) {
     Write-Host ''

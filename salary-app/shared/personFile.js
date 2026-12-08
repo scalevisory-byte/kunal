@@ -5,7 +5,7 @@ import { todayIso } from './today.js';
  * The People tab was panel-first: a screen per record type, each listing
  * everybody. That is the right shape for "which claims are waiting", and it
  * stays. It is the wrong shape for the question an office actually asks -
- * "what is going on with Vaibhav?" - which needed six screens and a memory.
+ * "what is going on with Rohan?" - which needed six screens and a memory.
  *
  * This module answers that question. It ASSEMBLES, it never recalculates and
  * it stores nothing: every figure here was written by the panel that owns it.

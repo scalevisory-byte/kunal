@@ -519,7 +519,7 @@ function Field({ f, value, disabled = false, starred, problem, companies, branch
             title={disabled ? 'the same as the present address — untick to type a different one' : undefined}
             onChange={(e) => onChange(e.target.value)}
             /* ONE FORMAT FOR A NAME. Dinesh: "Name in single format, case
-               letter sab ke sahi karne he". ANSHIKA GUPTA and mahek gotawala
+               letter sab ke sahi karne he". NEHA JOSHI and ritu desai
                both become the same shape as they are typed - on leaving the
                box, where the person typing can see it and put it back. A name
                already in mixed case (McDonald, D'Souza) is left alone: nobody

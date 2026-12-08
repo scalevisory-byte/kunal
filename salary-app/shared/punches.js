@@ -334,7 +334,7 @@ export function punchesToMarks({
      * Dinesh on the Time tab at 16:14: *"out time abhi bhi aa raha he"*. The
      * lunch-return case was caught in v2.0.0, but somebody with only two
      * punches was still handed a departure and CHARGED a shortfall while they
-     * were at their desk - ANURAG VERMA read 10:49 to 15:37 and −252 minutes
+     * were at their desk - NIKHIL SETHI read 10:49 to 15:37 and −252 minutes
      * on a day with two hours left to run.
      *
      * Only ever today, and only until their own day's length has gone by, so

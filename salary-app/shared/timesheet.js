@@ -181,8 +181,8 @@ export function readTimes(times = {}, { deductLunch = true } = {}) {
    * Somebody who touched the reader once has an arrival and no departure, and
    * the importer writes the same minute into both columns. Read as `out - in`
    * that is 0, and `gross <= 0` then wrapped it to a whole day: his live Time
-   * tab showed ABDULHAK BHENSWALA in at 10:50, out at 10:50, "24h 00m worked,
-   * +900m" - fifteen hours of overtime for one tap, and ASHOK MISHRA's month
+   * tab showed IMRAN LAKDAWALA in at 10:50, out at 10:50, "24h 00m worked,
+   * +900m" - fifteen hours of overtime for one tap, and MANOJ PANDEY's month
    * reading 317h against a 234h target.
    *
    * The same minute on both sides means there is only one punch, so the
@@ -330,7 +330,7 @@ const LATEST_FINISH = 22 * 60;
  * he"*. v2.0.0 caught the clearest case - a last punch that is the return
  * from lunch - but people with only two punches were still being handed a
  * departure and CHARGED A SHORTFALL while they were sitting at their desks.
- * ANURAG VERMA read 10:49 to 15:37 and −252 minutes at 16:14, on a day with
+ * NIKHIL SETHI read 10:49 to 15:37 and −252 minutes at 16:14, on a day with
  * two hours of it left to run.
  *
  * The rule is the one sentence that is always true: **you cannot have
@@ -477,7 +477,7 @@ export function minutesForMark(
    *
    * A Sunday is paid BY THE DAY on the Sunday register - six hours on it
    * earns the whole day. Paying the clock as well would pay the same work
-   * twice: his ASHOK MISHRA did 10h 11m on Sunday 22 November and drew a
+   * twice: his MANOJ PANDEY did 10h 11m on Sunday 22 November and drew a
    * full day's Sunday rate AND 71 minutes of overtime on his salary.
    *
    * The set is deliberately narrow (see PAID_BY_THE_DAY): the weekly off,

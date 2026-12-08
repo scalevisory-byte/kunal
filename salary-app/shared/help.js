@@ -488,7 +488,7 @@ export const HELP = [
     lines: [
       'The employee signs in and opens **Leave**. They pick the kind (casual, sick, privilege, unpaid, a few hours off, or work from home), the dates, and say why.',
       'A week off is ONE application and one decision, not seven.',
-      'The page shows **how much leave they have left**, and each application says whose turn it is \u2014 \u201cwith ALPESH SHAH\u201d or \u201cwith the office\u201d.',
+      'The page shows **how much leave they have left**, and each application says whose turn it is \u2014 \u201cwith RAHUL MEHTA\u201d or \u201cwith the office\u201d.',
       '**It goes to their reporting manager first, then the office.** Leave is granted only after both. Somebody with no manager is decided by the office alone.',
       'At most **7 days** in one application.',
       'They can see what they asked for and its status on the same page, and take it back until the office approves it.',
@@ -518,7 +518,7 @@ export const HELP = [
     lines: [
       'Anyone with people reporting to them gets a **My team** tab in their own login: what their team has asked for, and Approve / Reject.',
       'A manager’s approval is a **recommendation**. It goes to the office, and the office confirms it — only then does it reach attendance.',
-      '**Leave has to go through the manager first.** While it is with them the office’s list reads “waiting for ALPESH SHAH” and offers only Reject. The office can approve outright only where nobody manages that person, or the manager has no login.',
+      '**Leave has to go through the manager first.** While it is with them the office’s list reads “waiting for RAHUL MEHTA” and offers only Reject. The office can approve outright only where nobody manages that person, or the manager has no login.',
       'The manager is **told**: their page opens with “2 requests from your team are waiting for you”, and the tab carries the count.',
       'Beside each request is that person’s **leave balance** — what they have left, what this takes, what is left after — and the team list shows what each person has left.',
       'A manager’s **reject ends it** there. A refusal costs nothing and does not need confirming twice.',
@@ -1276,7 +1276,7 @@ export const HELP = [
       'spelling', 'tidy', 'case', 'naam', 'akshar', 'chote bade',
     ],
     lines: [
-      'ANSHIKA GUPTA sitting next to Mahek Gotawala happens when eighty-five names are typed by different people over two years.',
+      'NEHA JOSHI sitting next to Ritu Desai happens when eighty-five names are typed by different people over two years.',
       '**Employees → Tidy names** shows what it would change — every name, before and after — and renames nobody until you press the button.',
       'Initials stay capitals (A. K. Sharma), a hyphen and an apostrophe are joins inside one name (Jean-Paul, D’Souza), and two spaces become one.',
       'Only the staff list changes. Payslips, attendance and every report read the name from there, so they follow — nothing already paid moves.',
@@ -1376,12 +1376,12 @@ export const HELP = [
     id: 'licence',
     title: 'The licence, the trial and the staff limit',
     tab: 'admin',
-    keywords: ['licence', 'license', 'key', 'licence key', 'trial', 'expiry', 'expired', 'renew', 'read only', 'read-only', 'install code', 'staff limit', 'limit', 'renewal', 'chalu', 'band', 'khatam'],
+    keywords: ['licence', 'license', 'key', 'licence key', 'trial', 'expiry', 'expired', 'renew', 'read only', 'read-only', 'install code', 'staff limit', 'limit', 'renewal', 'chalu', 'band', 'khatam', 'supplier', 'copy details', 'update', 'version'],
     lines: [
       '**Admin → Licence** shows this installation\'s **install code**, whose licence it runs on, **until when**, and how many people it covers.',
       'A **new installation** runs as a **30-day trial**. A licence warns from **30 days** before its end date, and keeps working for **15 days** after it.',
       'After that the software is **read-only** until a new key is put in: everything can still be seen, printed and exported, signing in works and **punches are still collected** - only new entries and changes stop.',
-      'To renew, send the install code to whoever issues keys, paste the key you get into **Use this key**. Spaces or line breaks from WhatsApp do not matter.',
+      'To renew, press **Copy details for your supplier** and send that text to whoever issues keys (it carries the install code, the version and the headcount - no password, no key, no salary); paste the key you get into **Use this key**. Spaces or line breaks from WhatsApp do not matter.',
       'A key may cover a number of **people on the payroll**. A draft and somebody marked off the payroll are not counted. Past the limit, adding somebody is refused; mark a leaver as left to make room.',
     ],
     note: 'Nothing is ever locked away: a read-only install still shows, prints and exports every record, and nobody already on the payroll is taken off it by a limit.',

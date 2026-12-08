@@ -6,7 +6,13 @@
 # Dinesh asked for it this way ("github pe kuch nahi chahiye, Arrohan aur TAJ
 # wala jaisa"), which also means the server never reaches out for anything.
 #
-#   ./deploy/make-bundle.sh            -> dist/BNFHRMS.zip
+#   ./deploy/make-bundle.sh            -> dist/BNFHRMS.zip            (BOOKNFLY's own)
+#   ./deploy/make-bundle.sh --client   -> dist/HRMS-setup-v<ver>.zip  (any other client)
+#
+# The two differ only in EDITION.txt, which the Windows scripts read for the
+# service name, the port, whether there is a public address, and whether other
+# PCs in the office should reach it. The client copy ships no BOOKNFLY tunnel,
+# domain or eSSL scripts, and a README with nobody's name in it.
 #
 # Three things in here are easy to forget and silently fatal, which is why
 # this is a script and not a list of steps in a document:
@@ -21,6 +27,14 @@
 #      because npm found the server's Node 24 on PATH.
 #
 set -euo pipefail
+
+EDITION="bnf"
+for a in "$@"; do
+  case "$a" in
+    --client) EDITION="client" ;;
+    *) echo "unknown option: $a (only --client)"; exit 2 ;;
+  esac
+done
 
 NODE_VER="v22.13.1"      # ABI 127, which is what the prebuilt binary below is for
 NODE_ABI="127"
@@ -55,12 +69,19 @@ if [ -n "$newest_src" ]; then
   echo "backend/public is older than $newest_src - the build did not take"; exit 1
 fi
 
+VER="$(node -p "require('fs').readFileSync('$HERE/shared/version.js','utf8').match(/VERSION\\s*=\\s*'([^']+)'/)[1]")"
+if [ "$EDITION" = "client" ]; then TOP="HRMS"; ZIP="HRMS-setup-v${VER}.zip"; else TOP="BNFHRMS"; ZIP="BNFHRMS.zip"; fi
+
 say "Staging the app"
-B="$WORK/BNFHRMS"
+B="$WORK/$TOP"
 mkdir -p "$B/app" "$B/node"
 cp -r "$HERE/backend" "$B/app/backend"
 cp -r "$HERE/shared"  "$B/app/shared"
 rm -rf "$B/app/backend/node_modules" "$B/app/backend/test" "$B/app/backend/.env" "$B/app/backend/Dockerfile"
+# The development database, uploaded documents, photos and backups live in
+# backend/data. None of it is anybody's to ship - least of all to a client.
+rm -rf "$B/app/backend/data"
+find "$B/app" \( -name 'salary.db*' -o -name 'seed.json' -o -name '*.pem' \) -exec rm -f {} + 2>/dev/null || true
 
 say "Installing the packages it will actually run with"
 (cd "$B/app/backend" && npm install --omit=dev --no-audit --no-fund >/dev/null)
@@ -85,12 +106,25 @@ cp "$WORK/node-${NODE_VER}-win-x64/node.exe" "$B/node/node.exe"
 file "$B/node/node.exe" | grep -q "MS Windows" || { echo "that is not a Windows node.exe"; exit 1; }
 
 say "Scripts and the guide"
-cp "$HERE/deploy/windows-local/"*.ps1 "$HERE/deploy/windows-local/PADHO.txt" "$B/"
+if [ "$EDITION" = "client" ]; then
+  for f in INSTALL START STOP UPDATE RETIRE-KEY; do cp "$HERE/deploy/windows-local/$f.ps1" "$B/"; done
+  cp "$HERE/deploy/client/README.txt" "$B/README.txt"
+  printf 'Name=HRMS\r\nTaskName=HRMS\r\nPublicUrl=\r\nPort=3002\r\nLan=yes\r\n' > "$B/EDITION.txt"
+  if grep -rli 'booknfly' "$B"/*.txt >/dev/null 2>&1; then echo "the client README names BOOKNFLY"; exit 1; fi
+else
+  cp "$HERE/deploy/windows-local/"*.ps1 "$HERE/deploy/windows-local/PADHO.txt" "$B/"
+  printf 'Name=BOOKNFLY HRMS\r\nTaskName=BNFHRMS\r\nPublicUrl=https://hrms.booknfly.travel\r\nPort=3002\r\nLan=no\r\n' > "$B/EDITION.txt"
+fi
+test ! -e "$B/app/backend/data" || { echo "backend/data would have shipped"; exit 1; }
 
 say "Zipping"
 mkdir -p "$OUT"
-rm -f "$OUT/BNFHRMS.zip"
-(cd "$WORK" && zip -q -r "$OUT/BNFHRMS.zip" BNFHRMS)
+rm -f "$OUT/$ZIP"
+(cd "$WORK" && zip -q -r "$OUT/$ZIP" "$TOP")
 
-printf '\n%s\n' "Done:  $OUT/BNFHRMS.zip  ($(du -h "$OUT/BNFHRMS.zip" | cut -f1))"
-printf '%s\n' "Copy it to the server, extract into E:\\BNFHR, run INSTALL.ps1."
+printf '\n%s\n' "Done:  $OUT/$ZIP  ($(du -h "$OUT/$ZIP" | cut -f1))"
+if [ "$EDITION" = "client" ]; then
+  printf '%s\n' "Copy it to the client's PC, extract it (e.g. C:\\HRMS), run INSTALL.ps1 as administrator."
+else
+  printf '%s\n' "Copy it to the server, extract into E:\\BNFHR, run INSTALL.ps1."
+fi
