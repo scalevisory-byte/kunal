@@ -23,6 +23,7 @@
  * come to disagree about what the day said.
  */
 
+import { fallbackCompany } from './fallbackCompany.js';
 /* ---------------- housekeeping ---------------- */
 
 /** His three verdicts, in his words. `ok` is the only one that is not a flag. */
@@ -163,7 +164,7 @@ const pretty = (iso) => {
  * register anybody reads twice.
  */
 export function dailyReportText({
-  day, company = 'BOOKNFLY', areas = [], inspections = [], visitors = [], courier = [],
+  day, company = fallbackCompany(), areas = [], inspections = [], visitors = [], courier = [],
 } = {}) {
   const stats = dayStats({ areas, inspections, visitors, courier });
   const lines = [];
@@ -262,7 +263,7 @@ export const monthName = (month) => {
 };
 
 /** The monthly summary as the text he pastes into the group. */
-export function monthSummaryText(summary = {}, { company = 'BOOKNFLY' } = {}) {
+export function monthSummaryText(summary = {}, { company = fallbackCompany() } = {}) {
   const lines = [];
   lines.push(`*${String(company).toUpperCase()} FRONT OFFICE MONTHLY SUMMARY*`);
   lines.push(monthName(summary.month));

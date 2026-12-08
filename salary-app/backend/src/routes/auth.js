@@ -29,13 +29,18 @@ import {
   branding,
   finishSetup,
   newMonthPolicy,
+  privacyFacts,
+  privacyNotice,
+  privacyStored,
   setBranding,
+  setPrivacyNotice,
   setNewMonthPolicy,
   setupPending,
 } from '../db.js';
 import { freshInstallDefaults } from '../officeRules.js';
 import { enterKey, licenceForScreen, licenceNow } from '../licence.js';
 import { log } from '../logger.js';
+import { noticeProblems } from '../../../shared/privacyNotice.js';
 import { backupDirectory, backupFile, listBackups, pruneBackups, takeBackup } from '../backup.js';
 
 /*
@@ -124,6 +129,27 @@ authRouter.post('/setup', (req, res) => {
 authRouter.put('/brand', requireAbility('admin'), (req, res) => {
   try {
     res.json({ brand: setBranding(req.body || {}, req.actor?.name || 'office') });
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+/*
+ * The privacy notice (v2.65.0). Reading it is PUBLIC: it is read on the
+ * sign-in page, by somebody filling in a joining form before they have a
+ * login, and by a candidate applying - and it names no employee, only who to
+ * contact. Only an admin changes it, and an admin also gets back what they
+ * typed and anything that would leave it unhelpful.
+ */
+authRouter.get('/privacy', (_req, res) => res.json({ notice: privacyNotice() }));
+authRouter.get('/privacy/edit', requireAbility('admin'), (_req, res) => {
+  const stored = privacyStored();
+  res.json({ stored, problems: noticeProblems(stored), facts: privacyFacts(), notice: privacyNotice() });
+});
+authRouter.put('/privacy', requireAbility('admin'), (req, res) => {
+  try {
+    const stored = setPrivacyNotice(req.body || {}, req.actor?.name || 'office');
+    res.json({ stored, problems: noticeProblems(stored), facts: privacyFacts(), notice: privacyNotice() });
   } catch (err) {
     bad(res, err);
   }

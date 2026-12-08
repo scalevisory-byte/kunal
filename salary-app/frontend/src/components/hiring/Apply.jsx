@@ -1,3 +1,4 @@
+import { PrivacyLink } from '../PrivacyNotice.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 
@@ -288,7 +289,8 @@ export default function Apply({ ref_no }) {
           </div>
         </form>
         <p className="note" style={{ marginTop: '1rem' }}>
-          Reference {vacancy.ref_no}. Your details are used only to put you forward for jobs.
+          Reference {vacancy.ref_no}. Your details are used only to decide on your application —{' '}
+          <PrivacyLink />.
         </p>
       </section>
     </div>

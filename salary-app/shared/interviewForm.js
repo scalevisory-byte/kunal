@@ -63,7 +63,7 @@ export const QUESTIONS = [
   { key: 'about', q: 'Tell me about yourself.' },
   { key: 'strengths', q: 'What are your key strengths?' },
   { key: 'weaknesses', q: 'What are your weaknesses?' },
-  { key: 'why_booknfly', q: 'Why do you want to join BOOKNFLY?' },
+  { key: 'why_booknfly', q: 'Why do you want to join {company}?' },
   { key: 'why_leaving', q: 'Why are you leaving your current or previous job?' },
   { key: 'goals', q: 'What are your career goals?' },
   { key: 'role', q: 'What do you know about this job role?' },
@@ -73,6 +73,16 @@ export const QUESTIONS = [
 ];
 
 export const QUESTION_KEYS = QUESTIONS.map((q) => q.key);
+
+/**
+ * A question as it is asked: {company} becomes the opening's own company
+ * (v2.65.0). It used to say BOOKNFLY on every client's form. The key stays
+ * why_booknfly - renaming it would orphan every answer already recorded.
+ */
+export function askText(q, company) {
+  const name = String(company ?? '').replace(/\s+/g, ' ').trim();
+  return String(q?.q ?? '').replace('{company}', name || 'us');
+}
 
 /* ---------------- the declaration ---------------- */
 

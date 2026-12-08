@@ -1,3 +1,4 @@
+import { fallbackCompany } from './fallbackCompany.js';
 import { safeLogo } from './logoUri.js';
 import { qrSvg } from './qr.js';
 import { duration, visitMinutes } from './frontOffice.js';
@@ -45,7 +46,7 @@ export const passFileName = (visitor = {}) =>
  * @param qr       the qrcode-generator factory, handed in
  * @param office   what to print above the number
  */
-export function visitorPassHtml(visitor = {}, { logo, qr, office = 'BOOKNFLY' } = {}) {
+export function visitorPassHtml(visitor = {}, { logo, qr, office = fallbackCompany() } = {}) {
   const mark = safeLogo(logo);
   const code = visitor.pass_no && qr ? qrSvg(visitor.pass_no, { qr, sizeMm: 24, ecc: 'Q' }) || '' : '';
   const minutes = visitMinutes(visitor);

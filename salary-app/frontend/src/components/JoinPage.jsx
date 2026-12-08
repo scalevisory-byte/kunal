@@ -1,3 +1,4 @@
+import { PrivacyLink } from './PrivacyNotice.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { SECTIONS, fieldApplies } from '../../../shared/employeeMaster.js';
@@ -281,7 +282,8 @@ export default function JoinPage({ token }) {
 
       <p className="muted small join-foot">
         This link is personal to you and expires on {data.expires_on || 'the date the office set'}.
-        Anybody who has the link can open this form, so do not pass it on.
+        Anybody who has the link can open this form, so do not pass it on. What happens to what you
+        give us: <PrivacyLink />.
       </p>
     </div>
   );

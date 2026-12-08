@@ -4,6 +4,7 @@ import {
   ADDRESS_PARTS,
   MAX_REFERENCES,
   QUESTIONS,
+  askText,
   REFERENCE_TYPES,
   ROUND_NAMES,
   SECTIONS,
@@ -309,7 +310,7 @@ export function InterviewFormPanel({ interviewId, onClose, onSaved, onError, onT
               <div className="iv-questions">
                 {QUESTIONS.map((q, i) => (
                   <label className="field wide" key={q.key}>
-                    <span>{i + 1}. {q.q}</span>
+                    <span>{i + 1}. {askText(q, data.company)}</span>
                     <textarea
                       rows={2}
                       value={form.answers?.[q.key] ?? ''}

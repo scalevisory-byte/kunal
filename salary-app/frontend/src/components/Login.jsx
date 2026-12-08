@@ -1,3 +1,4 @@
+import { PrivacyLink } from './PrivacyNotice.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { clearToken, setToken } from '../api.js';
 import { logoOf, setBrand, useBrand } from '../brand.js';
@@ -534,6 +535,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
 
           <footer className="signin-foot">
             <span>{brand.footer ? <>{brand.footer} &nbsp;|&nbsp; </> : null}HRMS v1.0</span>
+            <span><PrivacyLink /></span>
             <span>Together Towards Excellence</span>
           </footer>
         </div>

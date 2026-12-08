@@ -2128,6 +2128,11 @@ a.button-like:hover { color: var(--text); background: var(--line-soft); }
 @media print {
   body { background: #fff; }
 
+  /* The privacy notice prints on its own: the page behind it stays off the paper. */
+  body:has(.pn-backdrop) > #root { display: none !important; }
+  .pn-backdrop { position: static; background: none; padding: 0; overflow: visible; }
+  .pn-modal { box-shadow: none; width: 100%; }
+
   /*
    * A BUILT REPORT REPLACES THE PAGE. While `printing-report` is on the
    * body, the app is not printed at all and the document is - which is why
@@ -7768,3 +7773,34 @@ textarea.licence-key { width: 100%; min-height: 5.5rem; font: inherit; font-fami
 .pt-slabs li { margin: 0.1rem 0; }
 table.sheet.pt-where { width: auto; min-width: min(100%, 32rem); }
 table.sheet.pt-where select, table.sheet.pt-where input { min-width: 10rem; }
+
+/* ---- the privacy notice (v2.65.0) ---- */
+button.pn-link {
+  border: none; background: none; padding: 0; font: inherit; color: inherit;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px;
+  cursor: pointer;
+}
+button.pn-link:hover { text-decoration-color: var(--brand); }
+.modal.pn-modal { width: min(44rem, 100%); white-space: normal; text-align: left; color: var(--text); }
+.pn-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.pn-head h2 { margin: 0; }
+.pn-head p { margin: 0.15rem 0 0; }
+.pn-body { line-height: 1.5; font-size: 0.92rem; }
+.pn-section h3 { margin: 1rem 0 0.3rem; font-size: 0.95rem; }
+.pn-section p { margin: 0.3rem 0; }
+.pn-section ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+.pn-section li { margin: 0.15rem 0; }
+.pn-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+.pn-foot .muted { margin-left: auto; }
+.pn-admin { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.pn-admin .pn-preview { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; max-height: 75vh; overflow: auto; }
+.pn-admin textarea { width: 100%; font: inherit; }
+@media (max-width: 900px) { .pn-admin { grid-template-columns: minmax(0, 1fr); } }
+.pn-admin label.pn-own { display: flex; flex-direction: row; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; font-weight: 600; }
+/* The global input rule gives a checkbox a border, background and padding,
+   which replaces the native tick with an empty box - handed back here. */
+.pn-admin label.pn-own input[type='checkbox'] {
+  flex: 0 0 auto; width: 0.95rem; height: 0.95rem; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; appearance: auto;
+}
+.pn-admin > div > label:not(.pn-own) { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.6rem 0; }

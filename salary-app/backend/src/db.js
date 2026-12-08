@@ -14,6 +14,8 @@ import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/su
 import { config } from './config.js';
 import { log } from './logger.js';
 import { todayIso } from '../../shared/today.js';
+import { setFallbackCompany } from '../../shared/fallbackCompany.js';
+import { buildNotice, cleanNotice } from '../../shared/privacyNotice.js';
 import { PT_STATES, cleanCustomRule, nextCustomCode, snapshotRules } from '../../shared/professionalTax.js';
 import { MISSING_OUT_CODE, MISSING_OUT_KEY, missingOutRule } from '../../shared/missingOut.js';
 import { DEFAULT_AUTO_ABSENT, normaliseAutoAbsent } from '../../shared/autoAbsent.js';
@@ -4089,7 +4091,12 @@ export const punchSwitch = () => {
  * already has months in it, so his install looks exactly as it did.
  */
 export const BRAND_KEY = 'branding';
-export const branding = () => normaliseBrand(getSetting(BRAND_KEY, null));
+export const branding = () => {
+  const brand = normaliseBrand(getSetting(BRAND_KEY, null));
+  // A letter with no company of its own falls back to this one (v2.65.0).
+  setFallbackCompany(brand.company);
+  return brand;
+};
 export function setBranding(input, by) {
   const now = branding();
   const next = { ...now };
@@ -4318,4 +4325,51 @@ export function takeCurrentPtRules(periodId, by) {
     to_value: `state rules as of ${todayIso()}`,
   });
   return getPeriod(periodId);
+}
+
+/*
+ * THE PRIVACY NOTICE (v2.65.0) - shared/privacyNotice.js. What the office
+ * typed (who to contact, how long records are kept, or its own text) plus
+ * what this install actually does, read live, so a rule switched on later
+ * reaches the notice without anybody remembering to edit it.
+ */
+export const PRIVACY_KEY = 'privacy_notice';
+export const privacyStored = () => cleanNotice(getSetting(PRIVACY_KEY, null) || {});
+
+const anyRow = (sql) => {
+  try {
+    return !!db.prepare(sql).get();
+  } catch {
+    return false; // the table belongs to a module not loaded here
+  }
+};
+
+export function privacyFacts() {
+  const photo = punchPhotoRule();
+  const phone = punchSwitch().on;
+  return {
+    company: branding().company,
+    phone_punch: phone,
+    punch_photo: phone && photo.required,
+    photo_days: photo.keep_days,
+    hiring: anyRow(`SELECT 1 FROM vacancies LIMIT 1`),
+    devices:
+      !!(process.env.BIZCOMPASS_DIR || '').trim() ||
+      anyRow(`SELECT 1 FROM punch_devices LIMIT 1`) ||
+      anyRow(`SELECT 1 FROM device_punches LIMIT 1`),
+  };
+}
+
+export function privacyNotice() {
+  const row = db.prepare(`SELECT updated_at, by_whom FROM settings WHERE key = ?`).get(PRIVACY_KEY);
+  return {
+    ...buildNotice(privacyStored(), privacyFacts()),
+    updated_at: row?.updated_at || null,
+  };
+}
+
+export function setPrivacyNotice(input, by) {
+  const clean = cleanNotice({ ...privacyStored(), ...(input || {}) });
+  setSetting(PRIVACY_KEY, clean, by);
+  return privacyStored();
 }

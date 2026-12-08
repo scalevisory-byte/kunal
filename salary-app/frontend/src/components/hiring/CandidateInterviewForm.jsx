@@ -5,6 +5,7 @@ import {
   ADDRESS_PARTS,
   CANDIDATE_SECTIONS,
   QUESTIONS,
+  askText,
   DECLARATION,
   SECTIONS,
   sameAsCurrent,
@@ -123,7 +124,7 @@ export default function CandidateInterviewForm({ token }) {
             {section.questions ? (
               QUESTIONS.map((q, i) => (
                 <label className="field wide" key={q.key}>
-                  <span>{i + 1}. {q.q}</span>
+                  <span>{i + 1}. {askText(q, page.company)}</span>
                   <textarea
                     rows={2}
                     value={answers[q.key] ?? ''}

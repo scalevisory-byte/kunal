@@ -19,6 +19,7 @@
  * that line and must never be sent to a candidate's screen.
  */
 
+import { fallbackCompany } from './fallbackCompany.js';
 import { OPTION_KEYS } from './questionBank.js';
 import { esc, page } from './interviewPrint.js';
 
@@ -177,7 +178,7 @@ export function answerSheetHtml({ attempt = {}, candidate = {}, paper = {}, comp
   return page(
     `${candidate.name || 'Candidate'} — answer sheet`,
     `<div class="head">
-       <h1>${esc(company || 'BOOKNFLY')}</h1>
+       <h1>${esc(company || fallbackCompany())}</h1>
        <p class="muted">Written test — answer sheet</p>
      </div>
      <table>

@@ -19,7 +19,8 @@
  * come from summarise() exactly as the screen shows them.
  */
 
-import { ADDRESS_PARTS, DECLARATION, QUESTIONS, SECTIONS, roundLabel } from './interviewForm.js';
+import { fallbackCompany } from './fallbackCompany.js';
+import { ADDRESS_PARTS, DECLARATION, QUESTIONS, askText, SECTIONS, roundLabel } from './interviewForm.js';
 import { PARAMETERS, RATINGS, ratingLabel, summarise } from './interviewEval.js';
 
 export const esc = (v) =>
@@ -93,7 +94,7 @@ export const page = (title, body) => `<!doctype html>
 
 export const header = (c) => `
   <div class="head">
-    <h1>${esc(c.company || 'BOOKNFLY')}</h1>
+    <h1>${esc(c.company || fallbackCompany())}</h1>
     <p class="muted">${esc(c.title)}</p>
   </div>
   <table>
@@ -145,7 +146,7 @@ export function interviewFormBody({ context = {}, form = {}, candidate = {}, ref
       return `<h2>${esc(section.title)}</h2>${asked
         .map(
           (q, i) =>
-            `<div class="qa"><div class="q">${i + 1}. ${esc(q.q)}</div><div class="a">${esc(
+            `<div class="qa"><div class="q">${i + 1}. ${esc(askText(q, context.company))}</div><div class="a">${esc(
               form.answers[q.key]
             )}</div></div>`
         )

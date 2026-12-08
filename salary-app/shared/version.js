@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.64.0';
+export const VERSION = '2.65.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.65.0',
+    date: '8 Dec 2026',
+    title: 'A privacy notice for staff, joiners and applicants',
+    items: [
+      'Admin → Privacy notice: what this HRMS keeps about people, why, who sees it, how long it is kept, and who to ask. The office fills in the contact person and how long records are kept after somebody leaves - or pastes its own lawyer\'s text instead - with a preview beside the boxes.',
+      'The notice is written from what this install actually does: the photo taken at a phone punch is mentioned only if one is taken, with the days it is really kept; phone locations only if phone punching is on; job applications only if the office hires through the app. Switch a rule on and the notice follows by itself.',
+      'Linked from the sign-in page, the staff portal (beside Help), the joining form a new joiner fills in, and the job application page. It needs no login to read and names nobody but the contact person. It can be printed or copied for a notice board or WhatsApp group.',
+      'It asks nobody to tick anything - keeping records to employ and pay somebody does not need consent - and it is a starting text, not legal advice: have it checked.',
+      'Letters, interview forms, visitor passes and the front desk summary that have no company of their own now fall back to the company set in Admin → Brand instead of BOOKNFLY. On this install that is still BOOKNFLY, so nothing printed here changes.',
+      'The interview form\'s "Why do you want to join...?" now names the opening\'s own company.',
+    ],
+  },
   {
     version: '2.64.0',
     date: '8 Dec 2026',

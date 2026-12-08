@@ -1,3 +1,4 @@
+import { fallbackCompany } from './fallbackCompany.js';
 import { longDate } from './offer.js';
 import { safeLogo } from './logoUri.js';
 
@@ -127,7 +128,7 @@ ${body}
 
 const header = (company, mark, title, issued) => `  <div class="head">
     ${mark ? `<img src="${mark}" alt="${esc(company)}">` : ''}
-    <h1>${esc(company || 'BOOKNFLY')}</h1>
+    <h1>${esc(company || fallbackCompany())}</h1>
     <p class="muted">${esc(title)}</p>
   </div>
   <div class="ref">
@@ -188,7 +189,7 @@ export function relievingLetterHtml({
   ${note ? `<p>${esc(note)}</p>` : ''}
   <p>We wish them every success in their future assignments.</p>
   <div class="sign">
-    <div>For ${esc(company || 'BOOKNFLY')}<br><span class="muted">${esc(
+    <div>For ${esc(company || fallbackCompany())}<br><span class="muted">${esc(
       signedBy || 'Authorised signatory'
     )}</span></div>
   </div>`
@@ -216,7 +217,7 @@ export function experienceLetterHtml({
   <p>
     This is to certify that <strong>${esc(employee.name)}</strong>${
       employee.code ? ` (${esc(employee.code)})` : ''
-    } was employed with ${esc(company || 'BOOKNFLY')} from
+    } was employed with ${esc(company || fallbackCompany())} from
     <strong>${esc(longDate(employee.joined_on))}</strong> to
     <strong>${esc(longDate(exit.last_working_day))}</strong>${served ? `, a period of ${esc(served)}` : ''}.
   </p>
@@ -235,7 +236,7 @@ export function experienceLetterHtml({
   ${note ? `<p>${esc(note)}</p>` : ''}
   <p>This certificate is issued at their request.</p>
   <div class="sign">
-    <div>For ${esc(company || 'BOOKNFLY')}<br><span class="muted">${esc(
+    <div>For ${esc(company || fallbackCompany())}<br><span class="muted">${esc(
       signedBy || 'Authorised signatory'
     )}</span></div>
   </div>`

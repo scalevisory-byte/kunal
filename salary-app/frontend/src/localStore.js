@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { BOOKNFLY_BRAND } from '../../shared/branding.js';
+import { buildNotice } from '../../shared/privacyNotice.js';
 import {
   MONTH_NAMES,
   STANDARD_WORKING_DAYS,
@@ -1491,6 +1492,15 @@ export async function handle(method, path, body) {
    * question is answered honestly: nothing is guarding this, and nobody is
    * signed in.
    */
+  /* The privacy notice: the general wording, read only. This file is one
+     office's own copy on one laptop; editing a notice for staff to read needs
+     the server, where they can read it. */
+  if (route === 'GET /auth/privacy') {
+    return { notice: buildNotice({}, { company: BOOKNFLY_BRAND.company }) };
+  }
+  if (route.includes(' /auth/privacy')) {
+    throw new Error('The privacy notice is edited on the server copy, where staff can read it.');
+  }
   if (route === 'GET /auth/state') {
     return { needs_setup: false, open: true, roles: [], signed_in: null, brand: BOOKNFLY_BRAND };
   }

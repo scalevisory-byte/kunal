@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { BOOKNFLY_BRAND, DEFAULT_BRAND, brandCompany, normaliseBrand } from '../../shared/branding.js';
+import { setFallbackCompany } from '../../shared/fallbackCompany.js';
 import { STANDALONE } from './api.js';
 import builtinLogo from './assets/booknfly.png';
 
@@ -13,10 +14,13 @@ import builtinLogo from './assets/booknfly.png';
  */
 let current = STANDALONE ? { ...BOOKNFLY_BRAND } : { ...DEFAULT_BRAND };
 const listeners = new Set();
+// A letter drawn in the browser with no company of its own falls back to this.
+setFallbackCompany(current.company);
 
 export function setBrand(stored) {
   if (STANDALONE || !stored) return;
   current = normaliseBrand(stored);
+  setFallbackCompany(current.company);
   try {
     document.title = current.name;
   } catch {

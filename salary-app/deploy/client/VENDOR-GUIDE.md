@@ -26,7 +26,8 @@ It carries no BOOKNFLY data (the build refuses to ship `backend/data`), no tunne
 2. Right-click `INSTALL.ps1` → *Run with PowerShell*. It asks for Administrator itself.
 3. Write down the **office password** it prints. That is the client's emergency key. Give it to the owner, not to the staff.
 4. Open `http://localhost:3002`. Make the first admin login **in the owner's name**, then walk through the setup screen with them: brand and logo, companies, weekly off, the first month and PT.
-5. Other PCs in the office open the address INSTALL printed (`http://<PC name>:3002`). The firewall is opened for the office network only, never public Wi-Fi.
+5. Admin → **Privacy notice**: fill in the person staff should contact about their data, and how long records are kept after somebody leaves. The rest of the notice writes itself from what the install does.
+6. Other PCs in the office open the address INSTALL printed (`http://<PC name>:3002`). The firewall is opened for the office network only, never public Wi-Fi.
 
 The install starts on a **30-day trial**, with everything switched on.
 
@@ -68,3 +69,9 @@ Afterwards ask them to copy the details again (or open Admin → Licence yoursel
 ## 6. Their data
 
 It is in `C:\HRMS\data`. Tell the owner to copy that folder to another drive regularly. The HRMS's own backups are on the same disk, so they do not survive a dead disk.
+
+## 7. The paperwork
+
+Sign the **HRMS Licence, Support and Data Processing Agreement** with every client before you install: https://claude.ai/artifact/7tCJJeXjW6JY9eP79dBjJu (export it to Word or PDF from there). Fill the blanks, put the client's "Copy details for your supplier" lines into Schedule A, and both sign Schedule C, the handover checklist, on installation day. Have a lawyer read it once before the first client signs.
+
+The client is the employer and decides what happens to its staff's data; you only touch it when they ask you to install, update or fix something. Do not take a copy of their database off their PC unless they ask, and delete it when the fault is fixed (clause 8.3).

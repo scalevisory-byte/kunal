@@ -26,6 +26,7 @@
  * the same one.
  */
 
+import { fallbackCompany } from './fallbackCompany.js';
 import { safeLogo } from './logoUri.js';
 
 /* ---------------- the states ---------------- */
@@ -264,7 +265,7 @@ export function offerLetterHtml(offer = {}, { note, logo } = {}) {
 <div class="sheet">
   <div class="head">
     ${mark ? `<img src="${mark}" alt="${esc(offer.company_name || '')}">` : ''}
-    <h1>${esc(offer.company_name || 'BOOKNFLY')}</h1>
+    <h1>${esc(offer.company_name || fallbackCompany())}</h1>
     <p class="muted">Offer of employment${
       offer.approved_at ? ` · ${esc(longDate(String(offer.approved_at).slice(0, 10)))}` : ''
     }</p>
@@ -273,7 +274,7 @@ export function offerLetterHtml(offer = {}, { note, logo } = {}) {
   <p>Dear ${esc(offer.candidate_name)},</p>
   <p>
     Further to your interview with us, we are pleased to offer you the position of
-    <strong>${esc(offer.designation)}</strong> at ${esc(offer.company_name || 'BOOKNFLY')}.
+    <strong>${esc(offer.designation)}</strong> at ${esc(offer.company_name || fallbackCompany())}.
     The terms are set out below.
   </p>
 
@@ -300,7 +301,7 @@ export function offerLetterHtml(offer = {}, { note, logo } = {}) {
   </p>
 
   <div class="sign">
-    <div>For ${esc(offer.company_name || 'BOOKNFLY')}<br><span class="muted">${esc(
+    <div>For ${esc(offer.company_name || fallbackCompany())}<br><span class="muted">${esc(
       offer.approved_by || ''
     )}</span></div>
     <div>Accepted by ${esc(offer.candidate_name)}<br><span class="muted">Signature and date</span></div>

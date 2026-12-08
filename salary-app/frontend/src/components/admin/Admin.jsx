@@ -6,6 +6,7 @@ import Branches from './Branches.jsx';
 import ProfessionalTax from './ProfessionalTax.jsx';
 import Brand from './Brand.jsx';
 import OfficeRules from './OfficeRules.jsx';
+import Privacy from './Privacy.jsx';
 import Licence from './Licence.jsx';
 import CompanyLogos from './CompanyLogos.jsx';
 import Logins from './Logins.jsx';
@@ -22,6 +23,7 @@ const PANELS = [
   ['logos', 'Company logos', 'sheet', 'The logo on each company’s payslips and letters'],
   ['brand', 'Brand', 'sheet', 'The name and logo every screen carries'],
   ['rules', 'Office rules', 'person_check', 'Every rule the office runs on, switched on or off in one place'],
+  ['privacy', 'Privacy notice', 'person', 'What staff, joiners and applicants are told about the information kept on them'],
   ['licence', 'Licence', 'license', 'Whose licence this install runs on, until when, and a new key'],
   ['settings', 'Settings', 'admin', 'The month’s rules, and where every other setting lives'],
   ['backups', 'Backups', 'box', 'Copies of the database, and taking one now'],
@@ -96,6 +98,7 @@ export default function Admin({ me, companies, period, locked, onPatchPeriod, on
       {panel === 'logos' && <CompanyLogos companies={companies} onError={onError} onReload={onReload} />}
       {panel === 'brand' && <Brand onError={onError} />}
       {panel === 'rules' && <OfficeRules onGo={onGo} onError={onError} />}
+      {panel === 'privacy' && <Privacy onError={onError} />}
       {panel === 'licence' && <Licence onError={onError} onChanged={onLicenceChanged} />}
       {panel === 'settings' && (
         <Settings period={period} locked={locked} onPatch={onPatchPeriod} onGo={onGo} />

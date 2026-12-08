@@ -25,6 +25,7 @@
  * the CV and says it comes as its own file, and the button downloads both.
  */
 
+import { fallbackCompany } from './fallbackCompany.js';
 import { esc, evaluationBody, interviewFormBody, page } from './interviewPrint.js';
 import { answerSheetBody } from './testSheet.js';
 import { roundLabel } from './interviewForm.js';
@@ -57,7 +58,7 @@ function cover({ candidate = {}, applications = [], parts = [], resume_name }) {
 
   return `
     <div class="head">
-      <h1>${esc(applications[0]?.company_name || 'BOOKNFLY')}</h1>
+      <h1>${esc(applications[0]?.company_name || fallbackCompany())}</h1>
       <p class="muted">Candidate file</p>
     </div>
     <table>

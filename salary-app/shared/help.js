@@ -1387,6 +1387,18 @@ export const HELP = [
     note: 'Nothing is ever locked away: a read-only install still shows, prints and exports every record, and nobody already on the payroll is taken off it by a limit.',
   },
   {
+    id: 'privacy-notice',
+    title: 'The privacy notice',
+    tab: 'admin',
+    keywords: ['privacy', 'privacy notice', 'privacy policy', 'personal data', 'dpdp', 'data protection', 'aadhaar', 'pan', 'consent', 'grievance', 'data kaun dekhta', 'gopniyata', 'niji jankari'],
+    lines: [
+      '**Admin → Privacy notice** is what staff, new joiners and job applicants are told about the information kept on them: what is kept, why, who sees it, how long, and **who to ask**.',
+      'Fill in the **contact person** and **how long records are kept** after somebody leaves; everything else is written from what this install does - a punch photo or a phone location is mentioned only when one is actually taken. Or tick **Use our own text** and paste your lawyer\'s.',
+      'It is linked from the **sign-in page**, the **staff portal**, the **joining form** and the **job application page**, and anybody can read it without a login. **Print** and **Copy the text** put it on a notice board or in a group.',
+    ],
+    note: 'It is a starting text, not legal advice. Have it checked before you rely on it - and keep the contact person current, because that name is who your staff are told to complain to.',
+  },
+  {
     id: 'professional-tax',
     title: 'Professional tax in another state',
     tab: 'admin',

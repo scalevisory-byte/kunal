@@ -18,6 +18,7 @@ import Payslip from './Payslip.jsx';
 import ChangePassword from './ChangePassword.jsx';
 import { Avatar } from './EmployeePhoto.jsx';
 import Help from './Help.jsx';
+import { PrivacyDialog } from './PrivacyNotice.jsx';
 import MyDashboard from './my/MyDashboard.jsx';
 import { WEEKDAYS, monthWeeks } from '../../../shared/monthGrid.js';
 import { noticeCheck, workingDayFor } from '../../../shared/leaveNotice.js';
@@ -102,6 +103,8 @@ export default function MyPage({ me, onError, onSignOut }) {
   // nothing is sent and this is how they find out.
   const [deskWaiting, setDeskWaiting] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  // What the office keeps on them and who to ask (v2.65.0).
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
@@ -204,6 +207,10 @@ export default function MyPage({ me, onError, onSignOut }) {
             <span className="my-nav-ico" aria-hidden="true">?</span>
             Help &amp; support
           </button>
+          <button onClick={() => { setNavOpen(false); setPrivacyOpen(true); }}>
+            <span className="my-nav-ico" aria-hidden="true">i</span>
+            Privacy notice
+          </button>
           <button onClick={onSignOut}>
             <span className="my-nav-ico" aria-hidden="true">&#8594;</span>
             Sign out
@@ -263,6 +270,9 @@ export default function MyPage({ me, onError, onSignOut }) {
                     Change password
                   </button>
                   <button role="menuitem" onClick={() => go('help')}>Help &amp; support</button>
+                  <button role="menuitem" onClick={() => { setMenuOpen(false); setPrivacyOpen(true); }}>
+                    Privacy notice
+                  </button>
                   <button role="menuitem" className="danger" onClick={onSignOut}>Sign out</button>
                 </div>
               </>
@@ -271,6 +281,7 @@ export default function MyPage({ me, onError, onSignOut }) {
         </header>
 
         {helpOpen && <Help scope="staff" onClose={() => setHelpOpen(false)} />}
+        {privacyOpen && <PrivacyDialog onClose={() => setPrivacyOpen(false)} />}
         {passwordOpen && (
           <ChangePassword
             me={me}

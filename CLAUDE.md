@@ -2253,6 +2253,43 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The paperwork - selling step 7 (v2.65.0)
+
+Dinesh: *"step 7 start karo"*. Step 7 was defined in the original selling plan as **"a privacy
+policy and a data agreement - you will be holding their staff's salary, PAN, Aadhaar and bank
+details"**. Two halves: one in the app, one on paper.
+
+- **In the app: Admin → Privacy notice** (`shared/privacyNotice.js`, `admin/Privacy.jsx`,
+  `PrivacyNotice.jsx`). `settings.privacy_notice` holds only `NOTICE_FIELDS` (contact name/role/
+  phone/email, retention, extra, or `custom` = their lawyer's whole text). Everything else is
+  **written from what the install does** (`privacyFacts()` in db.js, read live): the punch-photo line
+  only when phone punching is on AND a photo is required, with the real `keep_days`; locations only
+  when phone punching is on; machines only with a reader, a filed punch or `BIZCOMPASS_DIR`; the
+  hiring section only if a vacancy exists. A rule switched on later reaches the notice by itself.
+- `GET /api/auth/privacy` is **public** (sign-in page, joiners, candidates have no login) and names
+  nobody but the contact. `GET /privacy/edit` and `PUT /privacy` are admin; PUT merges, so one box
+  saved keeps the others. `noticeProblems` names gaps, never refuses.
+- **No consent box anywhere**: processing to employ and pay somebody does not need consent under the
+  DPDP Act, 2023. It is a NOTICE. The screen says it is a starting text, not legal advice.
+- Linked from the sign-in footer, the staff portal (rail foot + account menu), JoinPage's foot and the
+  job Apply page. `PrivacyDialog` is portalled and keeps `onClose` in a ref (an inline arrow would
+  refetch every render). Its print rule is inside the ONE `@media print` block - a second block broke
+  five interface tests (there is a test that there is one).
+- **The last BOOKNFLY fallbacks are gone.** `shared/fallbackCompany.js` holds the brand company;
+  `branding()` in db.js and `brand.js` set it. Offer, relieving/experience letters, interview
+  print, candidate pack, test sheet, visitor pass and the front desk summary use it - on BOOKNFLY's
+  install that is still "BOOKNFLY", so nothing printed there moved. The interview question is
+  `Why do you want to join {company}?` via `askText(q, company)`; the key stays `why_booknfly`.
+  A test sweeps `shared/` for `|| 'BOOKNFLY'`.
+- **On paper: the HRMS Licence, Support and Data Processing Agreement**, a Claude Doc:
+  https://claude.ai/artifact/7tCJJeXjW6JY9eP79dBjJu (linked from `deploy/client/VENDOR-GUIDE.md`
+  section 7). Client = Data Fiduciary; Vendor = Data Processor only during a support session; no copy
+  off the client's PC unless asked, deleted within [14] days; breach told within [24] hours; read-only
+  after expiry never deletes data; liability capped at 12 months' fees except data/confidentiality.
+  Schedule A = the supplier-details lines, Schedule B = data processed, Schedule C = handover checklist.
+  **Its clauses describe the software's real behaviour - change them if that changes.**
+- Tests: `backend/test/privacyNotice.test.js` (12).
+
 ### Professional tax by state - selling step 6 (v2.64.0)
 
 Dinesh: *"step 6 start karo"*, then three answers: **main states + typed**, **per branch with the
