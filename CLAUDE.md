@@ -2253,6 +2253,16 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A leaving date still to come is serving notice (v2.66.3)
+
+Dinesh, off the roll call: *"anshika exited / not marked me kyu aa raha he"*. Her exit's last
+working day was 10 Dec (tomorrow), so by design she is still on the roll call (`onStaffThatDay`:
+the last day is a working day) and still on the payroll (`updateEmployee` only sets `active = 0`
+once `left_on <= today`). **The defect was People**: `statusOf` in `shared/personFile.js` read ANY
+`left_on` as Left, so the card said Left / Serving notice 0 while the roll call expected her. Now a
+future `left_on` is `leaving`; `left` once the date is today or earlier, the same line as the
+sweep. Somebody who stopped early: correct the exit's last working day.
+
 ### Where a phone punch was made, in its photo box (v2.66.2)
 
 Dinesh, on the punch photo box: *"location dkha sakta he isme ?"*. Every phone punch already

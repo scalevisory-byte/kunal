@@ -174,7 +174,15 @@ export function summaryFor(file = {}) {
  * person still here" is how two screens end up disagreeing.
  */
 export function statusOf(employee = {}, exit = null, today = todayIso()) {
-  if (employee.active === 0 || employee.left_on) return { key: 'left', label: 'Left' };
+  /* A leaving date still to come is notice being served, not a departure
+     (v2.66.3): the payroll and the roll call keep them until that day has
+     passed, and this screen said "Left" a day early. Same line as the
+     sweep in db.js - gone once the date is today or earlier. */
+  const leftOn = String(employee.left_on || '').slice(0, 10);
+  if (employee.active === 0 || (leftOn && leftOn <= String(today).slice(0, 10))) {
+    return { key: 'left', label: 'Left' };
+  }
+  if (leftOn) return { key: 'leaving', label: 'Serving notice' };
   if (exit && !exit.settled_on) return { key: 'leaving', label: 'Serving notice' };
   if (employee.probation_until && employee.probation_until >= today) {
     return { key: 'probation', label: 'On probation' };

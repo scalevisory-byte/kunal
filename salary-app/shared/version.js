@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.66.2';
+export const VERSION = '2.66.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.66.3',
+    date: '9 Dec 2026',
+    title: 'Somebody whose last day is still to come reads as serving notice',
+    items: [
+      'An exit with a last working day still ahead (resigned or terminated) now reads **Serving notice** on People, not **Left**. Until that day has passed they are still on the payroll and still expected on the roll call, so the two screens now say the same thing.',
+      'If somebody has actually stopped coming before the date on their exit, change the **last working day** on their exit to the real date; they then leave the roll call from the day after.',
+    ],
+  },
   {
     version: '2.66.2',
     date: '9 Dec 2026',

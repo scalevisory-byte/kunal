@@ -156,3 +156,14 @@ test('service length is said the way a person would say it', () => {
   assert.equal(serviceOf(null), '');
   assert.equal(serviceOf('2027-01-01', '2026-11-04'), '', 'a joining date in the future says nothing');
 });
+
+test('a leaving date still to come is serving notice, not left (v2.66.3)', () => {
+  const today = '2026-12-09';
+  // An exit recorded with the last day tomorrow: still on the roll call today.
+  assert.equal(statusOf({ active: 1, left_on: '2026-12-10' }, null, today).key, 'leaving');
+  // Once the day has come (the sweep switches them off on it), they have left.
+  assert.equal(statusOf({ active: 1, left_on: '2026-12-09' }, null, today).key, 'left');
+  assert.equal(statusOf({ active: 0, left_on: '2026-12-10' }, null, today).key, 'left');
+  assert.equal(statusOf({ active: 0 }, null, today).key, 'left');
+  assert.equal(statusOf({ active: 1 }, null, today).key, 'working');
+});
