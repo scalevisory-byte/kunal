@@ -1333,6 +1333,24 @@ export const HELP = [
     note: 'A day the machine has no record of looks exactly like a day everybody was absent. Those days are NAMED and left alone rather than written through — in one real file that would have booked 912 absences nobody earned. The machine’s own total is ignored: the app works the day out itself, so there is never a second figure nobody can account for.',
   },
   {
+    id: 'punch-kiosk',
+    title: 'A shared punch tablet at the office',
+    tab: 'attendance',
+    keywords: [
+      'kiosk', 'tablet', 'shared device', 'ek device', 'office device', 'pin', 'punch pin', 'pagarbook',
+      'pagar book', 'essl nahi', 'machine nahi', 'no machine', 'photo punch tablet', 'gate tablet',
+      'pin bhul gaya', 'pin locked', 'naya pin',
+    ],
+    lines: [
+      'For a place with no punch machine: one tablet or phone kept at the office. Make it under **Attendance → Punching setup → Shared punch device** — give it a name, pick the company (and branch) whose people it should offer, and press **Add a device**.',
+      'The link appears **once**. Open it on the tablet in Chrome and add it to the home screen. It must be the **https** address, or the camera will not open.',
+      'Each person taps their name, types their **4-digit PIN**, and looks at the camera. IN or OUT is worked out by itself. The punch lands on the same grid as every other punch, with a 📷 on the day.',
+      '**PINs** are given on the same screen — one person at a time, or *Give a PIN to everybody without one*. Each PIN is **shown once**: print the slips there and then. Five wrong tries lock that person for 15 minutes; giving them a new PIN lifts it.',
+      '**New link** stops the old link at once (a lost tablet). **Switch off** stops it until switched on. **Remove** keeps every punch it took.',
+    ],
+    note: 'There is no face recognition. A PIN can be shared; the photo kept with every punch is what shows who actually stood there — look at it when something does not add up.',
+  },
+  {
     id: 'punch-phone',
     staff: true,
     title: 'Punching from a phone',

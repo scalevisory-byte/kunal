@@ -20,10 +20,24 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.66.3';
+export const VERSION = '2.67.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.67.0',
+    date: '9 Dec 2026',
+    title: 'A shared punch tablet for places with no punch machine',
+    items: [
+      'Attendance → Punching setup → **Shared punch device**: make a link, open it on a tablet or phone kept at the office, and add it to the home screen.',
+      'On the tablet each person taps their name, types their own **4-digit PIN**, and the front camera takes their photo. IN or OUT is worked out from what they already punched today.',
+      '**There is no face recognition.** The photo sits beside the punch for a person to look at — on the grid, in the punch log, in the photo box. A PIN can be told to a friend; the photo is what shows it.',
+      'PINs are made on the same screen, **shown once** (print the slips then) and stored only scrambled. Five wrong tries lock that one person for 15 minutes; a new PIN lifts it.',
+      'A device can be narrowed to one company or one branch, switched off, or given a new link — the old link stops working at once. Removing a device keeps every punch it took.',
+      'The tablet shows nobody\'s pay and nobody\'s punches except the person who just typed their PIN, and goes back to the names after every punch.',
+      'Punches keep coming in while a licence is being renewed, the same as phone punches.',
+    ],
+  },
   {
     version: '2.66.3',
     date: '9 Dec 2026',

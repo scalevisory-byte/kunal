@@ -32,6 +32,7 @@ import { admsRouter } from './routes/adms.js';
 import { onboardSelfRouter, onboardingRouter } from './routes/onboarding.js';
 import { attendanceSelfRouter } from './routes/attendanceSelf.js';
 import { punchRouter } from './routes/punch.js';
+import { kioskRouter } from './routes/kiosk.js';
 import { companiesRouter } from './routes/companies.js';
 import { frontOfficeRouter } from './routes/frontOffice.js';
 import { VERSION } from '../../shared/version.js';
@@ -107,6 +108,12 @@ export function createServer() {
    * salary, and cannot approve anything.
    */
   app.use('/api/punch', punchRouter);
+  /*
+   * The office's shared punch device (v2.67.0): a tablet at the gate, opened
+   * with its own link. Each person picks their name, types their PIN and is
+   * photographed. The link is the device's identity, never anybody's.
+   */
+  app.use('/api/kiosk', kioskRouter);
   /*
    * SOMEBODY FILLING IN THEIR OWN JOINING FORM, before they are an employee.
    *

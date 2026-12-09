@@ -209,6 +209,8 @@ export function allowedWhileReadOnly(method, path) {
   // Punches keep being collected, so no attendance is lost while it is renewed.
   if (p === '/api/me/punch') return true;
   if (/^\/api\/punch\/[^/]+\/punch$/.test(p)) return true;
+  // The office's shared punch device: checking a PIN and filing the punch.
+  if (/^\/api\/kiosk\/[^/]+\/(check|punch)$/.test(p)) return true;
   return false;
 }
 

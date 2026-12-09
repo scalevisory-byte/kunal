@@ -10,6 +10,7 @@ import Employees from './components/Employees.jsx';
 import Festivals from './components/Festivals.jsx';
 import PunchSetup from './components/PunchSetup.jsx';
 import PunchDevices from './components/PunchDevices.jsx';
+import KioskSetup from './components/KioskSetup.jsx';
 import HolidayDetail from './components/HolidayDetail.jsx';
 import Apply from './components/hiring/Apply.jsx';
 import Hiring from './components/hiring/Hiring.jsx';
@@ -17,6 +18,7 @@ import FrontOffice from './components/FrontOffice.jsx';
 import TaskDesk from './components/desk/TaskDesk.jsx';
 import Jobs from './components/hiring/Jobs.jsx';
 import PunchPage from './components/PunchPage.jsx';
+import KioskPage from './components/KioskPage.jsx';
 import SitTest from './components/hiring/SitTest.jsx';
 import CandidateInterviewForm from './components/hiring/CandidateInterviewForm.jsx';
 import AssetScanPage, { takeReturnTo } from './components/AssetScanPage.jsx';
@@ -192,6 +194,10 @@ export default function App() {
     // An employee's own punch link. No password - the token is the identity.
     const punching = window.location.pathname.match(/^\/punch\/([^/]+)/);
     if (punching) return <PunchPage token={decodeURIComponent(punching[1])} />;
+    // The office's shared punch device (v2.67.0). The link is the DEVICE,
+    // never a person: each punch still needs a name, a PIN and a photo.
+    const kiosk = window.location.pathname.match(/^\/kiosk\/([^/]+)/);
+    if (kiosk) return <KioskPage token={decodeURIComponent(kiosk[1])} />;
     // A candidate sitting an in-house test. Same rule as the punch link: the
     // token IS the identity, and it reaches exactly one attempt.
     const sitting = window.location.pathname.match(/^\/sit\/([^/]+)/);
@@ -1361,12 +1367,13 @@ function Shell() {
                 <strong>Punching setup</strong>
                 <span className="muted small">
                   {' '}
-                  — phone punching, photo, office locations, punch machines (head office and branch)
+                  — phone punching, photo, office locations, a shared punch tablet, punch machines (head office and branch)
                 </span>
               </summary>
               {punchSetupOpen ? (
                 <div className="stack">
                   <PunchSetup onError={(err) => setError(err.message)} />
+                  <KioskSetup onError={(err) => setError(err.message)} />
                   <PunchDevices period={period} onReload={() => loadPayroll(periodId)} onGo={(toTab) => setTab(toTab)} />
                 </div>
               ) : null}

@@ -203,6 +203,10 @@ export const listPunches = ({ employee_id, day, from, to, limit = 500 } = {}) =>
  * The month is the LOCAL one, so a punch either side of midnight is counted
  * on the day it felt like, not the day UTC says it was.
  */
+/* Who the "Seen by" column says took a punch that names its own person. */
+export const punchSourceLabel = (source) =>
+  source === 'portal' ? 'Their own login' : source === 'kiosk' ? 'Office punch device' : 'Their punch link';
+
 export function phonePunchesForMonth({ year, month }) {
   const m = String(Number(month)).padStart(2, '0');
   const want = `${Number(year)}-${m}`;
@@ -238,7 +242,7 @@ export function phonePunchesForMonth({ year, month }) {
          personal link are the same act on two surfaces, and saying which is
          the difference between "they punched" and "they punched from the
          page they were already on". */
-      source: row.source === 'portal' ? 'Their own login' : 'Their punch link',
+      source: punchSourceLabel(row.source),
       // The punch's own id when it carries a photograph - never the file name.
       photo_id: row.photo ? row.id : null,
     });
@@ -273,7 +277,7 @@ export function markOn(employeeId, isoDay) {
  * the grid, the importer or an approved request. A punch says when somebody
  * was there, not what the day should be worth.
  */
-export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, photo = null, at = new Date() }) {
+export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, photo = null, at = new Date(), kiosk_id = null }) {
   /*
    * NO PHOTO, NO PUNCH - where the office has said so (v2.58.0, "BINA PHOTO
    * PUNCH NA HO"). Checked here, in the one function both doors call, so the
@@ -307,8 +311,8 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
 
   db.prepare(
     `INSERT INTO punch_events
-      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip, photo)
-     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip, @photo)`
+      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip, photo, kiosk_id)
+     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip, @photo, @kiosk_id)`
   ).run({
     employee_id: employee.id,
     at: stamp.toISOString(),
@@ -325,6 +329,7 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
     source,
     ip: ip || null,
     photo: photo || null,
+    kiosk_id: kiosk_id || null,
   });
 
   const written = rollUpDay(employee.id, day);

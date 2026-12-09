@@ -16,8 +16,75 @@ import { REQUEST_KINDS } from '../../../shared/attendanceRequests.js';
 import { PUNCH_PHOTO_KEY, PUNCH_SWITCH_KEY, db, punchPhotoRule, punchSwitch, setSetting } from '../db.js';
 import { requireAbility } from '../auth.js';
 import { punchPhotoFile } from '../punchPhotos.js';
+import { linkBase } from '../publicAddress.js';
+import {
+  clearPin,
+  createKiosk,
+  deleteKiosk,
+  givePins,
+  listKiosks,
+  newKioskLink,
+  pinStatus,
+  updateKiosk,
+} from '../kiosk.js';
 
 export const attendanceSelfRouter = Router();
+
+/* ---------------- the shared punch device (v2.67.0) ---------------- */
+
+const who = (req) => req.actor?.name || 'office';
+/* The link is shown ONCE, the moment it is made: only a hash of its key is
+   kept, so there is nothing to look it up from afterwards. */
+const withLink = async (req, made) => {
+  const { base, note } = await linkBase(req);
+  return { ...made, url: base ? `${base}${made.link}` : null, address_note: note };
+};
+
+attendanceSelfRouter.get('/kiosks', (_req, res) => res.json({ kiosks: listKiosks(), pins: pinStatus() }));
+
+attendanceSelfRouter.post('/kiosks', requireAbility('approve'), async (req, res) => {
+  try {
+    res.status(201).json(await withLink(req, createKiosk(req.body || {}, who(req))));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+attendanceSelfRouter.patch('/kiosks/:id', requireAbility('approve'), (req, res) => {
+  try {
+    const kiosk = updateKiosk(Number(req.params.id), req.body || {}, who(req));
+    if (!kiosk) return res.status(404).json({ error: 'not found' });
+    res.json(kiosk);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+attendanceSelfRouter.post('/kiosks/:id/link', requireAbility('approve'), async (req, res) => {
+  const made = newKioskLink(Number(req.params.id), who(req));
+  if (!made) return res.status(404).json({ error: 'not found' });
+  res.json(await withLink(req, made));
+});
+
+attendanceSelfRouter.delete('/kiosks/:id', requireAbility('approve'), (req, res) => {
+  if (!deleteKiosk(Number(req.params.id), who(req))) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
+});
+
+/* PINs are given out here, shown once, and stored only scrambled. */
+attendanceSelfRouter.get('/kiosk-pins', (_req, res) => res.json({ pins: pinStatus() }));
+
+attendanceSelfRouter.post('/kiosk-pins', requireAbility('approve'), (req, res) => {
+  const body = req.body || {};
+  const ids = Array.isArray(body.employee_ids) ? body.employee_ids.map(Number).filter(Boolean) : [];
+  if (!ids.length) return res.status(400).json({ error: 'Pick who should get a PIN.' });
+  res.status(201).json({ given: givePins(ids, { onlyMissing: !!body.only_missing, by: who(req) }) });
+});
+
+attendanceSelfRouter.delete('/kiosk-pins/:employeeId', requireAbility('approve'), (req, res) => {
+  if (!clearPin(Number(req.params.employeeId), who(req))) return res.status(404).json({ error: 'No PIN to remove.' });
+  res.json({ ok: true });
+});
 
 /* ---------------- office locations ---------------- */
 

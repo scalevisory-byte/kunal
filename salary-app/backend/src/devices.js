@@ -676,7 +676,7 @@ export function punchesByDay(employee, { year, month }) {
       /* `phone` and the punch's own id when a photo was taken with it
          (v2.65.1) - so the day menu on the grid can open the photo. Never
          the file name. */
-      add(at, r.source === 'portal' ? 'their login' : 'their punch link', {
+      add(at, r.source === 'portal' ? 'their login' : r.source === 'kiosk' ? 'the office punch device' : 'their punch link', {
         phone: true,
         ...(r.has_photo ? { photo_id: r.id } : {}),
       });

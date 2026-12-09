@@ -2253,6 +2253,30 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A shared punch tablet - name, PIN, photo (v2.67.0)
+
+Dinesh: *"what other option if essl not vaiable / pagr bok jesa ek device me photo se punch
+karewesa"*. Asked about recognising the face, he chose **name + PIN now**; face recognition is not
+built (said on every screen). `shared/kiosk.js` (rules), `backend/src/kiosk.js`,
+`backend/src/routes/kiosk.js` (public `/api/kiosk/<token>`), `KioskPage.jsx` (`/kiosk/<token>`),
+`KioskSetup.jsx` (Attendance → Punching setup).
+
+- **The link is the DEVICE's identity, never a person's**: `/kiosk/<id>.<key>`, only
+  `sha256(key)` stored, shown once; New link revokes the old one. Not LINK_SECRET-signed.
+- **PINs live in `kiosk_pins`, never on `employees`** (every `SELECT e.*` would carry them).
+  scrypt, shown once, `weakPin` refuses repeats and straight runs; `only_missing` never changes a
+  PIN somebody already learnt. 5 wrong tries lock THAT person 15 min (stored, survives restart);
+  a new PIN lifts it.
+- Two steps: `check` returns a 2-minute `kiosk-punch` pass (device id + employee id + nonce);
+  `punch` needs that pass plus a photo. **A pass punches once** (`usedPasses`) - without the
+  nonce two checks in the same second made identical passes and the second punch was refused.
+- It goes through **`recordPunch`** with `source: 'kiosk'`, `kiosk_id`, a photo ALWAYS required,
+  not fenced (it is the office's own device; the tablet's location is sent if it gives one). So
+  the grid's 📷, the punch log and the photo box all work with nothing new.
+- A device offers its company (and branch: that branch plus people with no branch); the GET
+  carries id/name/code/designation/has_pin only. `allowedWhileReadOnly` lets check/punch through.
+- Office routes need `approve`. Removing a device keeps its punches.
+
 ### A leaving date still to come is serving notice (v2.66.3)
 
 Dinesh, off the roll call: *"anshika exited / not marked me kyu aa raha he"*. Her exit's last
