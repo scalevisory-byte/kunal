@@ -44,7 +44,7 @@ kioskRouter.get('/:token', (req, res) => {
   const kiosk = device(req, res);
   if (!kiosk) return;
   res.json({
-    device: { id: kiosk.id, name: kiosk.name, face: !!kiosk.face },
+    device: { id: kiosk.id, name: kiosk.name, face: !!kiosk.face, blink: kiosk.blink !== 0 },
     brand: { name: branding().name || '', company: branding().company || '' },
     today: todayIso(),
     people: kioskPeople(kiosk),

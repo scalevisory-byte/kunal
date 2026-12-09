@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.69.0';
+export const VERSION = '2.70.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.70.0',
+    date: '9 Dec 2026',
+    title: 'Face punching asks for a blink too',
+    items: [
+      'After looking straight at the tablet, the person is asked to **close their eyes and open them**, then to turn their head. Only then is the face named.',
+      'The blink is read off the picture of the eyes, compared with the same person\'s open eyes a moment earlier — and only counts when the **eyes** change and the rest of the face does not. Waving a photo about, or bending it, changes the whole face and is not a blink.',
+      'Tested on the tablet page: a video that turns its head but never blinks was refused (*“could not see your eyes close and open”*); one that blinks and turns was recognised.',
+      'On by default. If a tablet\'s camera keeps missing real blinks, untick **Ask for a blink** on that device (Attendance → Punching setup) — the head turn is still asked for. Nobody is ever stopped from punching: two misses and they use name and PIN.',
+      'The photo box on a face punch says when the person blinked.',
+      'Honest limit, the same as before: a video of somebody blinking and turning, played on another phone, could still pass. The photo kept with every punch is what shows who stood there.',
+    ],
+  },
   {
     version: '2.69.0',
     date: '9 Dec 2026',

@@ -125,7 +125,10 @@ export default function KioskSetup({ onError }) {
         The photo sits beside the punch for a person to look at. A PIN can be told to a friend; the photo is what shows
         it. Tick <strong>Recognise faces</strong> on a device and people can punch by looking at it instead: the tablet
         suggests the name, the person taps to confirm, and nobody is recognised until they agree on the tablet after a
-        PIN punch. Before a face is named the tablet asks the person to turn their head left or right (picked at random), which a printed photo cannot do; a video of them played on a phone might, so check the photo when something looks wrong. The tablet needs the <strong>https</strong> address, or the camera
+        PIN punch. Before a face is named the tablet asks the person to close and open their eyes, then to turn their
+        head left or right (picked at random) - a printed photo can do neither; a video of them played on a phone
+        might, so check the photo when something looks wrong. If a tablet's camera cannot see the blink, untick{' '}
+        <strong>Ask for a blink</strong> on it - the head turn still stands. The tablet needs the <strong>https</strong> address, or the camera
         will not open.
       </p>
 
@@ -223,6 +226,32 @@ export default function KioskSetup({ onError }) {
                       />{' '}
                       Recognise faces
                     </label>
+                    {k.face ? (
+                      <label className="kiosk-face-switch small">
+                        <input
+                          type="checkbox"
+                          checked={k.blink !== false}
+                          onChange={async (e) => {
+                            const on = e.target.checked;
+                            if (
+                              !window.confirm(
+                                on
+                                  ? `Ask for a blink on ${k.name}? Before a face is named the person closes and opens their eyes, as well as turning their head.`
+                                  : `Stop asking for a blink on ${k.name}? The head turn is still asked for. Untick this only if the tablet keeps failing to see a real blink.`
+                              )
+                            )
+                              return;
+                            try {
+                              await api.patch(`/attendance/kiosks/${k.id}`, { blink: on });
+                              load();
+                            } catch (err) {
+                              onError(err);
+                            }
+                          }}
+                        />{' '}
+                        Ask for a blink
+                      </label>
+                    ) : null}
                   </td>
                   <td>{[k.company_name || 'Every company', k.branch_name].filter(Boolean).join(' · ')}</td>
                   <td className="muted small">{k.last_seen_at ? seenAt(k.last_seen_at) : 'not opened yet'}</td>

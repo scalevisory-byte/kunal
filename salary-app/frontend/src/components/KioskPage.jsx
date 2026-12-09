@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, where } from './PunchNow.jsx';
 import { loadFaceEngine, readFace, readFaceFromBlob } from '../faceEngine.js';
-import { LIVENESS, isFront, pickChallenge, sameSpot, turnedAsAsked } from '../../../shared/liveness.js';
+import { BLINK, LIVENESS, blinkFrame, isFront, isOpenAgain, isShut, pickChallenge, sameSpot, turnedAsAsked } from '../../../shared/liveness.js';
 
 /*
  * THE OFFICE'S SHARED PUNCH DEVICE (v2.67.0).
@@ -326,6 +326,7 @@ export default function KioskPage({ token }) {
           <h2>Look at the camera</h2>
           <FaceScan
             token={token}
+            blink={info.device.blink !== false}
             onFound={recognised}
             onGiveUp={(why) => backToNames(why)}
           />
@@ -408,16 +409,17 @@ export default function KioskPage({ token }) {
 }
 
 /**
- * The camera: a face looking straight at it, then a head turned the way it
- * was asked (shared/liveness.js), and only then is the face sent to the
- * server to be named. A printed photo cannot pass the turn - tilting paper
+ * The camera: a face looking straight at it, then (on a device that asks for
+ * it) the eyes closed and opened, then a head turned the way it was asked
+ * (shared/liveness.js), and only then is the face sent to the server to be
+ * named. A printed photo cannot pass the turn - tilting paper
  * squeezes it but never moves the nose against the eyes. It never picks a
  * name itself; anything it cannot confirm sends the person to name and PIN.
  */
-function FaceScan({ token, onFound, onGiveUp }) {
+function FaceScan({ token, blink: wantBlink, onFound, onGiveUp }) {
   const video = useRef(null);
   const [status, setStatus] = useState('Getting face recognition ready…');
-  const [ask, setAsk] = useState(null); // 'left' | 'right' while waiting for the turn
+  const [ask, setAsk] = useState(null); // 'left' | 'right' | 'blink' while waiting
 
   useEffect(() => {
     let gone = false;
@@ -452,6 +454,7 @@ function FaceScan({ token, onFound, onGiveUp }) {
       }
       let misses = 0;
       let turnsFailed = 0;
+      let blinksFailed = 0;
       const started = Date.now();
       while (!gone) {
         if (Date.now() - started > 40_000) return quit('No face was confirmed. Tap your name and type your PIN.');
@@ -460,14 +463,44 @@ function FaceScan({ token, onFound, onGiveUp }) {
         setAsk(null);
         setStatus('Look straight at the camera');
         const v = video.current;
-        const front = v && v.videoWidth ? await readFace(v).catch(() => null) : null;
+        const front = v && v.videoWidth ? await readFace(v, { patches: wantBlink }).catch(() => null) : null;
         if (gone) return;
-        if (!front || !isFront(front.yaw)) {
+        if (!front || !isFront(front.yaw) || (wantBlink && !front.patches)) {
           await pause(300);
           continue;
         }
         const blob = await frame(v);
-        /* 2. The turn, a fresh direction each time. */
+        /* 2. The blink: the eyes shut and open again, measured against the
+              open eyes of the picture just taken. */
+        let blinked = null;
+        if (wantBlink) {
+          setAsk('blink');
+          setStatus('');
+          const blinkUntil = Date.now() + BLINK.seconds * 1000;
+          let shut = null;
+          while (!gone && Date.now() < blinkUntil) {
+            const seen = await readFace(video.current, { descriptor: false, minSize: 70, patches: true }).catch(() => null);
+            if (seen && seen.patches && sameSpot(front.box, seen.box)) {
+              const f = blinkFrame(front.patches, seen.patches);
+              if (!shut && isShut(f)) shut = f;
+              else if (shut && isOpenAgain(f)) {
+                blinked = { closed: shut, reopened: f };
+                break;
+              }
+            }
+            await pause(60);
+          }
+          if (gone) return;
+          setAsk(null);
+          if (!blinked) {
+            blinksFailed += 1;
+            if (blinksFailed >= 2) return quit('The tablet could not see your eyes close and open. Tap your name and type your PIN.');
+            setStatus('Not seen - try once more');
+            await pause(1200);
+            continue;
+          }
+        }
+        /* 3. The turn, a fresh direction each time. */
         const challenge = pickChallenge();
         setAsk(challenge);
         setStatus('');
@@ -490,7 +523,7 @@ function FaceScan({ token, onFound, onGiveUp }) {
           await pause(1200);
           continue;
         }
-        /* 3. Only now is the face sent to be named. */
+        /* 4. Only now is the face sent to be named. */
         setStatus('Checking…');
         try {
           const res = await call(`/api/kiosk/${encodeURIComponent(token)}/identify`, {
@@ -498,7 +531,7 @@ function FaceScan({ token, onFound, onGiveUp }) {
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
               descriptor: front.descriptor,
-              live: { challenge, front_yaw: front.yaw, turn_yaw: turned.yaw },
+              live: { challenge, front_yaw: front.yaw, turn_yaw: turned.yaw, ...(blinked ? { blink: blinked } : {}) },
             }),
           });
           if (gone) return;
@@ -526,12 +559,14 @@ function FaceScan({ token, onFound, onGiveUp }) {
       gone = true;
       stop();
     };
-  }, [token]);
+  }, [token, wantBlink]);
 
   return (
     <div className="punch-camera">
       <video ref={video} playsInline muted />
-      {ask ? (
+      {ask === 'blink' ? (
+        <p className="kiosk-turn blink">Close your eyes, then open them</p>
+      ) : ask ? (
         <p className={`kiosk-turn ${ask}`}>
           {ask === 'left' ? '← ' : ''}Turn your head slowly to your {ask === 'left' ? 'LEFT' : 'RIGHT'}
           {ask === 'right' ? ' →' : ''}

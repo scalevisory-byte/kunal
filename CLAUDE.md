@@ -2253,6 +2253,31 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Liveness: blink, then turn (v2.70.0) - pixels, not landmarks
+
+Dinesh: *"blink check bhi add karo"*. Flow on a face device: look straight → **close your eyes, then
+open them** → turn left/right → identify.
+
+- **THE LANDMARK EAR DOES NOT WORK and must not be "fixed" back to it.** The 68-point model draws
+  an open eye wherever an eye is: on a face with the eyes painted shut, the eyelid gap moved 5%
+  (0.157 → 0.149). So the blink is read off PIXELS: `patchesOf` in `faceEngine.js` samples each
+  eye and the nose area onto a 24x12 grey grid (positioned and sized off the landmarks, divided by
+  the nose area's brightness); `patchDiff` in `shared/liveness.js` compares with the person's own
+  open-eye grid at the best of ±2 cells of shift (landmark wobble). Measured: shut 0.183 eye / 0.028
+  nose; camera jitter moves both alike (ratio ~1); a bent photo 0.035; a different face ~1:1.
+- `isShut`: eye ≥ 0.1 AND eye ≥ 2.5 × max(nose, 0.02). `isOpenAgain`: eye ≤ 0.07. `blinkPassed`
+  needs a shut frame then an open one. `livenessProblem(report, { blink })` returns 'blink' | 'turn'
+  | null; the server judges it again (`identifyFace`).
+- **THE BUG THE BROWSER RUN FOUND:** a video that turned but never blinked PASSED - the landmarks
+  were found on frame N and the eye pixels cut from the video a moment later (frame N+k), so a face
+  swapped in front of the camera read as a blink. `readFace` with `patches` now **freezes one frame
+  onto a canvas** and does both on it. After: no-blink video refused, blinking one recognised.
+- `punch_kiosks.blink` (default 1) - **Ask for a blink**, per device, audited; off = turn only,
+  because a check a tablet's camera cannot see must have an escape hatch without an update.
+  `punch_events.face_blink` 1 / null (null = nothing was asked, never 0); the photo box says "blinked".
+- Never tested against a real camera's blink (no camera here): synthetic shut eyes and the fake
+  camera only. If his tablet misses real blinks, the switch is the answer.
+
 ### Liveness: turn your head (v2.69.0) - `shared/liveness.js`
 
 Dinesh: *"liveness check bhi add karo"* - the printed-photo hole v2.68.0 named.

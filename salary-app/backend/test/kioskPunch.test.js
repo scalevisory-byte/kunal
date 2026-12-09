@@ -248,7 +248,9 @@ const unit = () => {
 };
 const near = (v, by = 0.01) => v.map((n) => n + (crypto.randomInt(-1000, 1000) / 1000) * by);
 const FACE_A = unit();
-const LIVE = { challenge: 'left', front_yaw: 0.03, turn_yaw: 0.31 };
+/* A head turn and a blink, as a tablet reports them (v2.69.0, v2.70.0). */
+const BLINKED = { closed: { eye: 0.18, face: 0.03 }, reopened: { eye: 0.02, face: 0.01 } };
+const LIVE = { challenge: 'left', front_yaw: 0.03, turn_yaw: 0.31, blink: BLINKED };
 const FACE_B = unit();
 let faceLink;
 const ft = () => faceLink.split('/').pop();
@@ -433,12 +435,100 @@ test('the server refuses a face with no turn, the wrong turn, or no straight loo
 test('a live face punch records which way the head was asked to turn', async () => {
   const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, {
     descriptor: near(FACE_A),
-    live: { challenge: 'right', front_yaw: -0.02, turn_yaw: -0.35 },
+    live: { challenge: 'right', front_yaw: -0.02, turn_yaw: -0.35, blink: BLINKED },
   });
   assert.equal(seen.body.match.id, amit.id);
   const res = await anon('POST', `/api/kiosk/${ft()}/punch`, punchForm({ pass: seen.body.pass }));
   assert.equal(res.status, 201);
   const row = db.db.prepare(`SELECT * FROM punch_events ORDER BY id DESC LIMIT 1`).get();
   assert.equal(row.face_turn, 'right');
-  assert.equal((await admin('GET', `/api/attendance/punches/${row.id}/where`)).body.kiosk.turned, 'right');
+  assert.equal(row.face_blink, 1);
+  const where = (await admin('GET', `/api/attendance/punches/${row.id}/where`)).body.kiosk;
+  assert.equal(where.turned, 'right');
+  assert.equal(where.blinked, true);
+});
+
+/* ---------------- the blink (v2.70.0) ---------------- */
+
+const { BLINK } = live;
+const GRID = BLINK.w * BLINK.h;
+/* A grey grid with some texture, the way an eye area looks. */
+const grid = (seed, base = 1) => Array.from({ length: GRID }, (_, i) => base + 0.4 * Math.sin(i * 0.7 + seed) * Math.cos(i * 0.13 + seed * 2));
+/* The same grid moved one cell right - the box wobbling with the landmarks. */
+const shifted = (g) => g.map((_, i) => (i % BLINK.w === 0 ? g[i] : g[i - 1]));
+const OPEN = { eyes: [...grid(1), ...grid(2)], face: grid(3) };
+
+test('blink: the same picture, or the box wobbling a cell, is no change at all', () => {
+  assert.equal(live.patchDiff(OPEN.eyes, OPEN.eyes), 0);
+  assert.equal(live.patchDiff(grid(1), shifted(grid(1))), 0);
+  assert.equal(live.patchDiff([1, 2], [1, 2]), null); // not a grid
+  assert.equal(live.patchDiff(grid(1), grid(1).slice(1)), null);
+});
+
+test('blink: shut only when the EYES change and the rest of the face does not', () => {
+  const lids = { eyes: [...grid(9, 1.2), ...grid(8, 1.2)], face: OPEN.face };
+  const shut = live.blinkFrame(OPEN, lids);
+  assert.ok(shut.eye >= BLINK.closed, JSON.stringify(shut));
+  assert.equal(live.isShut(shut), true);
+  // The whole picture moving - a photo waved about - changes both alike.
+  const waved = live.blinkFrame(OPEN, { eyes: lids.eyes, face: grid(7, 1.2) });
+  assert.equal(live.isShut(waved), false, JSON.stringify(waved));
+  // Back to the open eyes is open again; a still photo is never shut.
+  assert.equal(live.isOpenAgain(live.blinkFrame(OPEN, OPEN)), true);
+  assert.equal(live.isShut(live.blinkFrame(OPEN, OPEN)), false);
+  assert.equal(live.isShut({ eye: 0.05, face: 0 }), false); // too small a change
+  assert.equal(live.isShut(null), false);
+});
+
+test('blink: a report needs a shut frame AND an open one after it', () => {
+  assert.equal(live.blinkPassed(BLINKED), true);
+  assert.equal(live.blinkPassed({ closed: BLINKED.closed }), false); // never opened again
+  assert.equal(live.blinkPassed({ reopened: BLINKED.reopened }), false); // never shut
+  assert.equal(live.blinkPassed({ closed: { eye: 0.18, face: 0.15 }, reopened: BLINKED.reopened }), false); // the face moved too
+  assert.equal(live.blinkPassed({ closed: BLINKED.closed, reopened: { eye: 0.2, face: 0 } }), false); // still shut
+  const turn = { challenge: 'left', front_yaw: 0.03, turn_yaw: 0.31 };
+  assert.equal(live.livenessProblem(turn), null); // a device that does not ask
+  assert.equal(live.livenessProblem(turn, { blink: true }), 'blink');
+  assert.equal(live.livenessProblem({ ...turn, blink: BLINKED }, { blink: true }), null);
+  assert.equal(live.livenessProblem({ ...turn, turn_yaw: 0, blink: BLINKED }, { blink: true }), 'turn');
+});
+
+test('the server asks for a blink by default, and the office can stop asking on one device', async () => {
+  const id = (await anon('GET', `/api/kiosk/${ft()}`)).body.device.id;
+  assert.equal((await anon('GET', `/api/kiosk/${ft()}`)).body.device.blink, true);
+  const turnOnly = { challenge: 'left', front_yaw: 0.03, turn_yaw: 0.31 };
+  const refused = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: turnOnly });
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /eyes/);
+  assert.equal(refused.body.pass, undefined);
+  for (const bad of [{ closed: { eye: 0.18, face: 0.15 }, reopened: BLINKED.reopened }, { closed: BLINKED.closed }]) {
+    assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: { ...turnOnly, blink: bad } })).status, 400);
+  }
+
+  const off = await admin('PATCH', `/api/attendance/kiosks/${id}`, { blink: false });
+  assert.equal(off.body.blink, false);
+  assert.equal(off.body.face, true); // the face switch is untouched
+  assert.equal((await anon('GET', `/api/kiosk/${ft()}`)).body.device.blink, false);
+  const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: turnOnly });
+  assert.equal(seen.body.match.id, amit.id);
+  // ...but the turn is still asked for.
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: { ...turnOnly, turn_yaw: 0 } })).status, 400);
+  const res = await anon('POST', `/api/kiosk/${ft()}/punch`, punchForm({ pass: seen.body.pass }));
+  assert.equal(res.status, 201);
+  const row = db.db.prepare(`SELECT * FROM punch_events ORDER BY id DESC LIMIT 1`).get();
+  assert.equal(row.face_blink, null); // nothing was asked, so nothing is claimed
+  assert.equal(row.face_turn, 'left');
+
+  assert.ok(db.db.prepare(`SELECT 1 FROM audit_log WHERE action LIKE '%blink check off%'`).get());
+  assert.equal((await admin('PATCH', `/api/attendance/kiosks/${id}`, { blink: true })).body.blink, true);
+});
+
+test('the tablet sends the blink it saw, and the office can switch it per device', () => {
+  const page = fs.readFileSync(new URL('../../frontend/src/components/KioskPage.jsx', import.meta.url), 'utf8');
+  assert.match(page, /blinkFrame\(front\.patches/);
+  assert.match(page, /blink: blinked/);
+  assert.match(page, /Close your eyes, then open them/);
+  const setup = fs.readFileSync(new URL('../../frontend/src/components/KioskSetup.jsx', import.meta.url), 'utf8');
+  assert.match(setup, /Ask for a blink/);
+  assert.match(setup, /\{ blink: on \}/);
 });

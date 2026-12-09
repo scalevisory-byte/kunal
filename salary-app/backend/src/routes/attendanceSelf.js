@@ -162,7 +162,7 @@ attendanceSelfRouter.get('/punches/:id/where', (req, res) => {
   const row = db.prepare(
     `SELECT p.id, p.at, p.kind, p.source, p.lat, p.lng, p.accuracy_m, p.distance_m,
             p.inside_fence, p.note, o.name AS office_name, o.radius_m AS office_radius_m,
-            p.kiosk_id, p.kiosk_method, p.face_distance, p.face_turn, k.name AS kiosk_name
+            p.kiosk_id, p.kiosk_method, p.face_distance, p.face_turn, p.face_blink, k.name AS kiosk_name
        FROM punch_events p LEFT JOIN office_locations o ON o.id = p.office_id
        LEFT JOIN punch_kiosks k ON k.id = p.kiosk_id
       WHERE p.id = ?`
@@ -190,6 +190,7 @@ attendanceSelfRouter.get('/punches/:id/where', (req, res) => {
           method: row.kiosk_method || 'pin',
           face_distance: Number.isFinite(row.face_distance) ? row.face_distance : null,
           turned: row.face_turn || null,
+          blinked: row.face_blink === 1,
         }
       : null,
   });

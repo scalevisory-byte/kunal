@@ -14,7 +14,7 @@ import { nextKind } from '../../shared/punchClock.js';
 import { makeToken, readToken } from './tokens.js';
 import { todayIso } from '../../shared/today.js';
 import { MAX_FACE_SAMPLES, bestMatch, cleanDescriptor } from '../../shared/faceMatch.js';
-import { livenessPassed } from '../../shared/liveness.js';
+import { livenessProblem } from '../../shared/liveness.js';
 
 /*
  * THE SHARED PUNCH DEVICE (v2.67.0). The rules are in shared/kiosk.js; this
@@ -77,6 +77,12 @@ db.exec(`
 if (!db.prepare(`PRAGMA table_info(punch_kiosks)`).all().some((c) => c.name === 'face')) {
   db.exec(`ALTER TABLE punch_kiosks ADD COLUMN face INTEGER NOT NULL DEFAULT 0`);
 }
+/* Ask for a blink as well as the head turn (v2.70.0). On by default; a
+   device whose camera cannot see it can have it switched off - nobody is
+   ever stopped from punching, they tap their name and use their PIN. */
+if (!db.prepare(`PRAGMA table_info(punch_kiosks)`).all().some((c) => c.name === 'blink')) {
+  db.exec(`ALTER TABLE punch_kiosks ADD COLUMN blink INTEGER NOT NULL DEFAULT 1`);
+}
 
 const hashKey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex');
 
@@ -102,6 +108,7 @@ const forOffice = (row) =>
         ...Object.fromEntries(KIOSK_FIELDS.map((k) => [k, row[k] ?? null])),
         active: !!row.active,
         face: !!row.face,
+        blink: row.blink !== 0,
         company_name: row.company_name || '',
         branch_name: row.branch_name || '',
         punches_today: row.punches_today || 0,
@@ -162,6 +169,7 @@ export function updateKiosk(id, patch = {}, by = 'office') {
     name: 'name' in patch ? String(patch.name || '').trim().slice(0, 60) : row.name,
     active: 'active' in patch ? (patch.active ? 1 : 0) : row.active,
     face: 'face' in patch ? (patch.face ? 1 : 0) : row.face ? 1 : 0,
+    blink: 'blink' in patch ? (patch.blink ? 1 : 0) : row.blink === 0 ? 0 : 1,
     ...('company_id' in patch || 'branch_id' in patch
       ? cleanPlace({
           company_id: 'company_id' in patch ? patch.company_id : row.company_id,
@@ -171,12 +179,21 @@ export function updateKiosk(id, patch = {}, by = 'office') {
   };
   if (!next.name) throw new Error('Give the device a name.');
   db.prepare(
-    `UPDATE punch_kiosks SET name = @name, active = @active, face = @face, company_id = @company_id, branch_id = @branch_id WHERE id = @id`
+    `UPDATE punch_kiosks SET name = @name, active = @active, face = @face, blink = @blink, company_id = @company_id, branch_id = @branch_id WHERE id = @id`
   ).run({ ...next, id: row.id });
   if (next.face !== (row.face ? 1 : 0)) {
     audit({
       who: by,
       action: next.face ? 'switched face recognition on for a punch device' : 'switched face recognition off for a punch device',
+      entity: 'kiosk',
+      entity_id: row.id,
+      label: next.name,
+    });
+  }
+  if (next.blink !== (row.blink === 0 ? 0 : 1)) {
+    audit({
+      who: by,
+      action: next.blink ? 'switched the blink check on for a punch device' : 'switched the blink check off for a punch device',
       entity: 'kiosk',
       entity_id: row.id,
       label: next.name,
@@ -330,10 +347,10 @@ export function checkPin(kiosk, employeeId, pin, now = new Date()) {
  * says who stood in front of it. Not judged against the fence: the device is
  * the office's own and stands where the office put it.
  */
-const passFor = (kiosk, employee, method, distance = null, turned = null) =>
+const passFor = (kiosk, employee, method, distance = null, turned = null, blinked = false) =>
   makeToken(
     'kiosk-punch',
-    { k: kiosk.id, e: employee.id, m: method, d: distance, t: turned, n: crypto.randomBytes(6).toString('base64url') },
+    { k: kiosk.id, e: employee.id, m: method, d: distance, t: turned, b: blinked ? 1 : 0, n: crypto.randomBytes(6).toString('base64url') },
     { minutes: KIOSK_SESSION_MINUTES }
   );
 
@@ -368,6 +385,7 @@ export function kioskPunch(kiosk, { pass, photo, point = null, accuracy = null, 
     kiosk_method: claim.m === 'face' ? 'face' : 'pin',
     face_distance: claim.m === 'face' ? claim.d : null,
     face_turn: claim.m === 'face' ? claim.t : null,
+    face_blink: claim.m === 'face' && claim.b === 1,
   });
   if (!result.ok) return { ok: false, status: 400, error: result.reason };
   usedPasses.set(pass, Date.now());
@@ -465,9 +483,16 @@ export function enrolFace(kiosk, token) {
  */
 export function identifyFace(kiosk, descriptor, live = null) {
   if (!kiosk.face) return { ok: false, status: 400, error: 'Face recognition is switched off on this device.' };
-  /* The head must have turned the way the tablet asked (v2.69.0). Judged
-     again here, so a report that does not add up is refused, not recorded. */
-  if (!livenessPassed(live)) {
+  /* The head must have turned the way the tablet asked (v2.69.0), and on a
+     device that asks for it the eyes must have closed and opened (v2.70.0).
+     Judged again here, so a report that does not add up is refused, not
+     recorded. */
+  const blink = kiosk.blink !== 0;
+  const problem = livenessProblem(live, { blink });
+  if (problem === 'blink') {
+    return { ok: false, status: 400, error: 'The eyes did not close and open when asked. Tap your name and type your PIN.' };
+  }
+  if (problem) {
     return { ok: false, status: 400, error: 'The head did not turn when asked. Tap your name and type your PIN.' };
   }
   const face = cleanDescriptor(descriptor);
@@ -488,7 +513,7 @@ export function identifyFace(kiosk, descriptor, live = null) {
     ok: true,
     match: { id: employee.id, name: employee.name, designation: employee.designation || '' },
     distance,
-    pass: passFor(kiosk, employee, 'face', distance, live.challenge),
+    pass: passFor(kiosk, employee, 'face', distance, live.challenge, blink),
     next: nextKind(today),
   };
 }
