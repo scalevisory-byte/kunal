@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.65.2';
+export const VERSION = '2.65.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.65.3',
+    date: '9 Dec 2026',
+    title: 'The punch photo opens in front of the day menu',
+    items: [
+      'Pressing photo in a day\'s menu on the Attendance grid opened the picture behind the menu, half hidden. It now opens in front, with the menu behind it.',
+      'A day whose only punches came from a phone no longer lists the same time twice in the menu.',
+    ],
+  },
   {
     version: '2.65.2',
     date: '8 Dec 2026',

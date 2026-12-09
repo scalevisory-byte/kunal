@@ -2253,6 +2253,13 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The punch photo opened behind the day menu (v2.65.3)
+
+Dinesh's screenshot of v2.65.2 live: the photo modal (`.modal-backdrop`, z 60) opened UNDER the
+attendance day menu (`.picker-backdrop`, z 70), half hidden. `PunchPhotoView` now uses
+`modal-backdrop ppv-over` (z 80); a test compares the two z-indexes out of styles.css. The menu's
+plain times line is skipped when every punch is a phone one (the phone list already gives the time).
+
 ### A phone punch after midnight was filed under yesterday (v2.65.2)
 
 Dinesh, at 00:21 on the grid's day menu for the 7th: *"PH SE PUNCH KIYA HE TO YAHA PE DIKHNA

@@ -119,3 +119,13 @@ test('the grid reads it and puts the photo in the day menu', () => {
   const css = fs.readFileSync(path.join(here, '../../frontend/src/styles.css'), 'utf8');
   for (const cls of ['mark-phone', 'phone-key', 'picker-phone']) assert.ok(css.includes(`.${cls}`), `${cls} has a rule`);
 });
+
+test('the photo opens ABOVE the day menu it is opened from, not behind it', () => {
+  const css = fs.readFileSync(path.join(here, '../../frontend/src/styles.css'), 'utf8');
+  const z = (re) => Number((css.match(re) || [])[1]);
+  const picker = z(/\.picker-backdrop\s*\{[^}]*?z-index:\s*(\d+)/);
+  const photo = z(/\.modal-backdrop\.ppv-over\s*\{[^}]*?z-index:\s*(\d+)/);
+  assert.ok(picker > 0 && photo > picker, `photo ${photo} must sit above the day menu ${picker}`);
+  const view = fs.readFileSync(path.join(here, '../../frontend/src/components/PunchPhotoView.jsx'), 'utf8');
+  assert.ok(view.includes('modal-backdrop ppv-over'));
+});

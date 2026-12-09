@@ -7247,6 +7247,9 @@ table.sheet.wd-table td.wd-decide { white-space: nowrap; }
 }
 /* Opened from an asset's page, which is itself an overlay: this one sits above it. */
 .modal-backdrop.wd-over { z-index: 70; }
+/* The punch photo opens from the attendance day menu (.picker-backdrop, 70),
+   so it has to sit above it - at 60 it opened half hidden behind the menu. */
+.modal-backdrop.ppv-over { z-index: 80; }
 .wd-modal textarea { font: inherit; }
 
 /* ---- The yearly leave bonus (v2.48.0) ---- */

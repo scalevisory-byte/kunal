@@ -1549,7 +1549,11 @@ function DayPicker({
                   {dayPunches.length} punch{dayPunches.length === 1 ? '' : 'es'}
                 </span>
               </div>
-              <p className="mono small">{punchTimes(dayPunches)}</p>
+              {/* The times in one line - unless every punch is a phone one,
+                  which the list below already names with its time. */}
+              {dayPunches.some((p) => !p.phone) ? (
+                <p className="mono small">{punchTimes(dayPunches)}</p>
+              ) : null}
               {/* Punched from a phone: when, from where, and the photo
                   taken with it (v2.65.1). The face is for a person to judge. */}
               {dayPunches.some((p) => p.phone) ? (

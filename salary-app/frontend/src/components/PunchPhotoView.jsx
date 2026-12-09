@@ -22,7 +22,7 @@ export default function PunchPhotoButton({ punchId, employeeId, name = '', when 
           cell's white-space: nowrap was inherited into the note, which then ran
           past the modal's edge. Found by measuring it. */}
       {open ? createPortal(
-        <div className="modal-backdrop" onClick={() => setOpen(false)}>
+        <div className="modal-backdrop ppv-over" onClick={() => setOpen(false)}>
           <div className="modal punch-photo-view" onClick={(e) => e.stopPropagation()}>
             <div className="ppv-head">
               <h3>{name || 'Punch'}</h3>
