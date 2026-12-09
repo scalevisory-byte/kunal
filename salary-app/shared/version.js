@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.71.0';
+export const VERSION = '2.72.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.72.0',
+    date: '9 Dec 2026',
+    title: 'Overtime at double, or time and a half',
+    items: [
+      '**Overtime can now be paid at a higher rate.** Choose **ordinary (1\u00d7)**, **time and a half (1.5\u00d7)** or **double (2\u00d7)** \u2014 in the setup steps, in **Admin \u2192 Office rules**, or on the month in **Admin \u2192 Settings**.',
+      '**Only overtime paid is multiplied.** Hours short are still deducted at the ordinary rate: a short day costs exactly what it always did.',
+      'It covers overtime the month works out from the clock **and** minutes typed into the sheet\u2019s OT min box. A rupee amount typed over the overtime figure is taken exactly as typed.',
+      'The rate is held on each month, and a new month starts on the rate of the month before. **Every month already open stays at 1\u00d7 until somebody changes it**, so nothing already paid moves.',
+      'Worth knowing: a month on the **Days only** hours rule pays overtime only where somebody puts it in the OT min box (or presses **Pay the overtime** on the salary sheet). The rate decides what each of those minutes is worth.',
+      'Staff see it on their own pay page: *\u201cpaid 2\u00d7 for overtime\u201d* under the overtime line.',
+    ],
+  },
   {
     version: '2.71.0',
     date: '9 Dec 2026',

@@ -9,6 +9,7 @@ import {
   countMarks,
   sundayDaysFromAttendance,
   totalRows,
+  otRate,
 } from '../../shared/calc.js';
 import { parseSheet, listSheetNames } from '../../shared/sheet.js';
 
@@ -1897,6 +1898,8 @@ export async function handle(method, path, body) {
       pt_threshold: body.pt_threshold === undefined ? 12000 : Number(body.pt_threshold),
       pt_amount: body.pt_amount === undefined ? 200 : Number(body.pt_amount),
       lunch_paid: body.lunch_paid !== undefined ? (body.lunch_paid ? 1 : 0) : before?.lunch_paid ? 1 : 0,
+      // Overtime's rate carries from the month before, as on the server.
+      ot_rate: otRate({ ot_rate: body.ot_rate ?? before?.ot_rate ?? 1 }),
       // The late/early rule, per month. 'hours' is the default and charges
       // nothing for lateness as such - exactly as the server has it.
       /* One of three. Anything unrecognised falls back to 'hours', the
@@ -2026,11 +2029,14 @@ export async function handle(method, path, body) {
           'shift_lunch_out',
           'shift_lunch_in',
           'leave_unpaid',
+          'ot_rate',
           'locked',
         ]) {
           if (key in (body || {}))
             period[key] =
-              key === 'locked' || key === 'lunch_paid' || key === 'leave_unpaid' ? (body[key] ? 1 : 0) : body[key];
+              key === 'ot_rate'
+                ? otRate({ ot_rate: body[key] })
+                : key === 'locked' || key === 'lunch_paid' || key === 'leave_unpaid' ? (body[key] ? 1 : 0) : body[key];
         }
         save();
         return period;

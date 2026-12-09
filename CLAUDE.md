@@ -2253,6 +2253,22 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Overtime at a rate of the month's choosing (v2.72.0)
+
+Dinesh, installing a client copy: *"YAH OT DIUBLE HE"* - that office pays overtime at double.
+`periods.ot_rate` (REAL, default 1, so no month already run moves), read through `otRate(period)`
+in `shared/calc.js` (1-3, anything else reads 1; `OT_RATES = [1, 1.5, 2]`).
+- **Only overtime PAID is multiplied** (`otMinutes > 0`); hours short are deducted at the ordinary
+  rate. It covers clock overtime AND a typed OT min figure; a typed OT rupee figure
+  (`ot_amount_override`) is taken as typed. `monthlyHoursLine` takes `ot_rate` so the monthly
+  preview's overtime amount agrees. `calculateRow` returns `ot_rate`.
+- **Carried into a new month** from the month before (`createPeriod`, and `localStore`), like the
+  usual day; a value the caller names wins. `updatePeriod` stores it through `otRate`.
+- Set in Setup's working-day step, **Admin -> Office rules** (on the newest unlocked month), and on
+  the month in Admin -> Settings. Staff pay page says "paid 2x for overtime".
+- On the `none` (days only) rule overtime is still paid only where somebody puts it in OT min.
+  Tests: `backend/test/overtimeRate.test.js`.
+
 ### A client's copy shows nothing of the house (v2.71.0)
 
 Dinesh: *"booknfly.travel wala chod do / abhi client base software wala khatam karo"*. The client

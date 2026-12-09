@@ -225,10 +225,11 @@ export const HELP = [
     id: 'short-hours',
     title: 'Short hours and overtime, by the minute',
     tab: 'attendance',
-    keywords: ['short hours', 'overtime', 'OT', 'LT', 'minutes', 'late', 'kam ghante', 'extra'],
+    keywords: ['short hours', 'overtime', 'OT', 'LT', 'minutes', 'late', 'kam ghante', 'extra', 'double', 'double OT', 'OT double', 'time and a half', 'overtime rate', 'dugna'],
     lines: [
       'The day menu has presets (15/30/45/60/90/120 minutes) and a free box, and shows what one minute is worth for that person.',
       'Minutes are paid or deducted at salary ÷ 26 ÷ hours a day ÷ 60.',
+      '**Overtime at double or time and a half:** set *Overtime is paid at* in Admin → Office rules (or on the month in Admin → Settings). Only overtime PAID is multiplied; hours short are always deducted at the ordinary rate. A new month starts on the rate of the month before.',
       'They add up into the month’s OT/LT column, which is the column the sheet has always paid from.',
     ],
     note: 'A day already marked HF is paid at half, so its short hours are not deducted a second time.',

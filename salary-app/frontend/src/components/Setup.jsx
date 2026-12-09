@@ -4,7 +4,7 @@ import Brand from './admin/Brand.jsx';
 import OfficeRules from './admin/OfficeRules.jsx';
 import { PolicyEditor } from './WeeklyOff.jsx';
 import { DEFAULT_POLICY } from '../../../shared/weeklyOff.js';
-import { MONTH_NAMES } from '../../../shared/calc.js';
+import { MONTH_NAMES, OT_RATES } from '../../../shared/calc.js';
 import { PT_STATES, describeSlabs } from '../../../shared/professionalTax.js';
 
 /**
@@ -150,6 +150,7 @@ function WorkingDay({ onError, onOpened }) {
     shift_lunch_out: '13:30',
     shift_lunch_in: '14:00',
     lunch_paid: true,
+    ot_rate: 1,
     pt: 'GJ',
     pt_threshold: 12000,
     pt_amount: 200,
@@ -200,6 +201,7 @@ function WorkingDay({ onError, onOpened }) {
         shift_lunch_out: form.shift_lunch_out,
         shift_lunch_in: form.shift_lunch_in,
         lunch_paid: form.lunch_paid,
+        ot_rate: Number(form.ot_rate) || 1,
         // The month's own line, which only Gujarat reads - its 12,000 / 200.
         pt_threshold: 12000,
         pt_amount: 200,
@@ -273,6 +275,16 @@ function WorkingDay({ onError, onOpened }) {
         <label className="check">
           <input type="checkbox" checked={form.lunch_paid} onChange={(e) => set('lunch_paid', e.target.checked)} />
           Lunch is inside the paid day (it is not taken off the hours)
+        </label>
+        <label>
+          Overtime is paid at
+          <select value={String(form.ot_rate)} onChange={(e) => set('ot_rate', Number(e.target.value))}>
+            {OT_RATES.map((r) => (
+              <option key={r} value={String(r)}>
+                {r === 1 ? 'The ordinary rate (1\u00d7)' : r === 2 ? 'Double (2\u00d7)' : `${r}\u00d7 the ordinary rate`}
+              </option>
+            ))}
+          </select>
         </label>
       </fieldset>
 

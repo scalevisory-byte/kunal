@@ -96,7 +96,7 @@ const codeOf = (entry) =>
  *   `judged` false means there was nothing to judge - say "not known", never
  *   that they completed their hours.
  */
-export function monthlyHoursLine(attendance = {}, { employee = {}, period = {}, per_minute = 0 } = {}) {
+export function monthlyHoursLine(attendance = {}, { employee = {}, period = {}, per_minute = 0, ot_rate = 1 } = {}) {
   const hoursPerDay = hoursForEmployee(employee, { period });
   const perDayMinutes = Math.round(hoursPerDay * 60);
   const deductLunch = !period.lunch_paid;
@@ -147,7 +147,9 @@ export function monthlyHoursLine(attendance = {}, { employee = {}, period = {}, 
        same sign convention the daily minutes already use, so `calculateRow`
        can hand either to the same multiplication. */
     minutes: diff < 0 ? chargeable : diff,
-    amount: Math.round((diff < 0 ? chargeable : diff) * num(per_minute) * 100) / 100,
+    /* Overtime owed is priced at the month's overtime rate (2 = double);
+       a shortfall always at the ordinary one - the same rule as calculateRow. */
+    amount: Math.round((diff < 0 ? chargeable : diff * (num(ot_rate) || 1)) * num(per_minute) * 100) / 100,
     judged,
   };
 }

@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { todayIso } from '../../../../shared/today.js';
 import { FIXED_RULES, OFFICE_RULES } from '../../../../shared/officeRules.js';
 import { POLICY_CHOICES } from '../../../../shared/lateEarly.js';
+import { OT_RATES, otRate } from '../../../../shared/calc.js';
 
 /**
  * Every rule this office runs on, in one place (shared/officeRules.js).
@@ -14,6 +15,7 @@ export default function OfficeRules({ onGo, onError }) {
   const [state, setState] = useState({});
   const [policy, setPolicy] = useState('');
   const [busy, setBusy] = useState('');
+  const [latest, setLatest] = useState(null);
 
   const load = useCallback(async () => {
     const out = {};
@@ -31,6 +33,16 @@ export default function OfficeRules({ onGo, onError }) {
       setPolicy((await api.get('/auth/new-month-policy')).policy);
     } catch {
       setPolicy('');
+    }
+    /* Overtime's rate is held on the month, and a new month carries it from
+       the one before - so it is set on the newest month still open. */
+    try {
+      const list = await api.get('/periods');
+      const periods = (list.periods || list || []).filter((p) => !p.locked);
+      periods.sort((a, b) => b.year * 12 + b.month - (a.year * 12 + a.month));
+      setLatest(periods[0] || null);
+    } catch {
+      setLatest(null);
     }
   }, []);
 
@@ -58,6 +70,19 @@ export default function OfficeRules({ onGo, onError }) {
     setBusy('policy');
     try {
       setPolicy((await api.put('/auth/new-month-policy', { policy: next })).policy);
+    } catch (err) {
+      onError?.(err);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const chooseRate = async (rate) => {
+    if (!latest) return;
+    if (!window.confirm(`Pay overtime at ${rate}\u00d7 from ${latest.label}?\n\nThis decides what people are paid. Hours short are still deducted at the ordinary rate.`)) return;
+    setBusy('ot_rate');
+    try {
+      setLatest(await api.patch(`/periods/${latest.id}`, { ot_rate: rate }));
     } catch (err) {
       onError?.(err);
     } finally {
@@ -107,6 +132,30 @@ export default function OfficeRules({ onGo, onError }) {
               </tr>
             );
           })}
+          <tr>
+            <td>
+              <strong>Overtime is paid at</strong>
+              <span className="muted small"> · moves pay</span>
+            </td>
+            <td className="muted small">
+              {latest
+                ? `Set on ${latest.label}; every later month starts from it. Only overtime paid is multiplied — hours short come off at the ordinary rate.`
+                : 'Open the first month, then set it here.'}
+            </td>
+            <td colSpan={2}>
+              <select
+                value={String(otRate(latest))}
+                disabled={!latest || busy === 'ot_rate'}
+                onChange={(e) => chooseRate(Number(e.target.value))}
+              >
+                {OT_RATES.map((r) => (
+                  <option key={r} value={String(r)}>
+                    {r === 1 ? 'Ordinary rate (1\u00d7)' : r === 2 ? 'Double (2\u00d7)' : `${r}\u00d7`}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
           <tr>
             <td><strong>Hours rule a new month opens on</strong></td>
             <td className="muted small">A month already open keeps its own — change that one in Settings.</td>

@@ -6,7 +6,7 @@ import {
   policyWhy,
 } from '../../../../shared/lateEarly.js';
 import { onMonthlyHours } from '../../../../shared/monthlyHours.js';
-import { STANDARD_WORKING_DAYS } from '../../../../shared/calc.js';
+import { OT_RATES, STANDARD_WORKING_DAYS, otRate } from '../../../../shared/calc.js';
 import { rupees } from '../../format.js';
 
 import { dayGrace, formatDuration, timesToDay } from '../../../../shared/timesheet.js';
@@ -238,6 +238,26 @@ export default function Settings({ period, locked, onPatch, onGo }) {
               ))}
             </select>
             <span className="muted small">{policyWhy(policy)}</span>
+          </label>
+          {/* What an hour of overtime is worth. Only overtime PAID is
+              multiplied; hours short still come off at the ordinary rate. */}
+          <label className="block">
+            Overtime is paid at
+            <select
+              value={String(otRate(period))}
+              disabled={locked}
+              onChange={(e) => set({ ot_rate: Number(e.target.value) })}
+            >
+              {OT_RATES.map((r) => (
+                <option key={r} value={String(r)}>
+                  {r === 1 ? 'The ordinary rate (1\u00d7)' : r === 2 ? 'Double (2\u00d7)' : `${r}\u00d7 the ordinary rate`}
+                </option>
+              ))}
+            </select>
+            <span className="muted small">
+              Multiplies only overtime paid &mdash; a typed OT min figure included. Hours short are
+              still deducted at the ordinary rate. A new month starts on the rate of the month before.
+            </span>
           </label>
         </div>
         <div className="form-grid">

@@ -157,6 +157,21 @@ const num = (v, fallback = 0) => {
 
 const isSet = (v) => v !== null && v !== undefined && v !== '';
 
+/*
+ * WHAT AN HOUR OF OVERTIME IS WORTH, as a multiple of an ordinary hour.
+ * Held per month (`periods.ot_rate`), 1 when nothing is set - which is what
+ * every month ever run was paid on, so no month already paid can move.
+ * Some offices pay double (2) or time and a half (1.5). It multiplies only
+ * overtime PAID: hours short are still deducted at the ordinary rate, because
+ * a deduction at double would punish a short day twice over.
+ * Anything outside 1-3 is not a rate anybody chose and reads as 1.
+ */
+export const OT_RATES = [1, 1.5, 2];
+export function otRate(period) {
+  const r = Number(period?.ot_rate);
+  return Number.isFinite(r) && r >= 1 && r <= 3 ? r : 1;
+}
+
 /**
  * A day in the attendance map is either the mark on its own (`'A'`) or the mark
  * with minutes attached (`{ code: 'P', minutes: -30 }`). Both shapes are read,
@@ -422,6 +437,7 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
     employee: row,
     period,
     per_minute: perMinute,
+    ot_rate: otRate(period),
   });
 
   /*
@@ -444,9 +460,12 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
           ? Math.max(0, minutesFromDays)
           : minutesFromDays;
   const otMinutes = chargedMinutes;
+  /* Overtime paid at the month's own rate; a shortfall at the ordinary one.
+     A rupee figure typed over the column is taken as it is. */
+  const overtimeRate = otRate(period);
   const otSalary = isSet(row.ot_amount_override) // AT
     ? num(row.ot_amount_override)
-    : perMinute * otMinutes;
+    : perMinute * otMinutes * (otMinutes > 0 ? overtimeRate : 1);
 
   /*
    * ============================================================
@@ -603,6 +622,7 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
     ot_minutes: round2(otMinutes),
     ot_minutes_from_days: minutesFromDays,
     ot_salary: round2(otSalary),
+    ot_rate: overtimeRate,
     // The late/early line. Always reported, only charged on the concession
     // policy - `late_salary` is 0 on the default one, by design.
     late_policy: monthlyMode && concessionMode

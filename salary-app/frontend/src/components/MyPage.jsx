@@ -520,7 +520,11 @@ function MyPay({ months, onError }) {
                 {row.ot_salary ? (
                   <Line
                     what={`Overtime — ${row.ot_minutes} minutes`}
-                    note={`at ${rupees2(row.per_hour)} an hour`}
+                    note={
+                      row.ot_minutes > 0 && Number(row.ot_rate) > 1
+                        ? `at ${rupees2(row.per_hour)} an hour, paid ${row.ot_rate}\u00d7 for overtime`
+                        : `at ${rupees2(row.per_hour)} an hour`
+                    }
                     amount={row.ot_salary}
                   />
                 ) : null}

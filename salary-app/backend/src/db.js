@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomInt } from 'node:crypto';
 import { newInstallCode } from '../../shared/licence.js';
-import { MONTH_NAMES, STANDARD_WORKING_DAYS } from '../../shared/calc.js';
+import { MONTH_NAMES, STANDARD_WORKING_DAYS, otRate } from '../../shared/calc.js';
 import {
   DEFAULT_DAY_GRACE_FOR_NEW_MONTHS,
   dayGrace,
@@ -556,6 +556,13 @@ const periodLateColumns = [
    * minute. The two are deliberately different figures.
    */
   ['day_grace_minutes', 'INTEGER NOT NULL DEFAULT 15'],
+  /*
+   * WHAT AN HOUR OF OVERTIME IS WORTH (shared/calc.js `otRate`). 1 is the
+   * ordinary rate and what every month already run was paid on, so adding the
+   * column cannot move a rupee. An office paying double sets 2. It describes
+   * how the office pays, so a new month carries it from the month before.
+   */
+  ['ot_rate', 'REAL NOT NULL DEFAULT 1'],
   /*
    * CASUAL AND SICK LEAVE COST A DAY ON THIS MONTH (v2.38.0, shared/calc.js
    * `markFor`). The column default is 0 - what every month already run was
@@ -1894,6 +1901,7 @@ export function createPeriod(input) {
     shift_out: input.shift_out || before?.shift_out || '18:30',
     shift_lunch_out: input.shift_lunch_out ?? before?.shift_lunch_out ?? '',
     shift_lunch_in: input.shift_lunch_in ?? before?.shift_lunch_in ?? '',
+    ot_rate: otRate({ ot_rate: input.ot_rate ?? before?.ot_rate ?? 1 }),
   };
   const row = {
     ...usual,
@@ -1940,9 +1948,9 @@ export function createPeriod(input) {
   const info = db
     .prepare(
       `INSERT INTO periods (year, month, label, working_days, hours_per_day, pt_threshold, pt_amount, late_policy, day_grace_minutes, leave_unpaid,
-                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in, pt_rules)
+                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in, pt_rules, ot_rate)
        VALUES (@year, @month, @label, @working_days, @hours_per_day, @pt_threshold, @pt_amount, @late_policy, @day_grace_minutes, @leave_unpaid,
-               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in, @pt_rules)`
+               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in, @pt_rules, @ot_rate)`
     )
     .run(row);
   return getPeriod(info.lastInsertRowid);
@@ -1968,6 +1976,7 @@ export function updatePeriod(id, patch) {
     'shift_lunch_out',
     'shift_lunch_in',
     'leave_unpaid',
+    'ot_rate',
     'locked',
   ]) {
     if (!(key in patch)) continue;
@@ -1981,6 +1990,11 @@ export function updatePeriod(id, patch) {
      */
     if (key === 'late_policy') {
       values.push(normalisePolicy(patch[key]));
+      continue;
+    }
+    /* A rate nobody could have meant (0, 10, a word) is not stored as one. */
+    if (key === 'ot_rate') {
+      values.push(otRate({ ot_rate: patch[key] }));
       continue;
     }
     values.push(key === 'locked' || key === 'lunch_paid' || key === 'leave_unpaid' ? (patch[key] ? 1 : 0) : patch[key]);
