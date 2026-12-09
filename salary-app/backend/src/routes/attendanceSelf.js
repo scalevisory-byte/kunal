@@ -75,6 +75,40 @@ attendanceSelfRouter.get('/punches/:id/photo', (req, res) => {
   res.sendFile(file.path);
 });
 
+/*
+ * WHERE ONE PUNCH WAS MADE (v2.66.2), shown in the photo box beside the face.
+ *
+ * Only what the punch itself recorded: the phone's position and how sure it
+ * was, the office it was judged against and how far away. No position is
+ * null, never 0 - a zero would read as "standing in the office". Same door as
+ * the photo: the office login and the attendance area.
+ */
+attendanceSelfRouter.get('/punches/:id/where', (req, res) => {
+  const row = db.prepare(
+    `SELECT p.id, p.at, p.kind, p.source, p.lat, p.lng, p.accuracy_m, p.distance_m,
+            p.inside_fence, p.note, o.name AS office_name, o.radius_m AS office_radius_m
+       FROM punch_events p LEFT JOIN office_locations o ON o.id = p.office_id
+      WHERE p.id = ?`
+  ).get(Number(req.params.id));
+  if (!row) return res.status(404).json({ error: 'no such punch' });
+  const has = Number.isFinite(row.lat) && Number.isFinite(row.lng) && !(row.lat === 0 && row.lng === 0);
+  res.json({
+    id: row.id,
+    at: row.at,
+    kind: row.kind,
+    source: row.source,
+    located: has,
+    lat: has ? row.lat : null,
+    lng: has ? row.lng : null,
+    accuracy_m: has && Number.isFinite(row.accuracy_m) ? Math.round(row.accuracy_m) : null,
+    office: row.office_name || null,
+    office_radius_m: row.office_radius_m ?? null,
+    distance_m: Number.isFinite(row.distance_m) ? row.distance_m : null,
+    inside_fence: row.inside_fence === null || row.inside_fence === undefined ? null : !!row.inside_fence,
+    note: row.note || null,
+  });
+});
+
 /** Whether a phone punch needs a photo, and how long the photos are kept. */
 attendanceSelfRouter.get('/punch-photo-rule', (_req, res) => res.json(punchPhotoRule()));
 

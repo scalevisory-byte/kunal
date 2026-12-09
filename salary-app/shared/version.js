@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.66.1';
+export const VERSION = '2.66.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.66.2',
+    date: '9 Dec 2026',
+    title: 'Where a phone punch was made, beside its photo',
+    items: [
+      'The **photo** button on a phone punch now also says **where** it was made: *At Head office (30 m away)*, *Outside the office — 4.2 km from Head office*, or *No location with this punch* when the phone gave none.',
+      'It shows how sure the phone was (*good to about 15 m*) and an **Open on map** link. Nothing is loaded from a map site until that link is clicked.',
+      'Only the office sees it, the same as the photo. Nothing is changed by looking: no mark, no pay.',
+    ],
+  },
   {
     version: '2.66.1',
     date: '9 Dec 2026',

@@ -2253,6 +2253,17 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Where a phone punch was made, in its photo box (v2.66.2)
+
+Dinesh, on the punch photo box: *"location dkha sakta he isme ?"*. Every phone punch already
+stored `lat`/`lng`/`accuracy_m`/`office_id`/`distance_m`/`inside_fence` on `punch_events`;
+nothing showed it. `GET /api/attendance/punches/:id/where` (beside the photo route, same office
+door) returns only those plus the office name; `shared/punchWhere.js` (`whereLine`, `mapLink`,
+`distanceWords`) words it, and `PunchPhotoView.jsx` shows a **Where** block when the box opens.
+No position (or 0,0) is "No location with this punch", never 0 m; `inside_fence` null is "not
+judged", never "outside". **A map is a LINK the person clicks** (Google Maps, new tab), never an
+embedded map - nothing external loads on open. Tests: `backend/test/punchWhere.test.js`.
+
 ### Slim asset stickers and a three-level QR scan (v2.66.0)
 
 Dinesh's "Asset Sticker & QR Code Management" brief: a 70 x 30 mm horizontal strip, QR on the

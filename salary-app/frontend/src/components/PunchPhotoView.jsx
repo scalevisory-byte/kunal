@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { api } from '../api.js';
+import { mapLink, whereLine } from '../../../shared/punchWhere.js';
 
 /*
  * THE PHOTOGRAPH BEHIND A PHONE PUNCH, opened by the office (v2.58.0).
@@ -12,6 +14,17 @@ import { createPortal } from 'react-dom';
 export default function PunchPhotoButton({ punchId, employeeId, name = '', when = '' }) {
   const [open, setOpen] = useState(false);
   const [noRecord, setNoRecord] = useState(false);
+  const [where, setWhere] = useState(undefined);
+  // Where the punch was made, asked for only when the box is opened.
+  useEffect(() => {
+    if (!open || !punchId) return undefined;
+    let live = true;
+    setWhere(undefined);
+    api.get(`/attendance/punches/${punchId}/where`)
+      .then((w) => { if (live) setWhere(w); })
+      .catch(() => { if (live) setWhere(null); });
+    return () => { live = false; };
+  }, [open, punchId]);
   if (!punchId) return null;
   return (
     <>
@@ -47,6 +60,7 @@ export default function PunchPhotoButton({ punchId, employeeId, name = '', when 
                 <figcaption>On their record</figcaption>
               </figure>
             </div>
+            <PunchWhere where={where} />
             <p className="muted small">
               The app does not decide whether these are the same person — you do. A punch you doubt
               can be corrected on the Time tab, and the photo stays with the punch for the office to see.
@@ -56,5 +70,25 @@ export default function PunchPhotoButton({ punchId, employeeId, name = '', when 
         document.body
       ) : null}
     </>
+  );
+}
+
+/** Where the punch was made: the office it was judged against, how far, and a map link. */
+function PunchWhere({ where }) {
+  if (where === undefined) return <div className="ppv-where muted small">Finding where it was made…</div>;
+  if (where === null) return <div className="ppv-where muted small">Where it was made could not be read.</div>;
+  const line = whereLine(where);
+  const map = mapLink(where);
+  return (
+    <div className={`ppv-where ${line.tone}`}>
+      <span className="ppv-where-label">Where</span>
+      <strong>{line.headline}</strong>
+      {line.detail ? <span className="muted small">{line.detail}</span> : null}
+      {map ? (
+        <a className="linkish small" href={map} target="_blank" rel="noopener noreferrer">
+          Open on map ({where.lat.toFixed(5)}, {where.lng.toFixed(5)})
+        </a>
+      ) : null}
+    </div>
   );
 }

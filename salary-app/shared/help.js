@@ -1344,6 +1344,7 @@ export const HELP = [
       'punch nahi dikh raha', 'punch button nahi', 'switch on', 'chalu karo',
       'photo wale punch', 'photo kaha dikhega', 'kaun phone se punch', 'phone punch kaise pata',
       'in out nahi dikh raha', 'phone se punch kiya', 'punch kiya par dikh nahi raha',
+      'kaha se punch kiya', 'location dikhao', 'punch location', 'map', 'kitni door',
     ],
     lines: [
       '**Two ways in, and they punch the same thing.** Somebody with a login taps **Punch IN at the top of their own dashboard**; somebody without one opens their **personal link**. Both write the same day on the same grid.',
@@ -1353,6 +1354,7 @@ export const HELP = [
       'It is off until it is switched on, and until it is, **no button appears** — on either one. **Switch it on under Attendance → Punching setup → “Staff can punch from their phone”.** No settings file to edit and no restart.',
       '**A photo with every punch.** With “A photo is needed to punch from a phone” ticked (Attendance → Punching setup), pressing Punch IN opens the **front camera**; the punch goes in with the picture. There is no gallery to pick from — it is taken there and then. Without a photo the punch is refused and says why.',
       '**Which days were punched from a phone:** on the **Attendance grid** a day punched from a phone carries a small **📷** in its corner (a **📱** when no photo was taken). Click that day: under *Every punch that day* each phone punch is listed with a **photo** button, which opens it beside the photo on that person’s record. The same button is on every phone punch in **Reports → Punch log**. Photos are kept **90 days** and then removed; the punch itself stays.',
+      '**Where it was made.** The same **photo** box says where the punch came from — at which office and how far away, or outside the fence and by how much — with how sure the phone was and an **Open on map** link. A punch with no position says *No location with this punch*; it is never read as 0 m from the office.',
       '**Branches.** Set each person’s branch on Employees (the Branch column, or tick several and *Set their branch…*). Add the branch’s own location under Attendance → Punching setup, choosing its company and branch. Somebody at a branch is then measured against **their branch’s** location; a branch with no location yet falls back to the company’s.',
       'A new joiner can punch on day one, before any payroll month is open — the punch is kept and lands on the grid once the month is opened.',
       '**Punched, but In/Out are empty?** A phone punch writes the day’s In and Out by itself. If the Attendance grid was already open, **reload the page**. Clicking the day also says so — *“Punched at 10:12, but In and Out above are empty”* — with **Put them on the day**, which writes the first and last punch there.',
