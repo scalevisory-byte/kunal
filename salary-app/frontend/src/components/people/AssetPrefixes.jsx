@@ -72,7 +72,7 @@ export default function AssetPrefixes({ onError, onToast }) {
       <h3>Asset code prefixes</h3>
       <p className="muted small">
         Every new asset is given a code from its company’s own series —{' '}
-        <code>BNF-ASSETS-000001</code>. The code is generated when the asset is saved, cannot be
+        <code>ABC-ASSETS-000001</code>. The code is generated when the asset is saved, cannot be
         typed over, and a number is never handed out twice, even after an asset is deleted or
         written off.
       </p>

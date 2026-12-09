@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.70.0';
+export const VERSION = '2.71.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.71.0',
+    date: '9 Dec 2026',
+    title: 'Release notes for every office',
+    items: [
+      '**What\u2019s new now starts here.** From this release on, every note in this list is written for any office using the HRMS. Earlier notes described one office\u2019s own setup and are not shown on other installs.',
+      '**Examples on the screens are examples.** The sign-in page, the hiring share box, the asset code help and the branch machine setup used to show sample names and addresses from one particular office. They now show plain examples (`e.g. Amit Shah`, `ABC-ASSETS-000001`, \u201cthe HRMS\u2019s internet address\u201d).',
+      '**The branch machine screen** no longer suggests a particular web address when the server does not know its own. It asks for the address your HRMS is reached on.',
+      '**The sign-in page shows the real version** at its foot instead of a fixed \u201cv1.0\u201d, and the aeroplane drawing appears only on the original office\u2019s copy. Every other office gets the same navy and gold page without it.',
+      'Nothing anybody is paid changes in this release.',
+    ],
+  },
   {
     version: '2.70.0',
     date: '9 Dec 2026',
@@ -3332,11 +3344,44 @@ export const CURRENT = CHANGELOG[0];
  * opened the panel, which is NOT the same as having seen everything — so it
  * returns the lot rather than nothing.
  */
-export function since(seen) {
-  if (!seen) return CHANGELOG;
-  const at = CHANGELOG.findIndex((entry) => entry.version === seen);
-  return at < 0 ? CHANGELOG : CHANGELOG.slice(0, at);
+/*
+ * THE NOTES A CLIENT READS.
+ *
+ * Everything before CLIENT_FROM is the owner's own history: it quotes him by
+ * name, names his staff's codes, his companies and his addresses, and talks
+ * about bugs on his live data. A client opening "What's new" on their own
+ * install has no business reading that, and would not understand half of it.
+ * So a client sees the notes from CLIENT_FROM on, and every entry from there
+ * is written for any office - there is a test that none of them names the
+ * house (backend/test/clientEdition.test.js).
+ */
+export const CLIENT_FROM = '2.71.0';
+
+const atOrAfter = (version, floor) => {
+  const a = String(version).split('.').map(Number);
+  const b = String(floor).split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d) return d > 0;
+  }
+  return true;
+};
+
+/** The release notes this copy shows: all of them on the house copy. */
+export function releaseNotes(edition = 'house') {
+  return edition === 'client' ? CHANGELOG.filter((e) => atOrAfter(e.version, CLIENT_FROM)) : CHANGELOG;
+}
+
+/**
+ * What they have not read yet. Never having looked returns the lot - which,
+ * for a client, is the client notes and no more.
+ */
+export function since(seen, edition = 'house') {
+  const notes = releaseNotes(edition);
+  if (!seen) return notes;
+  const at = notes.findIndex((entry) => entry.version === seen);
+  return at < 0 ? notes : notes.slice(0, at);
 }
 
 /** Is there anything they have not read? */
-export const hasNews = (seen) => since(seen).length > 0;
+export const hasNews = (seen, edition = 'house') => since(seen, edition).length > 0;

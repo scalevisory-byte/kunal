@@ -548,7 +548,7 @@ function PushSetup({ push }) {
     return (
       <p className="warn-text small">
         The server does not know its own internet address yet ({push?.note || 'PUBLIC_URL is not set'}).
-        Set <code>PUBLIC_URL=https://hrms.booknfly.travel</code> in the server&rsquo;s settings and
+        Set <code>PUBLIC_URL=https://</code> followed by the address the HRMS is reached on, in the server&rsquo;s settings and
         restart it, then come back here.
       </p>
     );

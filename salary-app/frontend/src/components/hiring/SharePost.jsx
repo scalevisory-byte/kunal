@@ -113,7 +113,7 @@ export default function SharePost({ share, vacancy, onSaved, onToast, onError, o
               <span className="vf-label">Where will this app be reachable?</span>
               <input
                 value={typed}
-                placeholder="hr.booknfly.in"
+                placeholder="e.g. hr.yourcompany.in"
                 autoFocus
                 onChange={(e) => setTyped(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && saveUrl()}

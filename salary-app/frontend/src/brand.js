@@ -31,6 +31,31 @@ export function setBrand(stored) {
 
 export const getBrand = () => current;
 
+/*
+ * The owner's own copy ('house') or a client's ('client'), from
+ * /api/auth/state. A client is shown only the release notes written for
+ * clients (shared/version.js, CLIENT_FROM). Until the server answers, assume a
+ * client: showing the house history to a client is the mistake worth avoiding,
+ * and the single file is only ever the house copy.
+ */
+let edition = STANDALONE ? 'house' : 'client';
+export function setEdition(value) {
+  if (STANDALONE) return;
+  const next = value === 'house' ? 'house' : 'client';
+  if (next === edition) return;
+  edition = next;
+  listeners.forEach((fn) => fn());
+}
+export const getEdition = () => edition;
+export const useEdition = () =>
+  useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    () => edition
+  );
+
 export const useBrand = () =>
   useSyncExternalStore(
     (fn) => {
@@ -63,7 +88,10 @@ export function loadBrand() {
   if (STANDALONE || loading) return loading;
   loading = fetch('/api/auth/state', { credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((body) => body?.brand && setBrand(body.brand))
+    .then((body) => {
+      if (body?.brand) setBrand(body.brand);
+      if (body) setEdition(body.edition);
+    })
     .catch(() => {});
   return loading;
 }

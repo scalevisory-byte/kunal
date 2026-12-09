@@ -49,7 +49,7 @@ import { THEMES, applyTheme, readTheme, writeTheme } from '../../shared/theme.js
 /* The logo file itself. Vite inlines it as a data URI in the single-file
    build (assetsInlineLimit) and serves it as a hashed asset otherwise, so
    the offline copy stays offline - it loads nothing from the internet. */
-import { logoOf, setBrand, useBrand } from './brand.js';
+import { logoOf, setBrand, setEdition, useBrand, useEdition } from './brand.js';
 /*
  * Which tabs are about a MONTH. The month picker and its settings - working
  * days, hours a day, the PT slab, lock, delete - were on every screen, so the
@@ -133,7 +133,7 @@ const initialsOf = (name) =>
     .map((w) => w[0].toUpperCase())
     .join('') || '·';
 
-const newsFor = (seen) => (hasNews(seen) ? 'Something new in this version' : 'What changed, and when');
+const newsFor = (seen, edition) => (hasNews(seen, edition) ? 'Something new in this version' : 'What changed, and when');
 
 /**
  * The date this file was built, stamped in by vite.config.js. Every download
@@ -336,6 +336,7 @@ function Shell() {
    * because a private window throws on even touching localStorage and a help
    * dot must not take the app down.
    */
+  const edition = useEdition();
   const [seenVersion, setSeenVersion] = useState(() => {
     try {
       return localStorage.getItem('bnf-hrms-seen-version') || '';
@@ -523,6 +524,7 @@ function Shell() {
       try {
         const [, state] = await Promise.all([api.get('/config'), api.get('/auth/state')]);
         setBrand(state.brand);
+        setEdition(state.edition);
         setMe(state.signed_in);
         setSetupPending(!!state.setup_pending);
         setLicence(state.licence || null);
@@ -853,7 +855,7 @@ function Shell() {
                   markNewsRead();
                 }}
               >
-                {hasNews(seenVersion) ? <span className="pip" /> : null}
+                {hasNews(seenVersion, edition) ? <span className="pip" /> : null}
                 <span>
                   v{VERSION} · {BUILT_ON}
                 </span>
@@ -971,7 +973,7 @@ function Shell() {
           onCancel={() => setChangingPassword(false)}
         />
       ) : null}
-      {newsOpen && <WhatsNew onClose={() => setNewsOpen(false)} seen={seenVersion} />}
+      {newsOpen && <WhatsNew onClose={() => setNewsOpen(false)} seen={seenVersion} edition={edition} />}
       {!STANDALONE && authed && me?.role !== 'employee' ? (
         <RequestReminder
           onGo={(toTab, what) => {
@@ -1026,14 +1028,14 @@ function Shell() {
           ) : null}
           <button
             className="who-bell"
-            title={newsFor(seenVersion)}
+            title={newsFor(seenVersion, edition)}
             onClick={() => {
               setNewsOpen(true);
               markNewsRead();
             }}
           >
             <Glyph name="bell" size={17} />
-            {hasNews(seenVersion) ? <span className="pip" /> : null}
+            {hasNews(seenVersion, edition) ? <span className="pip" /> : null}
           </button>
           {/*
             * IT LOOKED LIKE A WAY IN AND WAS NOT.

@@ -38,7 +38,7 @@ import {
   setupPending,
 } from '../db.js';
 import { freshInstallDefaults } from '../officeRules.js';
-import { enterKey, licenceForScreen, licenceNow } from '../licence.js';
+import { editionNow, enterKey, licenceForScreen, licenceNow } from '../licence.js';
 import { log } from '../logger.js';
 import { noticeProblems } from '../../../shared/privacyNotice.js';
 import { backupDirectory, backupFile, listBackups, pruneBackups, takeBackup } from '../backup.js';
@@ -82,6 +82,8 @@ authRouter.get('/state', (req, res) => {
     /* Whose name and logo the sign-in page carries. Public, because the
        sign-in page is shown to somebody not yet signed in. */
     brand: branding(),
+    /* House copy or a client's: which release notes the screens show. */
+    edition: editionNow(),
     /* A new install's first-run screen. Only a SIGNED-IN admin is told - it is
        theirs to fill in, and anybody else would only see a screen they cannot
        use. Not while wide open with no logins either: there is nobody for the

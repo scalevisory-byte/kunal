@@ -65,6 +65,15 @@ export function verifyKey(text, { keys = publicKeys } = {}) {
 export const installCode = () => getSetting(INSTALL_CODE_KEY, null);
 const stored = () => getSetting(LICENCE_KEY, null) || {};
 
+/*
+ * Whose copy this is. The owner's own install (the database that already held
+ * months when licensing arrived, so it was marked `own`) is the HOUSE copy;
+ * everything else is a client's. The screens use it to show a client only the
+ * release notes written for clients - the house copy's history names its own
+ * people and its own addresses, and is nobody else's to read.
+ */
+export const editionNow = () => (stored().own ? 'house' : 'client');
+
 /** The key on file, if it still checks out. A tampered one is no key at all. */
 function licenceOnFile(options) {
   const s = stored();

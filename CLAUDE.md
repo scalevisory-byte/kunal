@@ -2253,6 +2253,35 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### A client's copy shows nothing of the house (v2.71.0)
+
+Dinesh: *"booknfly.travel wala chod do / abhi client base software wala khatam karo"*. The client
+zip was built and run as a fresh client would (empty DATA_DIR, APP_PASSWORD set): the software
+worked, but the screens carried the house - What's new quoted **Dinesh** by name in ~20 entries,
+the sign-in setup offered "Dinesh Parmar" / "dinesh" as the example, the branch machine screen and
+help told a client to type **hrms.booknfly.travel**, help used `BNF-EMP-0043`, `BNF-ASSETS`, and
+"BOOKNFLY / SCALE VISORY", the sign-in footer read **"HRMS v1.0"**, and the aeroplane sat on every
+client's sign-in page.
+
+- **`editionNow()`** in `backend/src/licence.js`: `'house'` when the licence setting carries
+  `own` (BOOKNFLY's database, marked when licensing arrived), else `'client'`. Rides on
+  `GET /api/auth/state` as `edition`; `brand.js` keeps it (`setEdition`/`useEdition`, default
+  `'client'` until the server answers; the single file is `'house'`). **Not the brand** - a house
+  that uploads its own logo loses `builtin_logo`.
+- **`CLIENT_FROM = '2.71.0'`** in `shared/version.js`: `releaseNotes(edition)`, `since(seen,
+  edition)`, `hasNews(seen, edition)`. A client sees notes from 2.71.0 on; the house sees all.
+  **EVERY RELEASE NOTE FROM 2.71.0 ON IS READ BY CLIENTS: no Dinesh, no BOOKNFLY/BNF/SCALE, no
+  booknfly addresses, no staff names.** `backend/test/clientEdition.test.js` fails on any.
+- The same test refuses house words in any help topic and in any non-comment line of
+  `frontend/src` (allowed: `BOOKNFLY_BRAND`, `booknfly.png`, `why_booknfly`). Comments may still
+  say who asked for what.
+- Sign-in footer is `{brand.name} v{VERSION}`; the flight path and aircraft draw only when
+  `house`.
+- The old notes are still in the shipped bundle (one build serves both); they are hidden, not
+  removed.
+- Driving trap: a scratch DATA_DIR that already exists may hold an old DB - `needs_setup` read
+  false because a user `ann` was in it. Make a new, empty folder each time.
+
 ### Liveness: blink, then turn (v2.70.0) - pixels, not landmarks
 
 Dinesh: *"blink check bhi add karo"*. Flow on a face device: look straight → **close your eyes, then

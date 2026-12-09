@@ -75,7 +75,7 @@ export const STARTER_QUESTIONS = [
   q('Email and Internet', 'Five people were on an email and your answer is only for the sender. You press:', ['Reply all', 'Reply', 'Forward', 'CC'], 'b'),
   q('Email and Internet', 'To send somebody an email you already received, you press:', ['Reply', 'Forward', 'CC', 'Draft'], 'b'),
   q('Email and Internet', 'An email asks for your bank password and says the account will close today. You should:', ['Send the password quickly', 'Not reply and tell the office', 'Forward it to the customer', 'Click the link to check'], 'b'),
-  q('Email and Internet', 'Which is a valid email address?', ['amit.shah@booknfly', 'amit shah@booknfly.in', 'amit.shah@booknfly.in', 'amit.shah.booknfly.in'], 'c'),
+  q('Email and Internet', 'Which is a valid email address?', ['amit.shah@company', 'amit shah@company.in', 'amit.shah@company.in', 'amit.shah.company.in'], 'c'),
   q('Email and Internet', 'The attachment is 40 MB and will not send. The usual answer is to:', ['Send it in ten emails', 'Share a link to the file instead', 'Rename the file', 'Send it as a photo'], 'b'),
   q('Email and Internet', 'What is a browser?', ['A program for opening websites', 'A search engine', 'An email account', 'An operating system'], 'a'),
   q('Email and Internet', 'Which of these is a search engine?', ['Chrome', 'Google', 'Windows', 'Gmail'], 'b'),

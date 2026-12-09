@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HELP, searchHelp } from '../../../shared/help.js';
-import { CHANGELOG, CURRENT, VERSION, since } from '../../../shared/version.js';
+import { CURRENT, VERSION, releaseNotes, since } from '../../../shared/version.js';
 import Glyph from '../icons.jsx';
 
 /**
@@ -161,8 +161,9 @@ export default function Help({ onClose, onGo, scope = 'office' }) {
  * and never what was in it — so a feature that had shipped read as missing
  * more than once.
  */
-export function WhatsNew({ onClose, seen }) {
-  const fresh = useMemo(() => new Set(since(seen).map((e) => e.version)), [seen]);
+export function WhatsNew({ onClose, seen, edition = 'house' }) {
+  const notes = useMemo(() => releaseNotes(edition), [edition]);
+  const fresh = useMemo(() => new Set(since(seen, edition).map((e) => e.version)), [seen, edition]);
 
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onClose();
@@ -186,7 +187,7 @@ export function WhatsNew({ onClose, seen }) {
         </header>
 
         <div className="help-list">
-          {CHANGELOG.map((entry) => (
+          {notes.map((entry) => (
             <section className="release" key={entry.version}>
               <h3>
                 v{entry.version}

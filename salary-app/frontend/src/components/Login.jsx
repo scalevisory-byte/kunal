@@ -1,7 +1,8 @@
 import { PrivacyLink } from './PrivacyNotice.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { clearToken, setToken } from '../api.js';
-import { logoOf, setBrand, useBrand } from '../brand.js';
+import { logoOf, setBrand, setEdition, useBrand, useEdition } from '../brand.js';
+import { VERSION } from '../../../shared/version.js';
 
 /**
  * Getting in.
@@ -120,6 +121,9 @@ const readable = (message) => {
 function BrandPanel() {
   const brand = useBrand();
   const logo = logoOf(brand);
+  /* The aeroplane is the house's own travel theme. Another office gets the
+     same navy and gold panel without somebody else's aircraft on it. */
+  const house = useEdition() === 'house';
   return (
     <section className="signin-brand">
       {/*
@@ -146,20 +150,24 @@ function BrandPanel() {
          * long diagonal across the whole panel and parked a large aeroplane on
          * top of "FLY BEYOND" - decoration reading as a collision.
          */}
-        <path
-          d="M250 158 Q 360 136 452 100"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="1"
-          strokeDasharray="5 9"
-          opacity="0.16"
-        />
-        <g transform="translate(486 88) rotate(-22) scale(0.72)" opacity="0.3">
-          <path
-            d="M46 0 L22 -6 L14 -6 L-10 -30 L-18 -30 L-4 -5 L-24 -4 L-34 -15 L-40 -15 L-36 0 L-40 15 L-34 15 L-24 4 L-4 5 L-18 30 L-10 30 L14 6 L22 6 Z"
-            fill="#ffffff"
-          />
-        </g>
+        {house && (
+          <>
+            <path
+              d="M250 158 Q 360 136 452 100"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="1"
+              strokeDasharray="5 9"
+              opacity="0.16"
+            />
+            <g transform="translate(486 88) rotate(-22) scale(0.72)" opacity="0.3">
+              <path
+                d="M46 0 L22 -6 L14 -6 L-10 -30 L-18 -30 L-4 -5 L-24 -4 L-34 -15 L-40 -15 L-36 0 L-40 15 L-34 15 L-24 4 L-4 5 L-18 30 L-10 30 L14 6 L22 6 Z"
+                fill="#ffffff"
+              />
+            </g>
+          </>
+        )}
       </svg>
 
       <div className="signin-brand-body">
@@ -224,6 +232,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
         const res = await fetch('/api/auth/state', { credentials: 'same-origin' });
         const body = await res.json();
         setBrand(body.brand);
+        setEdition(body.edition);
         setState(body);
         setMode(body.needs_setup ? 'setup' : 'signin');
         if (body.signed_in) onSignedIn(body.signed_in);
@@ -390,7 +399,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
                 <input
                   value={form.name}
                   autoFocus
-                  placeholder="Dinesh Parmar"
+                  placeholder="e.g. Amit Shah"
                   autoComplete="name"
                   onChange={(e) => set({ name: e.target.value })}
                 />
@@ -408,7 +417,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
                   autoCorrect="off"
                   spellCheck="false"
                   autoComplete="username"
-                  placeholder={mode === 'setup' ? 'dinesh' : ''}
+                  placeholder={mode === 'setup' ? 'e.g. amit' : ''}
                   onChange={(e) => set({ username: e.target.value })}
                 />
               </label>
@@ -534,7 +543,7 @@ export default function Login({ onSignedIn, onError, notice = '' }) {
           </form>
 
           <footer className="signin-foot">
-            <span>{brand.footer ? <>{brand.footer} &nbsp;|&nbsp; </> : null}HRMS v1.0</span>
+            <span>{brand.footer ? <>{brand.footer} &nbsp;|&nbsp; </> : null}{brand.name} v{VERSION}</span>
             <span><PrivacyLink /></span>
             <span>Together Towards Excellence</span>
           </footer>

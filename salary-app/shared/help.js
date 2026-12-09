@@ -281,7 +281,7 @@ export const HELP = [
     ],
     lines: [
       '**Reports \u2192 Punch IDs.** One line per person: their Punch ID, what a punch would be matched on, and whether their attendance can arrive at all.',
-      '**An employee code is not a Punch ID.** The readers send a number and hold no names; somebody whose record says `BNF-EMP-0043` and nothing else can never be found by a punch, and every other screen shows them as complete.',
+      '**An employee code is not a Punch ID.** The readers send a number and hold no names; somebody whose record says `EMP-0043` and nothing else can never be found by a punch, and every other screen shows them as complete.',
       'Three states, never two: **Punch ID set**; **matches on their code** (no Punch ID, but their employee code happens to be a number, so the fallback works); **cannot be reached**. The last group is listed first.',
       'Fill the numbers in from **Employees \u2192 Punch IDs from the machine\u2019s report**, or on one person\u2019s own record under System access.',
       'It also lists reader numbers nobody carries \u2014 somebody who left, was never added, or whose number is typed differently here.',
@@ -336,7 +336,7 @@ export const HELP = [
     ],
     lines: [
       '**Attendance \u2192 Punching setup \u2192 Our own punch readers \u2192 Add a branch machine.** A machine at head office is read over the office network. A machine at a branch cannot be reached that way, so it works the other way round: it **sends** its punches here over the internet by itself. No VPN, and nothing is opened on the branch\u2019s router.',
-      '**On the machine:** Menu \u2192 Comm. \u2192 **Cloud Server Setting** (on some models **ADMS**). Server mode ADMS, Enable domain name ON, Server address **hrms.booknfly.travel**, port **443**, HTTPS ON, proxy OFF. Save, and restart the machine. The panel shows the exact address to type.',
+      '**On the machine:** Menu \u2192 Comm. \u2192 **Cloud Server Setting** (on some models **ADMS**). Server mode ADMS, Enable domain name ON, Server address **the HRMS\u2019s internet address** (without https://), port **443**, HTTPS ON, proxy OFF. Save, and restart the machine. The panel shows the exact address to type.',
       '**Then in the app:** within a minute the machine appears under *A machine is trying to send punches but is not set up here*, with its serial and how many punches are waiting. Press **Add it**, give it a name (e.g. Surat branch), Save. Its waiting punches arrive at its next try.',
       'Until it is added, **its punches are refused and stay on the machine** \u2014 nothing is lost. A machine nobody added never gets a punch into the app.',
       'Its punches go onto the open month by themselves, a minute after the last one arrives \u2014 never into a month that is not open or is locked, and never over a mark somebody set. **Each person still needs their Punch ID** on Employees, the number they are enrolled as on that machine.',
@@ -1775,7 +1775,7 @@ export const HELP = [
       '**Import from Excel** reads the list you already keep. The columns are matched on what your sheet CALLS them — Asset ID, Item Name, Modal, assignee, Purchased Date, Warenty date, Purchase Invoice, location, Room all work. An empty cell written as **-** is read as empty, not as a value.',
       'It shows you what it would do first and writes nothing until you say so. Anybody named as holding something who is not on the staff list is **reported, never invented** — those assets come in as in the office.',
       '**A 15-digit IMEI in a plain Excel cell is destroyed by Excel**, not by us: it saves 3.52E+14 and the real number is gone from the file. Those rows are named and come in **without** a serial rather than with a wrong one. Format that column as Text before saving to keep them.',
-      '**Every new asset is given a code automatically** — `BNF-ASSETS-000001`, one running series per company. It is shown in the Add form as soon as you pick the company, **cannot be typed over**, and a number is never handed out twice, even after an asset is deleted or written off.',
+      '**Every new asset is given a code automatically** — `ABC-ASSETS-000001`, one running series per company. It is shown in the Add form as soon as you pick the company, **cannot be typed over**, and a number is never handed out twice, even after an asset is deleted or written off.',
       'The **prefix per company** is set under Lists — Asset code prefixes. Changing it never rewrites a code already issued; those are on stickers and signed slips. It only changes what the next one reads.',
       '**Finding a ledger:** the box above Assignments finds a person by name, employee code, or the code or name of something they hold — and offers anybody on the staff list holding nothing now, whose ledger still has the history. Inside a ledger, type a name in *Go to somebody else\'s ledger*. Reports → By person has a search too.',
       '**Click a name in Assignments** to open that person’s ledger — the Tally-style page: who they are, what they hold, a movement ledger with a running balance, their handover papers and the repairs on their kit, under tabs. Step through people with Previous and Next.',
@@ -1920,7 +1920,7 @@ export const HELP = [
       'image', 'picture', 'upload logo', 'logo lagana', 'nishan', 'chitra',
     ],
     lines: [
-      '**Admin → Company logos.** One logo per company, because these are separate businesses — an offer from BOOKNFLY must not go out under SCALE VISORY’s mark. The letter picks up the logo of the opening’s own company.',
+      '**Admin → Company logos.** One logo per company, because these are separate businesses — an offer from one company must not go out under another company’s mark. The letter picks up the logo of the opening’s own company.',
       'The same logo is on **every payslip**: the slip on screen, the printed stack, and the file you forward on WhatsApp. It comes from that person’s own company, and an employee printing their own slip gets it too.',
       'PNG, JPG, WEBP or GIF, up to 512 KB. A wide wordmark works best; it prints about 54 pixels tall. Replacing one simply replaces it.',
       'The picture travels **inside** the letter, so it still shows on a phone with no signal — and nothing is fetched from this server when a candidate opens it.',
@@ -2065,7 +2065,7 @@ export const HELP = [
     id: 'companies',
     title: 'Companies and the filter',
     tab: 'employees',
-    keywords: ['company', 'filter', 'branch', 'booknfly', 'scale', 'rename'],
+    keywords: ['company', 'filter', 'branch', 'rename'],
     lines: [
       'The company picker beside the month narrows the whole app — the salary sheet, attendance, employees, the dashboard, everything.',
       'It is remembered between visits.',
