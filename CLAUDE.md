@@ -2253,11 +2253,40 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Face recognition on the punch tablet (v2.68.0) - `shared/faceMatch.js`, `frontend/src/faceEngine.js`
+
+Dinesh, straight after v2.67.0: *"face recognition wala bhi bana do"*. **This overturns the
+v2.67.0 "no face recognition" line by his instruction** - but it SUGGESTS a name and the person
+confirms; it never decides alone.
+
+- **`@vladmandic/face-api` 1.7.15 (MIT)**, a frontend devDependency. `vite.config.js`'s
+  `copyFaceFiles` copies `face-api.esm.js` (tfjs bundled) and three models (tiny detector,
+  landmark 68, recognition; ~8 MB) to `dist/face/1.7.15/` - normal build only, never the single
+  file. Loaded by `import(/* @vite-ignore */ __FACE_BASE__ + ...)` only on a face device. Served by
+  our server (immutable cache, `/face/` 404s instead of index.html). **Nothing from a CDN.**
+- **The tablet sends 128 numbers; the SERVER matches** (`identifyFace`), so no device holds the
+  staff's faces. `bestMatch`: distance ≤ 0.5 (face-api says 0.6) AND ≥ 0.06 ahead of the next
+  PERSON, else "not recognised" - name and PIN, never the nearest guess. Proved by removing the
+  margin: the test fails.
+- **Saved only by consent, after a PIN punch**: the punch carries the descriptor of the photo
+  being filed, held in memory behind a 2-minute `kiosk-enrol` token; "Yes, remember my face" saves
+  it. So what is saved is the face that stood there. Up to 5 looks; oldest dropped. Device-bound.
+- `kiosk_faces` (descriptor JSON, never returned - office sees counts), deleted on request and
+  automatically for anybody inactive (`forgetLeavers`). `punch_kiosks.face` per device, off by
+  default. `punch_events.kiosk_method` ('pin'|'face') + `face_distance`; the photo box shows both.
+- Privacy notice gains a line when a device has faces on (`kiosk_face` fact).
+- **No liveness check**: a printed photo can fool it. Said on the office screen and in help.
+- Verified in Chromium with real faces from face-api's demo images fed as a fake camera: nobody
+  enrolled → "nobody"; A enrolled → recognised A; B before enrolling → NOT matched to A; B after → B.
+  A still frame gives distances ~0.1, far lower than a live face will.
+- **I imported `backend/src/kiosk.js` once without DATA_DIR** and it migrated the dev
+  `backend/data` DB (not shipped). Always set DATA_DIR.
+
 ### A shared punch tablet - name, PIN, photo (v2.67.0)
 
 Dinesh: *"what other option if essl not vaiable / pagr bok jesa ek device me photo se punch
 karewesa"*. Asked about recognising the face, he chose **name + PIN now**; face recognition is not
-built (said on every screen). `shared/kiosk.js` (rules), `backend/src/kiosk.js`,
+built in v2.67.0 (it was added in v2.68.0, below). `shared/kiosk.js` (rules), `backend/src/kiosk.js`,
 `backend/src/routes/kiosk.js` (public `/api/kiosk/<token>`), `KioskPage.jsx` (`/kiosk/<token>`),
 `KioskSetup.jsx` (Attendance → Punching setup).
 

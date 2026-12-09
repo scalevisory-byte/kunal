@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { dropPunchPhoto, prunePunchPhotos, readPunchPhoto, savePunchPhoto } from '../punchPhotos.js';
-import { checkPin, kioskFromToken, kioskPeople, kioskPunch, touchKiosk } from '../kiosk.js';
+import { checkPin, enrolFace, identifyFace, kioskFromToken, kioskPeople, kioskPunch, touchKiosk } from '../kiosk.js';
 import { branding, punchPhotoRule } from '../db.js';
 import { log } from '../logger.js';
 import { todayIso } from '../../../shared/today.js';
@@ -44,7 +44,7 @@ kioskRouter.get('/:token', (req, res) => {
   const kiosk = device(req, res);
   if (!kiosk) return;
   res.json({
-    device: { id: kiosk.id, name: kiosk.name },
+    device: { id: kiosk.id, name: kiosk.name, face: !!kiosk.face },
     brand: { name: branding().name || '', company: branding().company || '' },
     today: todayIso(),
     people: kioskPeople(kiosk),
@@ -59,6 +59,24 @@ kioskRouter.post('/:token/check', limit(120, 'check'), (req, res) => {
   res.json(result);
 });
 
+/* Face recognition (v2.68.0): who is this? Matched here, never on the device. */
+kioskRouter.post('/:token/identify', limit(240, 'identify'), (req, res) => {
+  const kiosk = device(req, res);
+  if (!kiosk) return;
+  const result = identifyFace(kiosk, req.body?.descriptor);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.json(result);
+});
+
+/* The person said yes to "remember my face" straight after a PIN punch. */
+kioskRouter.post('/:token/enrol', limit(60, 'enrol'), (req, res) => {
+  const kiosk = device(req, res);
+  if (!kiosk) return;
+  const result = enrolFace(kiosk, req.body?.enrol);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.json(result);
+});
+
 kioskRouter.post('/:token/punch', limit(120, 'punch'), readPunchPhoto, (req, res) => {
   const kiosk = device(req, res);
   if (!kiosk) return;
@@ -69,7 +87,7 @@ kioskRouter.post('/:token/punch', limit(120, 'punch'), readPunchPhoto, (req, res
     body.lat !== undefined && body.lng !== undefined && body.lat !== '' && body.lng !== ''
       ? { lat: Number(body.lat), lng: Number(body.lng) }
       : null;
-  const result = kioskPunch(kiosk, { pass: body.pass, photo: saved.name, point, accuracy: body.accuracy, ip: req.ip });
+  const result = kioskPunch(kiosk, { pass: body.pass, photo: saved.name, point, accuracy: body.accuracy, ip: req.ip, descriptor: body.descriptor || null });
   if (!result.ok) {
     dropPunchPhoto(saved.name);
     return res.status(result.status).json({ error: result.error });

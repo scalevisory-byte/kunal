@@ -676,6 +676,16 @@ if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === 
 if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === 'kiosk_id')) {
   db.exec(`ALTER TABLE punch_events ADD COLUMN kiosk_id INTEGER`);
 }
+/*
+ * HOW THE SHARED DEVICE KNEW WHO IT WAS (v2.68.0): 'pin' or 'face', and on a
+ * face the distance it matched at - so the office can see which punches rest
+ * on a recognition and how close it was. Null on every other punch.
+ */
+for (const [col, type] of [['kiosk_method', 'TEXT'], ['face_distance', 'REAL']]) {
+  if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === col)) {
+    db.exec(`ALTER TABLE punch_events ADD COLUMN ${col} ${type}`);
+  }
+}
 
 /*
  * Which day of the week is the day off, as JSON. Null means Sunday, which is
@@ -4362,6 +4372,8 @@ export function privacyFacts() {
     punch_photo: phone && photo.required,
     // A shared punch device at the office always takes a photograph (v2.67.0).
     kiosk: anyRow(`SELECT 1 FROM punch_kiosks WHERE active = 1 LIMIT 1`),
+    // Face recognition on that device - only once somebody has agreed to it (v2.68.0).
+    kiosk_face: anyRow(`SELECT 1 FROM punch_kiosks WHERE active = 1 AND face = 1 LIMIT 1`),
     photo_days: photo.keep_days,
     hiring: anyRow(`SELECT 1 FROM vacancies LIMIT 1`),
     devices:

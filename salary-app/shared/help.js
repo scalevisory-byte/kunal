@@ -1340,6 +1340,7 @@ export const HELP = [
       'kiosk', 'tablet', 'shared device', 'ek device', 'office device', 'pin', 'punch pin', 'pagarbook',
       'pagar book', 'essl nahi', 'machine nahi', 'no machine', 'photo punch tablet', 'gate tablet',
       'pin bhul gaya', 'pin locked', 'naya pin',
+      'face', 'face recognition', 'face punch', 'chehra', 'chehre se punch', 'face attendance', 'face delete',
     ],
     lines: [
       'For a place with no punch machine: one tablet or phone kept at the office. Make it under **Attendance → Punching setup → Shared punch device** — give it a name, pick the company (and branch) whose people it should offer, and press **Add a device**.',
@@ -1347,8 +1348,11 @@ export const HELP = [
       'Each person taps their name, types their **4-digit PIN**, and looks at the camera. IN or OUT is worked out by itself. The punch lands on the same grid as every other punch, with a 📷 on the day.',
       '**PINs** are given on the same screen — one person at a time, or *Give a PIN to everybody without one*. Each PIN is **shown once**: print the slips there and then. Five wrong tries lock that person for 15 minutes; giving them a new PIN lifts it.',
       '**New link** stops the old link at once (a lost tablet). **Switch off** stops it until switched on. **Remove** keeps every punch it took.',
+      '**Faces.** Tick **Recognise faces** on the device. Each person punches once with name and PIN; the tablet then asks *“Punch with your face next time?”* and a yes saves it. From then on they tap **Punch with my face**, look at the camera, and tap **Yes, punch IN**.',
+      'Not recognised means name and PIN — it never guesses the nearest person. The **Face** column in the PIN table shows who has saved one, with **Delete**; somebody who leaves loses theirs by itself.',
+      'Which punches came by face: open the **photo** on a punch (Attendance grid or Reports → Punch log) — it says *recognised by face* and how close it was, beside the photo on their record.',
     ],
-    note: 'There is no face recognition. A PIN can be shared; the photo kept with every punch is what shows who actually stood there — look at it when something does not add up.',
+    note: 'A recognised person still taps to confirm, and the photo is kept with every punch. A PIN can be shared and a printed photo can fool the camera — the kept photo is what shows who actually stood there. Look at it when something does not add up.',
   },
   {
     id: 'punch-phone',

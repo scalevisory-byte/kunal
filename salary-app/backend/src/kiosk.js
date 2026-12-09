@@ -13,6 +13,7 @@ import {
 import { nextKind } from '../../shared/punchClock.js';
 import { makeToken, readToken } from './tokens.js';
 import { todayIso } from '../../shared/today.js';
+import { MAX_FACE_SAMPLES, bestMatch, cleanDescriptor } from '../../shared/faceMatch.js';
 
 /*
  * THE SHARED PUNCH DEVICE (v2.67.0). The rules are in shared/kiosk.js; this
@@ -56,7 +57,25 @@ db.exec(`
     failures     INTEGER NOT NULL DEFAULT 0,
     locked_until TEXT
   );
+  CREATE TABLE IF NOT EXISTS kiosk_faces (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id  INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    descriptor   TEXT NOT NULL,
+    kiosk_id     INTEGER,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS kiosk_faces_person ON kiosk_faces (employee_id);
 `);
+
+/*
+ * FACE RECOGNITION, PER DEVICE (v2.68.0). Off until the office ticks it on a
+ * device. Saved faces are 128 numbers worked out from a photo, never the
+ * photo, and only ever saved when the person said yes on the device straight
+ * after typing their own PIN.
+ */
+if (!db.prepare(`PRAGMA table_info(punch_kiosks)`).all().some((c) => c.name === 'face')) {
+  db.exec(`ALTER TABLE punch_kiosks ADD COLUMN face INTEGER NOT NULL DEFAULT 0`);
+}
 
 const hashKey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex');
 
@@ -81,6 +100,7 @@ const forOffice = (row) =>
     ? {
         ...Object.fromEntries(KIOSK_FIELDS.map((k) => [k, row[k] ?? null])),
         active: !!row.active,
+        face: !!row.face,
         company_name: row.company_name || '',
         branch_name: row.branch_name || '',
         punches_today: row.punches_today || 0,
@@ -140,6 +160,7 @@ export function updateKiosk(id, patch = {}, by = 'office') {
   const next = {
     name: 'name' in patch ? String(patch.name || '').trim().slice(0, 60) : row.name,
     active: 'active' in patch ? (patch.active ? 1 : 0) : row.active,
+    face: 'face' in patch ? (patch.face ? 1 : 0) : row.face ? 1 : 0,
     ...('company_id' in patch || 'branch_id' in patch
       ? cleanPlace({
           company_id: 'company_id' in patch ? patch.company_id : row.company_id,
@@ -149,8 +170,17 @@ export function updateKiosk(id, patch = {}, by = 'office') {
   };
   if (!next.name) throw new Error('Give the device a name.');
   db.prepare(
-    `UPDATE punch_kiosks SET name = @name, active = @active, company_id = @company_id, branch_id = @branch_id WHERE id = @id`
+    `UPDATE punch_kiosks SET name = @name, active = @active, face = @face, company_id = @company_id, branch_id = @branch_id WHERE id = @id`
   ).run({ ...next, id: row.id });
+  if (next.face !== (row.face ? 1 : 0)) {
+    audit({
+      who: by,
+      action: next.face ? 'switched face recognition on for a punch device' : 'switched face recognition off for a punch device',
+      entity: 'kiosk',
+      entity_id: row.id,
+      label: next.name,
+    });
+  }
   if (next.active !== row.active) {
     audit({
       who: by,
@@ -286,7 +316,7 @@ export function checkPin(kiosk, employeeId, pin, now = new Date()) {
   const today = listPunches({ employee_id: employee.id, day: todayIso() });
   return {
     ok: true,
-    pass: makeToken('kiosk-punch', { k: kiosk.id, e: employee.id, n: crypto.randomBytes(6).toString('base64url') }, { minutes: KIOSK_SESSION_MINUTES }),
+    pass: passFor(kiosk, employee, 'pin'),
     employee: { id: employee.id, name: employee.name },
     next: nextKind(today),
     punches: today.map((p) => ({ at: p.at, kind: p.kind })),
@@ -299,13 +329,20 @@ export function checkPin(kiosk, employeeId, pin, now = new Date()) {
  * says who stood in front of it. Not judged against the fence: the device is
  * the office's own and stands where the office put it.
  */
+const passFor = (kiosk, employee, method, distance = null) =>
+  makeToken(
+    'kiosk-punch',
+    { k: kiosk.id, e: employee.id, m: method, d: distance, n: crypto.randomBytes(6).toString('base64url') },
+    { minutes: KIOSK_SESSION_MINUTES }
+  );
+
 const usedPasses = new Map();
 const forgetOldPasses = () => {
   const cutoff = Date.now() - (KIOSK_SESSION_MINUTES + 1) * 60000;
   for (const [k, t] of usedPasses) if (t < cutoff) usedPasses.delete(k);
 };
 
-export function kioskPunch(kiosk, { pass, photo, point = null, accuracy = null, ip = null } = {}) {
+export function kioskPunch(kiosk, { pass, photo, point = null, accuracy = null, ip = null, descriptor = null } = {}) {
   const claim = readToken('kiosk-punch', pass);
   if (!claim || claim.k !== kiosk.id) return { ok: false, status: 403, error: 'That took too long. Tap your name again.' };
   /* One PIN, one punch. A pass that could be sent twice would let a double
@@ -327,14 +364,133 @@ export function kioskPunch(kiosk, { pass, photo, point = null, accuracy = null, 
     restrictions: { enabled: true, requireLocation: false, allowOutsideFence: true },
     photo,
     kiosk_id: kiosk.id,
+    kiosk_method: claim.m === 'face' ? 'face' : 'pin',
+    face_distance: claim.m === 'face' ? claim.d : null,
   });
   if (!result.ok) return { ok: false, status: 400, error: result.reason };
   usedPasses.set(pass, Date.now());
+  /* After a PIN punch on a face device, offer to remember this face - the
+     descriptor of the photo just filed, so what is saved is the face that
+     stood there, not anything sent afterwards. Saved only if they say yes. */
+  let enrol = null;
+  const face = cleanDescriptor(descriptor);
+  if (kiosk.face && claim.m !== 'face' && face) {
+    const n = crypto.randomBytes(8).toString('base64url');
+    forgetOldEnrols();
+    pendingEnrols.set(n, { k: kiosk.id, e: employee.id, descriptor: face, at: Date.now() });
+    enrol = makeToken('kiosk-enrol', { k: kiosk.id, e: employee.id, n }, { minutes: KIOSK_SESSION_MINUTES });
+  }
   return {
     ok: true,
+    method: claim.m === 'face' ? 'face' : 'pin',
+    enrol,
+    face_samples: faceCount(employee.id),
     name: employee.name,
     kind,
     at: new Date().toISOString(),
     punches: result.punches.map((p) => ({ at: p.at, kind: p.kind })),
   };
+}
+
+/* ---------------- faces (v2.68.0) ---------------- */
+
+const pendingEnrols = new Map();
+const forgetOldEnrols = () => {
+  const cutoff = Date.now() - (KIOSK_SESSION_MINUTES + 1) * 60000;
+  for (const [k, v] of pendingEnrols) if (v.at < cutoff) pendingEnrols.delete(k);
+};
+
+const faceCount = (employeeId) =>
+  db.prepare(`SELECT COUNT(*) AS n FROM kiosk_faces WHERE employee_id = ?`).get(Number(employeeId)).n;
+
+/* Somebody who has left is not somebody to recognise: their saved face goes. */
+function forgetLeavers() {
+  db.prepare(
+    `DELETE FROM kiosk_faces WHERE employee_id NOT IN (SELECT id FROM employees WHERE active = 1)`
+  ).run();
+}
+
+/** How many saved looks each person has - counts only, never the numbers. */
+export function faceStatus() {
+  forgetLeavers();
+  const out = {};
+  for (const row of db.prepare(`SELECT employee_id, COUNT(*) AS n FROM kiosk_faces GROUP BY employee_id`).all()) {
+    out[row.employee_id] = row.n;
+  }
+  return out;
+}
+
+/**
+ * The person said yes. One more look is saved; past five, the oldest goes,
+ * so the saved faces follow somebody who grows a beard.
+ */
+export function enrolFace(kiosk, token) {
+  const claim = readToken('kiosk-enrol', token);
+  if (!claim || claim.k !== kiosk.id) return { ok: false, status: 403, error: 'That took too long - it can be saved after the next punch.' };
+  if (!kiosk.face) return { ok: false, status: 400, error: 'Face recognition is switched off on this device.' };
+  forgetOldEnrols();
+  const pending = pendingEnrols.get(claim.n);
+  if (!pending || pending.e !== claim.e) return { ok: false, status: 409, error: 'Already saved.' };
+  pendingEnrols.delete(claim.n);
+  const employee = getEmployee(Number(claim.e));
+  if (!employee || !offeredBy(kiosk, employee)) return { ok: false, status: 404, error: 'Not found on this device.' };
+  db.transaction(() => {
+    db.prepare(`INSERT INTO kiosk_faces (employee_id, descriptor, kiosk_id) VALUES (?, ?, ?)`).run(
+      employee.id,
+      JSON.stringify(pending.descriptor),
+      kiosk.id
+    );
+    db.prepare(
+      `DELETE FROM kiosk_faces WHERE employee_id = ? AND id NOT IN
+         (SELECT id FROM kiosk_faces WHERE employee_id = ? ORDER BY id DESC LIMIT ?)`
+    ).run(employee.id, employee.id, MAX_FACE_SAMPLES);
+  })();
+  audit({
+    who: employee.name,
+    action: 'agreed to save their face on the punch device',
+    entity: 'kiosk_face',
+    entity_id: employee.id,
+    label: `${employee.name} on ${kiosk.name}`,
+  });
+  return { ok: true, face_samples: faceCount(employee.id) };
+}
+
+/**
+ * Who is standing there? The tablet sends the 128 numbers of the face it
+ * sees; the matching happens HERE, so no device ever holds the saved faces of
+ * the whole staff. A recognition only ever names somebody - the person still
+ * taps "Yes, that is me", and the photo is kept with the punch.
+ */
+export function identifyFace(kiosk, descriptor) {
+  if (!kiosk.face) return { ok: false, status: 400, error: 'Face recognition is switched off on this device.' };
+  const face = cleanDescriptor(descriptor);
+  if (!face) return { ok: false, status: 400, error: 'No face could be read. Look straight at the camera.' };
+  forgetLeavers();
+  const offered = new Map(listEmployees({ active: true }).filter((e) => offeredBy(kiosk, e)).map((e) => [e.id, e]));
+  const samples = db
+    .prepare(`SELECT employee_id, descriptor FROM kiosk_faces`)
+    .all()
+    .filter((r) => offered.has(r.employee_id))
+    .map((r) => ({ employee_id: r.employee_id, descriptor: JSON.parse(r.descriptor) }));
+  const result = bestMatch(face, samples);
+  if (!result.match) return { ok: true, match: null, why: result.why };
+  const employee = offered.get(result.match.employee_id);
+  const distance = Math.round(result.match.distance * 1000) / 1000;
+  const today = listPunches({ employee_id: employee.id, day: todayIso() });
+  return {
+    ok: true,
+    match: { id: employee.id, name: employee.name, designation: employee.designation || '' },
+    distance,
+    pass: passFor(kiosk, employee, 'face', distance),
+    next: nextKind(today),
+  };
+}
+
+export function forgetFace(employeeId, by = 'office') {
+  const employee = getEmployee(Number(employeeId));
+  const gone = db.prepare(`DELETE FROM kiosk_faces WHERE employee_id = ?`).run(Number(employeeId)).changes;
+  if (gone) {
+    audit({ who: by, action: 'deleted a saved face', entity: 'kiosk_face', entity_id: Number(employeeId), label: employee?.name || '' });
+  }
+  return gone > 0;
 }

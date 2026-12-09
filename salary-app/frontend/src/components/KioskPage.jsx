@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, where } from './PunchNow.jsx';
+import { loadFaceEngine, readFace, readFaceFromBlob } from '../faceEngine.js';
 
 /*
  * THE OFFICE'S SHARED PUNCH DEVICE (v2.67.0).
@@ -12,6 +13,14 @@ import { Camera, where } from './PunchNow.jsx';
  * The honest limit, said on the screen as well: a PIN can be told to a friend.
  * The photo is what makes that visible afterwards; nothing here pretends to
  * stop it.
+ *
+ * FACE RECOGNITION (v2.68.0), where the office has switched it on for this
+ * device: "Punch with my face" reads the face, the SERVER says whose it is -
+ * only when it is close and clearly ahead of anybody else - and the person
+ * still taps "Yes, that is me". Not recognised means name and PIN, never a
+ * guess. A face is only ever saved when the person says yes straight after
+ * typing their own PIN. A printed photo can fool it; the photo kept with every
+ * punch is what shows that, and the screen says so.
  *
  * It never shows anybody's punches but the person who just typed their PIN,
  * and only today's. After every punch, and after half a minute of nobody
@@ -37,13 +46,16 @@ export default function KioskPage({ token }) {
   const [info, setInfo] = useState(null);
   const [fatal, setFatal] = useState('');
   const [now, setNow] = useState(() => new Date());
-  const [step, setStep] = useState('pick'); // pick | pin | camera | sending | done
+  const [step, setStep] = useState('pick'); // pick | pin | camera | face | confirm | sending | done
   const [search, setSearch] = useState('');
   const [person, setPerson] = useState(null);
   const [pin, setPin] = useState('');
   const [check, setCheck] = useState(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [seen, setSeen] = useState(null); // { match, pass, next, distance, blob, url }
+  const [enrolled, setEnrolled] = useState('');
   const point = useRef(null);
   const idle = useRef(null);
 
@@ -52,6 +64,8 @@ export default function KioskPage({ token }) {
       .then((body) => {
         setInfo(body);
         setFatal('');
+        // Start fetching the models now, so the first face is not a long wait.
+        if (body.device?.face) loadFaceEngine().catch(() => {});
       })
       .catch((err) => setFatal(err.message));
 
@@ -79,6 +93,17 @@ export default function KioskPage({ token }) {
     setError('');
     setDone(null);
     setSearch('');
+    setEnrolled('');
+    setSeen((old) => {
+      if (old?.url) URL.revokeObjectURL(old.url);
+      return null;
+    });
+  };
+  /* Back to the names with a line saying why - "not recognised" must never
+     read as "you have been refused". */
+  const backToNames = (why) => {
+    reset();
+    setNotice(why);
   };
 
   /* Back to the names after half a minute untouched - a half-typed PIN must
@@ -86,10 +111,21 @@ export default function KioskPage({ token }) {
   useEffect(() => {
     clearTimeout(idle.current);
     if (step === 'pick' && !search) return undefined;
-    if (step === 'sending') return undefined;
-    idle.current = setTimeout(reset, step === 'done' ? DONE_MS : IDLE_MS);
+    if (step === 'sending' || step === 'face') return undefined;
+    const wait = step === 'done' ? (done?.enrol && !enrolled ? IDLE_MS : DONE_MS) : IDLE_MS;
+    idle.current = setTimeout(() => {
+      reset();
+      setNotice('');
+    }, wait);
     return () => clearTimeout(idle.current);
-  }, [step, pin, search, error]);
+  }, [step, pin, search, error, done, enrolled]);
+
+  /* The notice under the names goes after a while on its own. */
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(''), 12_000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const people = useMemo(() => {
     const list = info?.people || [];
@@ -100,6 +136,7 @@ export default function KioskPage({ token }) {
   }, [info, search]);
 
   const pick = (p) => {
+    setNotice('');
     setPerson(p);
     setPin('');
     setError(p.has_pin ? '' : 'You have no punch PIN yet. Ask the office for one.');
@@ -129,10 +166,11 @@ export default function KioskPage({ token }) {
     if (next.length === 4) sendPin(next);
   };
 
-  const taken = async (blob) => {
+  const send = async (pass, blob, descriptor = null) => {
     setStep('sending');
     const form = new FormData();
-    form.set('pass', check.pass);
+    form.set('pass', pass);
+    if (descriptor) form.set('descriptor', JSON.stringify(descriptor));
     if (point.current) {
       form.set('lat', String(point.current.lat));
       form.set('lng', String(point.current.lng));
@@ -143,9 +181,48 @@ export default function KioskPage({ token }) {
       setDone(body);
       setStep('done');
     } catch (err) {
-      setError(err.message);
-      setStep('pin');
-      setPin('');
+      if (person) {
+        setError(err.message);
+        setStep('pin');
+        setPin('');
+      } else {
+        backToNames(err.message);
+      }
+    }
+  };
+
+  /* The PIN path. On a face device the photo just taken is also read, so the
+     person can be offered "remember my face" - the face saved is the one in
+     the photo filed with this punch. Best effort: a face that cannot be read
+     still punches. */
+  const taken = async (blob) => {
+    let descriptor = null;
+    if (info.device.face) {
+      setStep('sending');
+      try {
+        descriptor = (await Promise.race([readFaceFromBlob(blob), new Promise((r) => setTimeout(() => r(null), 8000))]))?.descriptor || null;
+      } catch {
+        descriptor = null;
+      }
+    }
+    send(check.pass, blob, descriptor);
+  };
+
+  const recognised = (found) => {
+    setSeen({ ...found, url: URL.createObjectURL(found.blob) });
+    setStep('confirm');
+  };
+
+  const enrol = async () => {
+    try {
+      const body = await call(`/api/kiosk/${encodeURIComponent(token)}/enrol`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enrol: done.enrol }),
+      });
+      setEnrolled(`Saved. Next time, tap “Punch with my face”. (${body.face_samples} of 5 looks saved)`);
+    } catch (err) {
+      setEnrolled(err.message);
     }
   };
 
@@ -177,6 +254,12 @@ export default function KioskPage({ token }) {
 
       {step === 'pick' ? (
         <section className="kiosk-card">
+          {info.device.face ? (
+            <button type="button" className="primary kiosk-face-go" onClick={() => { setNotice(''); setStep('face'); }}>
+              Punch with my face
+            </button>
+          ) : null}
+          {notice ? <div className="banner">{notice}</div> : null}
           <input
             className="kiosk-search"
             type="search"
@@ -200,8 +283,9 @@ export default function KioskPage({ token }) {
             </p>
           )}
           <p className="kiosk-foot">
-            Tap your name, type your PIN, and look at the camera. Your photo is kept with the punch so the office can see
-            who punched. Do not tell anybody your PIN.
+            {info.device.face
+              ? 'Look at the camera, or tap your name and type your PIN. Your photo is kept with every punch so the office can see who punched. Do not tell anybody your PIN.'
+              : 'Tap your name, type your PIN, and look at the camera. Your photo is kept with the punch so the office can see who punched. Do not tell anybody your PIN.'}
           </p>
         </section>
       ) : null}
@@ -235,7 +319,37 @@ export default function KioskPage({ token }) {
         </section>
       ) : null}
 
-      {step === 'camera' || step === 'sending' ? (
+      {step === 'face' ? (
+        <section className="kiosk-card">
+          <h2>Look at the camera</h2>
+          <FaceScan
+            token={token}
+            onFound={recognised}
+            onGiveUp={(why) => backToNames(why)}
+          />
+        </section>
+      ) : null}
+
+      {step === 'confirm' && seen ? (
+        <section className="kiosk-card kiosk-confirm">
+          <img src={seen.url} alt="" className="kiosk-shot" />
+          <div className="kiosk-confirm-text">
+            <p className="kiosk-muted">Is this you?</p>
+            <p className="kiosk-big">{seen.match.name}</p>
+            {seen.match.designation ? <p className="kiosk-muted">{seen.match.designation}</p> : null}
+            <div className="kiosk-confirm-buttons">
+              <button type="button" className="primary" onClick={() => send(seen.pass, seen.blob)}>
+                Yes, punch {seen.next === 'out' ? 'OUT' : 'IN'}
+              </button>
+              <button type="button" onClick={() => backToNames('Tap your name and type your PIN.')}>
+                Not me
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {(step === 'camera' || step === 'sending') && person ? (
         <section className="kiosk-card">
           <h2>
             {person.name} — punch <span className={`kiosk-kind ${check.next}`}>{check.next === 'out' ? 'OUT' : 'IN'}</span>
@@ -245,6 +359,12 @@ export default function KioskPage({ token }) {
           ) : (
             <Camera onTaken={taken} onCancel={reset} />
           )}
+        </section>
+      ) : null}
+
+      {step === 'sending' && !person ? (
+        <section className="kiosk-card">
+          <p className="kiosk-muted">Saving your punch…</p>
         </section>
       ) : null}
 
@@ -258,11 +378,132 @@ export default function KioskPage({ token }) {
           {done.punches?.length ? (
             <p className="kiosk-muted">Today: {[...done.punches].sort((a, b) => String(a.at).localeCompare(String(b.at))).map((p) => `${p.kind === 'out' ? 'out' : 'in'} ${hhmm(p.at)}`).join(' · ')}</p>
           ) : null}
-          <button type="button" onClick={reset}>
+          {done.enrol && info.device.face ? (
+            <div className="kiosk-enrol">
+              {enrolled ? (
+                <p>{enrolled}</p>
+              ) : (
+                <>
+                  <p>
+                    <strong>Punch with your face next time?</strong> The tablet keeps a set of numbers worked out from
+                    your face (not the photo), only to suggest your name here. The office can delete it whenever you ask,
+                    and it goes when you leave.
+                  </p>
+                  <button type="button" className="primary" onClick={enrol}>
+                    Yes, remember my face
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null}
+          <button type="button" onClick={() => { reset(); setNotice(''); }}>
             Next person
           </button>
         </section>
       ) : null}
     </main>
+  );
+}
+
+/**
+ * The camera, reading a face a couple of times a second until the server
+ * names somebody - or giving up and sending the person to their name and PIN.
+ * It never picks a name itself.
+ */
+function FaceScan({ token, onFound, onGiveUp }) {
+  const video = useRef(null);
+  const [status, setStatus] = useState('Getting face recognition ready…');
+
+  useEffect(() => {
+    let gone = false;
+    let stream = null;
+    const stop = () => stream?.getTracks().forEach((t) => t.stop());
+    (async () => {
+      if (window.isSecureContext === false) {
+        onGiveUp('The camera only opens over https. Tap your name and type your PIN.');
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } }, audio: false });
+        if (gone) return stop();
+        video.current.srcObject = stream;
+        await video.current.play().catch(() => {});
+      } catch {
+        onGiveUp('The camera could not be opened. Tap your name and type your PIN.');
+        return;
+      }
+      try {
+        await loadFaceEngine();
+      } catch {
+        stop();
+        onGiveUp('Face recognition could not start on this tablet. Tap your name and type your PIN.');
+        return;
+      }
+      const started = Date.now();
+      let misses = 0;
+      while (!gone) {
+        if (Date.now() - started > 20_000) {
+          stop();
+          onGiveUp('No face was seen. Tap your name and type your PIN.');
+          return;
+        }
+        setStatus('Look straight at the camera');
+        const v = video.current;
+        const face = v && v.videoWidth ? await readFace(v).catch(() => null) : null;
+        if (gone) return;
+        if (face) {
+          setStatus('Checking…');
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.min(480, v.videoWidth);
+          canvas.height = Math.round((canvas.width * v.videoHeight) / v.videoWidth);
+          canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+          try {
+            const res = await call(`/api/kiosk/${encodeURIComponent(token)}/identify`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ descriptor: face.descriptor }),
+            });
+            if (gone) return;
+            if (res.match && blob) {
+              stop();
+              onFound({ match: res.match, pass: res.pass, next: res.next, distance: res.distance, blob });
+              return;
+            }
+            misses += 1;
+            if (misses >= 3) {
+              stop();
+              onGiveUp(
+                res.why === 'nobody'
+                  ? 'Nobody has saved their face on this tablet yet. Tap your name and type your PIN - it will offer to remember you.'
+                  : 'Not recognised. Tap your name and type your PIN.'
+              );
+              return;
+            }
+          } catch (err) {
+            stop();
+            onGiveUp(err.message);
+            return;
+          }
+        }
+        await new Promise((r) => setTimeout(r, 450));
+      }
+    })();
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, [token]);
+
+  return (
+    <div className="punch-camera">
+      <video ref={video} playsInline muted />
+      <p className="kiosk-muted">{status}</p>
+      <div className="row">
+        <button type="button" onClick={() => onGiveUp('')}>
+          Use my name and PIN instead
+        </button>
+      </div>
+    </div>
   );
 }

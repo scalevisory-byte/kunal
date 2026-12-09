@@ -353,7 +353,7 @@ export function createServer() {
         setHeaders(res, filePath) {
           if (filePath.endsWith('index.html')) {
             res.setHeader('Cache-Control', 'no-store, must-revalidate');
-          } else if (/\/assets\//.test(filePath)) {
+          } else if (/\/(assets|face)\//.test(filePath)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
         },
@@ -369,7 +369,7 @@ export function createServer() {
      * and strangely instead of failing loudly. An asset that is not there has
      * to say so.
      */
-    app.get(/^\/assets\//, (req, res) => res.status(404).end());
+    app.get(/^\/(assets|face)\//, (req, res) => res.status(404).end());
 
     // Not an API call and not a file download: it is the app's own routing, so
     // /apply/JOB-003 has to reach index.html rather than a 404.

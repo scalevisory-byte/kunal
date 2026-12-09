@@ -20,10 +20,24 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.67.0';
+export const VERSION = '2.68.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.68.0',
+    date: '9 Dec 2026',
+    title: 'The punch tablet can recognise faces',
+    items: [
+      'Tick **Recognise faces** on a device (Attendance → Punching setup → Shared punch device). The tablet then shows **Punch with my face**: look at the camera, it names you, you tap **Yes, punch IN** — no name to find, no PIN.',
+      '**Nobody is recognised until they agree.** After a PIN punch on that tablet the person is asked “Punch with your face next time?”; only a yes saves it. The office can delete anybody\'s saved face, and it is deleted by itself when they leave.',
+      'What is saved is 128 numbers worked out from the face, **not the photo**, and the matching is done on the server — the tablet never holds the staff\'s faces.',
+      'It never guesses. A face that is not close enough, or that is nearly as close to somebody else, reads **Not recognised** and the person uses name and PIN. A recognised person still confirms with a tap, so the wrong name cannot go through quietly.',
+      'The photo box on every punch now says which tablet took it and whether it was **name and PIN** or **recognised by face**, with how close the match was.',
+      'A printed photo held up to the camera can fool it — there is no liveness check. The photo kept with every punch is what shows that; look at it when something does not add up.',
+      'Everything it needs is served by your own server (about 8 MB, downloaded once by the tablet). Nothing is fetched from the internet.',
+    ],
+  },
   {
     version: '2.67.0',
     date: '9 Dec 2026',

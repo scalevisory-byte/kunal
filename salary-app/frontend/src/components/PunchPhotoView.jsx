@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.js';
 import { mapLink, whereLine } from '../../../shared/punchWhere.js';
+import { matchWords } from '../../../shared/faceMatch.js';
 
 /*
  * THE PHOTOGRAPH BEHIND A PHONE PUNCH, opened by the office (v2.58.0).
@@ -84,6 +85,14 @@ function PunchWhere({ where }) {
       <span className="ppv-where-label">Where</span>
       <strong>{line.headline}</strong>
       {line.detail ? <span className="muted small">{line.detail}</span> : null}
+      {where.kiosk ? (
+        <span className="small">
+          On <strong>{where.kiosk.name}</strong> —{' '}
+          {where.kiosk.method === 'face'
+            ? `recognised by face (${matchWords(where.kiosk.face_distance)}, ${where.kiosk.face_distance}) and confirmed with a tap — compare the two photos`
+            : 'name and PIN'}
+        </span>
+      ) : null}
       {map ? (
         <a className="linkish small" href={map} target="_blank" rel="noopener noreferrer">
           Open on map ({where.lat.toFixed(5)}, {where.lng.toFixed(5)})

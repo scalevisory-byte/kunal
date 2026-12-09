@@ -7925,3 +7925,15 @@ button.pn-link:hover { text-decoration-color: var(--brand); }
 .kiosk-slip b { display: block; }
 .kiosk-slip code { font-size: 1.4rem; letter-spacing: 0.25em; }
 .kiosk-actions button { margin: 0 0.3rem 0.2rem 0; }
+
+/* ---- face recognition on the shared punch device (v2.68.0) ---- */
+.kiosk-face-go { font-size: 1.15rem; padding: 0.9rem 1rem; }
+.kiosk-confirm { grid-template-columns: minmax(0, 15rem) 1fr; align-items: center; }
+.kiosk-shot { width: 100%; border-radius: var(--radius); transform: scaleX(-1); }
+.kiosk-confirm-text { display: grid; gap: 0.4rem; }
+.kiosk-confirm-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
+.kiosk-confirm-buttons button { font-size: 1.1rem; padding: 0.8rem 1.2rem; }
+.kiosk-enrol { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem; display: grid; gap: 0.5rem; justify-items: center; max-width: 30rem; }
+.kiosk-enrol p { margin: 0; font-size: 0.9rem; }
+@media (max-width: 560px) { .kiosk-confirm { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.kiosk-face-switch { display: block; margin-top: 0.2rem; color: var(--muted); }

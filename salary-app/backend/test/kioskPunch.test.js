@@ -236,3 +236,138 @@ test('the office routes need the office', async () => {
   assert.equal((await anon('GET', '/api/attendance/kiosks')).status, 401);
   assert.equal((await anon('POST', '/api/attendance/kiosk-pins', { employee_ids: [amit.id] })).status, 401);
 });
+
+/* ---------------- face recognition (v2.68.0) ---------------- */
+
+const faceRules = await import('../../shared/faceMatch.js');
+const { default: crypto } = await import('node:crypto');
+const unit = () => {
+  const v = Array.from({ length: 128 }, () => crypto.randomInt(-1000, 1000) / 1000);
+  const len = Math.hypot(...v);
+  return v.map((n) => n / len);
+};
+const near = (v, by = 0.01) => v.map((n) => n + (crypto.randomInt(-1000, 1000) / 1000) * by);
+const FACE_A = unit();
+const FACE_B = unit();
+let faceLink;
+const ft = () => faceLink.split('/').pop();
+
+test('face rules: only 128 real numbers are a face; a match must be close AND clearly ahead', () => {
+  assert.equal(faceRules.cleanDescriptor([1, 2, 3]), null);
+  assert.equal(faceRules.cleanDescriptor(Array(128).fill(0)), null);
+  assert.equal(faceRules.cleanDescriptor(Array(128).fill('x')), null);
+  assert.equal(faceRules.cleanDescriptor('not json'), null);
+  assert.equal(faceRules.cleanDescriptor(JSON.stringify(FACE_A)).length, 128);
+  const samples = [
+    { employee_id: 1, descriptor: FACE_A },
+    { employee_id: 2, descriptor: FACE_B },
+  ];
+  assert.equal(faceRules.bestMatch(near(FACE_A), samples).match.employee_id, 1);
+  assert.equal(faceRules.bestMatch(unit(), samples).match, null); // a stranger
+  // Two people nearly the same distance away is a coin toss, not a match.
+  const twin = near(FACE_A, 0.002);
+  const tight = faceRules.bestMatch(near(FACE_A, 0.002), [
+    { employee_id: 1, descriptor: FACE_A },
+    { employee_id: 3, descriptor: twin },
+  ]);
+  assert.equal(tight.match, null);
+  assert.equal(tight.why, 'too_close');
+  assert.equal(faceRules.bestMatch(FACE_A, []).why, 'nobody');
+});
+
+test('faces are off until the office ticks them on a device', async () => {
+  const made = await admin('POST', '/api/attendance/kiosks', { name: 'Face tablet', company_id: company.id });
+  faceLink = made.body.link;
+  assert.equal(made.body.kiosk.face, false);
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A })).status, 400);
+  const on = await admin('PATCH', `/api/attendance/kiosks/${made.body.kiosk.id}`, { face: true });
+  assert.equal(on.body.face, true);
+  assert.equal((await anon('GET', `/api/kiosk/${ft()}`)).body.device.face, true);
+  const none = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A });
+  assert.equal(none.status, 200);
+  assert.equal(none.body.match, null);
+  assert.equal(none.body.why, 'nobody');
+});
+
+async function pinPunch(person, descriptor) {
+  const check = await anon('POST', `/api/kiosk/${ft()}/check`, { employee_id: person.id, pin: pins[person.id] });
+  assert.equal(check.status, 200);
+  const form = punchForm({ pass: check.body.pass, ...(descriptor ? { descriptor: JSON.stringify(descriptor) } : {}) });
+  const res = await anon('POST', `/api/kiosk/${ft()}/punch`, form);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body;
+}
+
+test('a face is saved only when the person says yes after their own PIN punch, and only once per offer', async () => {
+  const quiet = await pinPunch(amit, null);
+  assert.equal(quiet.enrol, null, 'an offer with no face read');
+  const offered = await pinPunch(amit, FACE_A);
+  assert.ok(offered.enrol);
+  assert.equal(db.db.prepare(`SELECT COUNT(*) AS n FROM kiosk_faces`).get().n, 0, 'saved before anybody said yes');
+  const yes = await anon('POST', `/api/kiosk/${ft()}/enrol`, { enrol: offered.enrol });
+  assert.equal(yes.status, 200);
+  assert.equal(yes.body.face_samples, 1);
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/enrol`, { enrol: offered.enrol })).status, 409);
+  // An offer made on one device cannot be taken up on another.
+  const again = await pinPunch(amit, FACE_A);
+  const second = await admin('POST', '/api/attendance/kiosks', { name: 'Other tablet', company_id: company.id });
+  await admin('PATCH', `/api/attendance/kiosks/${second.body.kiosk.id}`, { face: true });
+  const elsewhere = await anon('POST', `/api/kiosk/${second.body.link.split('/').pop()}/enrol`, { enrol: again.enrol });
+  assert.equal(elsewhere.status, 403);
+});
+
+test('a recognised face punches as that person, recorded as a face punch with its distance', async () => {
+  const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A) });
+  assert.equal(seen.status, 200);
+  assert.equal(seen.body.match.id, amit.id);
+  assert.ok(seen.body.distance < 0.5);
+  assert.ok(!seen.raw.toString().includes('48000'));
+  const res = await anon('POST', `/api/kiosk/${ft()}/punch`, punchForm({ pass: seen.body.pass }));
+  assert.equal(res.status, 201);
+  assert.equal(res.body.method, 'face');
+  const row = db.db.prepare(`SELECT * FROM punch_events ORDER BY id DESC LIMIT 1`).get();
+  assert.equal(row.employee_id, amit.id);
+  assert.equal(row.kiosk_method, 'face');
+  assert.ok(row.face_distance >= 0 && row.face_distance < 0.5);
+  const where = await admin('GET', `/api/attendance/punches/${row.id}/where`);
+  assert.equal(where.body.kiosk.method, 'face');
+  assert.equal(where.body.kiosk.name, 'Face tablet');
+});
+
+test('a stranger is not recognised - never the nearest person', async () => {
+  const res = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_B });
+  assert.equal(res.body.match, null);
+  assert.equal(res.body.pass, undefined);
+});
+
+test('a saved face never travels - the office sees counts only', async () => {
+  const list = await admin('GET', '/api/attendance/kiosks');
+  assert.equal(list.body.faces[amit.id], 1);
+  const stored = JSON.parse(db.db.prepare(`SELECT descriptor FROM kiosk_faces LIMIT 1`).get().descriptor);
+  for (const res of [list, await anon('GET', `/api/kiosk/${ft()}`), await admin('GET', '/api/employees')]) {
+    assert.ok(!res.raw.toString().includes(String(stored[0])), 'a saved face travelled');
+    assert.ok(!res.raw.toString().includes('descriptor'), 'a descriptor field travelled');
+  }
+});
+
+test('the privacy notice names the saved faces once a device recognises them', async () => {
+  const notice = await anon('GET', '/api/auth/privacy');
+  assert.match(JSON.stringify(notice.body), /worked out from your face/);
+});
+
+test('the office can delete a saved face; somebody who leaves loses theirs', async () => {
+  assert.equal((await admin('DELETE', `/api/attendance/kiosk-faces/${amit.id}`)).status, 200);
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A) })).body.match, null);
+  const offer = await pinPunch(rahul, FACE_B);
+  await anon('POST', `/api/kiosk/${ft()}/enrol`, { enrol: offer.enrol });
+  assert.equal((await admin('GET', '/api/attendance/kiosks')).body.faces[rahul.id], 1);
+  db.db.prepare(`UPDATE employees SET active = 0 WHERE id = ?`).run(rahul.id);
+  assert.equal((await admin('GET', '/api/attendance/kiosks')).body.faces[rahul.id], undefined);
+  assert.equal(db.db.prepare(`SELECT COUNT(*) AS n FROM kiosk_faces WHERE employee_id = ?`).get(rahul.id).n, 0);
+  db.db.prepare(`UPDATE employees SET active = 1 WHERE id = ?`).run(rahul.id);
+});
+
+test('identify and enrol still work while a licence is read-only', () => {
+  assert.equal(allowedWhileReadOnly('POST', '/api/kiosk/3.abc/identify'), true);
+  assert.equal(allowedWhileReadOnly('POST', '/api/kiosk/3.abc/enrol'), true);
+});

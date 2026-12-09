@@ -21,6 +21,8 @@ import {
   clearPin,
   createKiosk,
   deleteKiosk,
+  faceStatus,
+  forgetFace,
   givePins,
   listKiosks,
   newKioskLink,
@@ -40,7 +42,7 @@ const withLink = async (req, made) => {
   return { ...made, url: base ? `${base}${made.link}` : null, address_note: note };
 };
 
-attendanceSelfRouter.get('/kiosks', (_req, res) => res.json({ kiosks: listKiosks(), pins: pinStatus() }));
+attendanceSelfRouter.get('/kiosks', (_req, res) => res.json({ kiosks: listKiosks(), pins: pinStatus(), faces: faceStatus() }));
 
 attendanceSelfRouter.post('/kiosks', requireAbility('approve'), async (req, res) => {
   try {
@@ -83,6 +85,12 @@ attendanceSelfRouter.post('/kiosk-pins', requireAbility('approve'), (req, res) =
 
 attendanceSelfRouter.delete('/kiosk-pins/:employeeId', requireAbility('approve'), (req, res) => {
   if (!clearPin(Number(req.params.employeeId), who(req))) return res.status(404).json({ error: 'No PIN to remove.' });
+  res.json({ ok: true });
+});
+
+/* A saved face is deleted here, and by itself when somebody leaves. */
+attendanceSelfRouter.delete('/kiosk-faces/:employeeId', requireAbility('approve'), (req, res) => {
+  if (!forgetFace(Number(req.params.employeeId), who(req))) return res.status(404).json({ error: 'No saved face to delete.' });
   res.json({ ok: true });
 });
 
@@ -153,8 +161,10 @@ attendanceSelfRouter.get('/punches/:id/photo', (req, res) => {
 attendanceSelfRouter.get('/punches/:id/where', (req, res) => {
   const row = db.prepare(
     `SELECT p.id, p.at, p.kind, p.source, p.lat, p.lng, p.accuracy_m, p.distance_m,
-            p.inside_fence, p.note, o.name AS office_name, o.radius_m AS office_radius_m
+            p.inside_fence, p.note, o.name AS office_name, o.radius_m AS office_radius_m,
+            p.kiosk_id, p.kiosk_method, p.face_distance, k.name AS kiosk_name
        FROM punch_events p LEFT JOIN office_locations o ON o.id = p.office_id
+       LEFT JOIN punch_kiosks k ON k.id = p.kiosk_id
       WHERE p.id = ?`
   ).get(Number(req.params.id));
   if (!row) return res.status(404).json({ error: 'no such punch' });
@@ -173,6 +183,14 @@ attendanceSelfRouter.get('/punches/:id/where', (req, res) => {
     distance_m: Number.isFinite(row.distance_m) ? row.distance_m : null,
     inside_fence: row.inside_fence === null || row.inside_fence === undefined ? null : !!row.inside_fence,
     note: row.note || null,
+    // On the office's shared device: which one, and how it knew who it was.
+    kiosk: row.kiosk_id
+      ? {
+          name: row.kiosk_name || 'a punch device since removed',
+          method: row.kiosk_method || 'pin',
+          face_distance: Number.isFinite(row.face_distance) ? row.face_distance : null,
+        }
+      : null,
   });
 });
 

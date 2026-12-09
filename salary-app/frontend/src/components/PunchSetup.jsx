@@ -125,7 +125,7 @@ export default function PunchSetup({ onError }) {
           <span className="muted small">
             {' '}
             — taken live with the front camera, kept {photoRule.keep_days} days, then removed (the
-            punch itself stays). The app does not recognise faces; the office looks.
+            punch itself stays). A phone punch is not checked against the face; the office looks (only the shared punch tablet below can recognise faces).
           </span>
         </div>
       ) : null}

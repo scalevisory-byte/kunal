@@ -82,6 +82,7 @@ const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
  *   punch_photo    a photograph is taken at a phone punch
  *   photo_days     how long those photographs are kept
  *   kiosk          a shared punch device at the office takes a photo with every punch
+ *   kiosk_face     that device can recognise faces of people who agreed to it
  *   hiring         the office has opened vacancies (candidates' data)
  *   devices        attendance comes off punch machines
  *
@@ -118,6 +119,11 @@ export function buildNotice(stored = {}, facts = {}) {
   if (facts.kiosk) {
     const keep = Number(facts.photo_days) > 0 ? Number(facts.photo_days) : 90;
     attendance.push(`a photograph taken by the shared punch device at the office each time you punch there, kept for ${days(keep)} and then deleted; your punch PIN is stored only in scrambled form`);
+  }
+  if (facts.kiosk_face) {
+    attendance.push(
+      'if you agree to it on the shared punch device, a set of numbers worked out from your face (not the photograph itself), used only to suggest your name when you punch there; you can ask the office to delete it at any time, and it is deleted when you leave'
+    );
   }
 
   const contactBits = [n.contact_phone, n.contact_email].filter(Boolean).join(' · ');

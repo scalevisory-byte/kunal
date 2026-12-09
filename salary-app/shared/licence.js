@@ -210,7 +210,7 @@ export function allowedWhileReadOnly(method, path) {
   if (p === '/api/me/punch') return true;
   if (/^\/api\/punch\/[^/]+\/punch$/.test(p)) return true;
   // The office's shared punch device: checking a PIN and filing the punch.
-  if (/^\/api\/kiosk\/[^/]+\/(check|punch)$/.test(p)) return true;
+  if (/^\/api\/kiosk\/[^/]+\/(check|punch|identify|enrol)$/.test(p)) return true;
   return false;
 }
 

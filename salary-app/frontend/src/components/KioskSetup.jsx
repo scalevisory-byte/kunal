@@ -25,6 +25,7 @@ const seenAt = (stamp) => {
 export default function KioskSetup({ onError }) {
   const [kiosks, setKiosks] = useState([]);
   const [pins, setPins] = useState({});
+  const [faces, setFaces] = useState({});
   const [companies, setCompanies] = useState([]);
   const [branches, setBranches] = useState([]);
   const [people, setPeople] = useState([]);
@@ -45,6 +46,7 @@ export default function KioskSetup({ onError }) {
       ]);
       setKiosks(k.kiosks || []);
       setPins(k.pins || {});
+      setFaces(k.faces || {});
       setCompanies(c.companies || []);
       setBranches(b.branches || []);
       setPeople((e.employees || e || []).filter((p) => p.active !== 0 && !p.is_draft));
@@ -120,8 +122,10 @@ export default function KioskSetup({ onError }) {
       <p className="muted small">
         A tablet or phone kept at the office, for places with no punch machine. Each person taps their name, types their
         4-digit PIN and the front camera takes their photo; IN or OUT is worked out from what they already punched today.
-        The photo sits beside the punch for a person to look at - <strong>there is no face recognition</strong>. A PIN can
-        be told to a friend; the photo is what shows it. The tablet needs the <strong>https</strong> address, or the camera
+        The photo sits beside the punch for a person to look at. A PIN can be told to a friend; the photo is what shows
+        it. Tick <strong>Recognise faces</strong> on a device and people can punch by looking at it instead: the tablet
+        suggests the name, the person taps to confirm, and nobody is recognised until they agree on the tablet after a
+        PIN punch. It can be fooled by a printed photo - check the photo when something looks wrong. The tablet needs the <strong>https</strong> address, or the camera
         will not open.
       </p>
 
@@ -195,6 +199,30 @@ export default function KioskSetup({ onError }) {
                   <td>
                     <strong>{k.name}</strong>
                     {k.active ? null : <span className="muted small"> — switched off</span>}
+                    <label className="kiosk-face-switch small">
+                      <input
+                        type="checkbox"
+                        checked={k.face}
+                        onChange={async (e) => {
+                          const on = e.target.checked;
+                          if (
+                            !window.confirm(
+                              on
+                                ? `Recognise faces on ${k.name}? Nobody is recognised until they agree on the tablet, straight after punching with their PIN. A recognised person still taps "Yes, that is me", and the photo is kept with every punch.`
+                                : `Stop recognising faces on ${k.name}? Everybody punches with name and PIN again. Saved faces are kept until deleted below.`
+                            )
+                          )
+                            return;
+                          try {
+                            await api.patch(`/attendance/kiosks/${k.id}`, { face: on });
+                            load();
+                          } catch (err) {
+                            onError(err);
+                          }
+                        }}
+                      />{' '}
+                      Recognise faces
+                    </label>
                   </td>
                   <td>{[k.company_name || 'Every company', k.branch_name].filter(Boolean).join(' · ')}</td>
                   <td className="muted small">{k.last_seen_at ? seenAt(k.last_seen_at) : 'not opened yet'}</td>
@@ -307,6 +335,7 @@ export default function KioskSetup({ onError }) {
             <tr>
               <th>Name</th>
               <th>PIN</th>
+              <th>Face</th>
               <th />
             </tr>
           </thead>
@@ -321,6 +350,30 @@ export default function KioskSetup({ onError }) {
                   </td>
                   <td>
                     {has ? (has.locked ? <span className="warn-text">locked - wrong PINs</span> : 'set') : <span className="muted">none</span>}
+                  </td>
+                  <td>
+                    {faces[p.id] ? (
+                      <>
+                        saved{' '}
+                        <button
+                          type="button"
+                          className="ghost"
+                          onClick={async () => {
+                            if (!window.confirm(`Delete ${p.name}'s saved face? They punch with name and PIN until they agree again on the tablet.`)) return;
+                            try {
+                              await api.del(`/attendance/kiosk-faces/${p.id}`);
+                              load();
+                            } catch (err) {
+                              onError(err);
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
                   </td>
                   <td className="kiosk-actions">
                     <button
