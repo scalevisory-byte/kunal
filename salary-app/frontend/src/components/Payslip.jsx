@@ -144,7 +144,7 @@ export default function Payslip({ period, row, onClose }) {
             </tr>
             {/* Sunday duty is settled on its own register, so it is stated here
                 for the record but never added into the month's payable. */}
-            {calc.sunday_salary > 0 && (
+            {calc.sunday_salary > 0 && !Number(calc.sunday_in_salary) && (
               <tr className="muted">
                 <td>
                   Sunday / holiday pay ({days(calc.sundays_worked)} × {rupees2(calc.per_day)})

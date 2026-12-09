@@ -103,6 +103,9 @@ export function payslipHtml({ employee = {}, period = {}, row = {}, leave = null
       row.ot_salary
     );
   }
+  if (row.sunday_salary && Number(row.sunday_in_salary)) {
+    line('Sunday / holiday duty', `${days(row.sundays_worked)} day(s)`, row.sunday_salary);
+  }
   if (row.late_salary) {
     line('Late in and early out', 'beyond the month’s free minutes', -Math.abs(row.late_salary));
   }
@@ -234,7 +237,7 @@ export function payslipHtml({ employee = {}, period = {}, row = {}, leave = null
   <h2>How it was worked out</h2>
   <table><tbody>${sum}</tbody></table>
   ${
-    row.sunday_salary
+    row.sunday_salary && !Number(row.sunday_in_salary)
       ? `<p class="foot">Sunday / holiday duty: ${days(row.sundays_worked)} day(s), ₹${money(
           row.sunday_salary
         )} — paid on its own register, separately from the salary above.</p>`

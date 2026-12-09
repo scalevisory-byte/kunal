@@ -167,6 +167,24 @@ const isSet = (v) => v !== null && v !== undefined && v !== '';
  * Anything outside 1-3 is not a rate anybody chose and reads as 1.
  */
 export const OT_RATES = [1, 1.5, 2];
+
+/*
+ * SUNDAY PAY, HELD PER MONTH (v2.73.0). Two choices an office makes that
+ * BOOKNFLY made one way:
+ *   - `sunday_rate`: a day worked on the weekly off or a holiday is paid at
+ *     this multiple of the day rate. 1 when nothing is set.
+ *   - `sunday_in_salary`: 0 (default) = paid on the Sunday register, apart
+ *     from the salary, exactly as before; 1 = added to the month's GROSS as an
+ *     earning, so it reaches the net, the payslip, the bank file and PT like
+ *     any other wage.
+ * Both default to what every month already run was paid on.
+ */
+export const SUNDAY_RATES = [1, 1.5, 2];
+export function sundayRate(period) {
+  const r = Number(period?.sunday_rate);
+  return Number.isFinite(r) && r >= 1 && r <= 3 ? r : 1;
+}
+export const sundayInSalary = (period) => Number(period?.sunday_in_salary) === 1;
 export function otRate(period) {
   const r = Number(period?.ot_rate);
   return Number.isFinite(r) && r >= 1 && r <= 3 ? r : 1;
@@ -519,7 +537,14 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
    */
   const legacyAdjustment = num(row.adjustment);
   const adjustment = legacyAdjustment + addition - deduction;
-  const grossSalary = round0(grossAfterAbsent + otSalary + adjustment - lateSalary); // AV
+  /* Sunday / holiday duty. Worked out here, before the gross, because on a
+     month that pays it with the salary it IS part of the gross. A typed
+     amount on the register still wins, as it always has. */
+  const sundaySalary = isSet(row.sunday_salary_override) // AM / BD
+    ? num(row.sunday_salary_override)
+    : sundaysWorked * perDay * sundayRate(period);
+  const sundayWithSalary = sundayInSalary(period) ? sundaySalary : 0;
+  const grossSalary = round0(grossAfterAbsent + otSalary + adjustment - lateSalary + sundayWithSalary); // AV
 
   // AW: professional tax goes on what the month actually pays - the gross, after
   // absences, overtime and adjustments - not on the salary on the master. So a
@@ -584,10 +609,6 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
    */
   const penalty = num(row.penalty_deduction);
   const netSalary = round0(grossSalary - pt - esi - pf - loan - penalty); // AZ
-
-  const sundaySalary = isSet(row.sunday_salary_override) // AM / BD
-    ? num(row.sunday_salary_override)
-    : sundaysWorked * perDay;
 
   return {
     working_days: workingDays,
@@ -683,6 +704,11 @@ export function calculateRow(row = {}, period = {}, attendance = {}) {
       }).worked,
     ),
     sunday_salary: round0(sundaySalary),
+    /* 1 when the Sunday pay above is already inside gross and net (the month
+       pays it with the salary); 0 when it is paid on its own register. A
+       number, not a boolean, so every reader can add it up. */
+    sunday_in_salary: sundayInSalary(period) ? 1 : 0,
+    sunday_rate: sundayRate(period),
     // Sunday pay is settled on its own register, so it is deliberately NOT
     // added here - the month's salary and the Sunday duty are paid apart,
     // each with its own status. The source sheet's BE added the two together;

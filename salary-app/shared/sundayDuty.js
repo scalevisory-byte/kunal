@@ -505,6 +505,6 @@ export function offDaySentence(summary = {}, hours = SUNDAY_DAY_HOURS) {
  * Without `today` nothing is dropped. Pay is untouched either way.
  */
 export const owedSundayPay = (row = {}) =>
-  row.sunday_status !== 'paid' && (Number(row.sunday_salary) || 0) > 0;
+  !Number(row.sunday_in_salary) && row.sunday_status !== 'paid' && (Number(row.sunday_salary) || 0) > 0;
 
 export const sundayLeavers = (rows = [], today = '') => leaversOff(rows, today, owedSundayPay);

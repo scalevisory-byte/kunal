@@ -576,8 +576,10 @@ function MyPay({ months, onError }) {
             <div className="card">
               <h3>Sunday duty</h3>
               <p className="muted small">
-                {days(row.sundays_worked)} worked · {rupees(row.sunday_salary)}. Paid on its own
-                register, separately from the salary above.
+                {days(row.sundays_worked)} worked · {rupees(row.sunday_salary)}.{' '}
+                {Number(row.sunday_in_salary)
+                  ? 'Already included in the salary above.'
+                  : 'Paid on its own register, separately from the salary above.'}
               </p>
             </div>
           ) : null}

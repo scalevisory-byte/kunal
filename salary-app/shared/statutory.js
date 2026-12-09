@@ -226,7 +226,8 @@ export function wageRegister(rows) {
     // understate what the employee was paid. So it stays here, and the total
     // is worked out rather than read off the row's payable.
     sunday: round0(row.sunday_salary),
-    payable: round0(row.net_salary) + round0(row.sunday_salary),
+    // Where the month pays it WITH the salary it is already inside the net.
+    payable: round0(row.net_salary) + (Number(row.sunday_in_salary) ? 0 : round0(row.sunday_salary)),
     mode: row.payment_mode || '',
   }));
 }

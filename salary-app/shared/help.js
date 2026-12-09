@@ -911,7 +911,7 @@ export const HELP = [
     keywords: [
       'sunday', 'SP', 'HP', 'holiday working', 'register', 'ravivar', 'extra day',
       'sunday present', 'sunday nathi', 'sunday show nathi', 'sunday count', 'sunday alag',
-      'sunday nahi dikh raha', 'weekly off worked', 'day off worked', 'paid holiday', 'festival worked', 'holiday present', 'tyohar', 'sunday approval', 'sunday payment approval', 'manager approve sunday',
+      'sunday nahi dikh raha', 'weekly off worked', 'day off worked', 'paid holiday', 'festival worked', 'holiday present', 'tyohar', 'sunday approval', 'sunday payment approval', 'manager approve sunday', 'sunday double', 'sunday salary me', 'sunday with salary', 'sunday rate', 'sunday hours',
     ],
     lines: [
       'The **Sunday** tab. It is both things at once: which Sundays each person worked, and what that comes to in money. (The same register is also a fold at the bottom of **Attendance**, where somebody marking the grid is already standing.)',
@@ -921,7 +921,8 @@ export const HELP = [
       '**A paid holiday worked goes on it too.** A festival day marked **PH** with six clocked hours becomes **HP** (holiday worked) — by the punch import, by a time typed onto the day, and when the festival is applied over a day somebody had already clocked. Under six hours it stays PH, the paid holiday. The date gets its own column beside the Sundays, at the same day rate.',
       'Anybody else is added by hand: mark the day **SP** (worked the off day) or **HP** (worked the holiday) and the person appears with their day rate and what they are owed.',
       'Each row: a ✓ per date worked, the **hours** the clock says for those days, the **day rate** (salary ÷ 26), the **amount**, who paid it and whether it is done.',
-      'It is paid and ticked off separately from the month’s salary, with its own status — the salary sheet’s net payable does not include a rupee of it.',
+      'It is paid and ticked off separately from the month’s salary, with its own status — the salary sheet’s net payable does not include a rupee of it. **That is a setting:** in Admin → Office rules (or on the month in Admin → Settings) choose **Paid with the salary**, and the amount goes into each person’s gross and net instead — then this tab only shows who worked, and there is nothing to approve or tick off here.',
+      '**Three Sunday settings, each held on the month and carried into the next:** how it is paid (separately or with the salary), at what rate (one day’s pay, 1.5× or double), and how many hours make a full Sunday (six unless changed). The figures above say six hours and one day’s pay because those are the defaults.',
       '**A manager approves it before it is paid.** The **Approved** column carries an Approve button for a Manager or Admin login; everybody else sees “waiting for manager”, and **Paid** cannot be chosen until then. An approval is of an amount: if the figure changes afterwards the row reads “was 1,000” and has to be approved again. A row already marked Paid before this was added is left as it is.',
       'It exports as its own sheet in the workbook and as its own CSV.',
       '**A Sunday’s duty is six hours, and six hours on it earns the whole day’s pay.** The register shows what the clock says each of those days carried, and folds out the ones under six hours by name.',

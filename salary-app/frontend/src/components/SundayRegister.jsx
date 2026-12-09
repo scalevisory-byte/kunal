@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { calculateRow, sundayDaysFromAttendance } from '../../../shared/calc.js';
+import { calculateRow, sundayDaysFromAttendance, sundayInSalary, sundayRate } from '../../../shared/calc.js';
 import {
   clearSundayOvertime,
   offDayCode,
@@ -53,7 +53,12 @@ export default function SundayRegister({
   // no logins and so nobody to ask: there the tick works as it always did.
   abilities,
 }) {
-  const needsApproval = !STANDALONE;
+  /* A month that pays Sunday duty WITH the salary (Admin -> Settings) has
+     nothing to pay from here: the amount is already in each person's gross
+     and net. So no separate approval, mode or status. */
+  const separate = !sundayInSalary(period);
+  const rate = sundayRate(period);
+  const needsApproval = !STANDALONE && separate;
   const mayApprove = needsApproval && (abilities || []).includes('approve');
   const [approvalSaid, setApprovalSaid] = useState('');
   const [query, setQuery] = useState('');
@@ -349,7 +354,7 @@ export default function SundayRegister({
     (acc, r) => ({ count: acc.count + r.sundays_worked, amount: acc.amount + r.sunday_salary }),
     { count: 0, amount: 0 }
   );
-  const unpaid = worked.filter((r) => r.sunday_status !== 'paid');
+  const unpaid = separate ? worked.filter((r) => r.sunday_status !== 'paid') : [];
   /* Owed something, not paid, and not approved for the figure it carries. */
   const toApprove = needsApproval
     ? unpaid.filter((r) => r.sunday_salary > 0 && !approvalOf(r).approved)
@@ -396,10 +401,12 @@ export default function SundayRegister({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <label className="check">
-          <input type="checkbox" checked={hidePaid} onChange={(e) => setHidePaid(e.target.checked)} />
-          Only unpaid
-        </label>
+        {separate && (
+          <label className="check">
+            <input type="checkbox" checked={hidePaid} onChange={(e) => setHidePaid(e.target.checked)} />
+            Only unpaid
+          </label>
+        )}
         <span className="grow" />
         {locked && <span className="pill locked">Locked</span>}
         <span className="muted small">
@@ -430,6 +437,13 @@ export default function SundayRegister({
         </p>
       )}
       {approvalSaid && <p className="error">{approvalSaid}</p>}
+      {!separate && (
+        <p className="banner">
+          <strong>This month pays Sunday and holiday duty with the salary.</strong> Each amount below is
+          already inside that person&rsquo;s gross and net on the salary sheet, so nothing is paid from
+          here. Change it in Admin &rarr; Settings.
+        </p>
+      )}
 
       <LeftOffNote people={leavers.left_off} />
       {leavers.rows.some((r) => r.left) && (
@@ -648,10 +662,10 @@ export default function SundayRegister({
                 Hours
               </th>
               <th title="Salary ÷ working days">Day rate</th>
-              <th title="Days × day rate, unless a number is typed over it">Amount</th>
+              <th title={`Days × day rate${rate === 1 ? '' : ` × ${rate}`}, unless a number is typed over it`}>Amount</th>
               {needsApproval && <th title="A manager approves the figure before it can be paid">Approved</th>}
-              <th>Paid by</th>
-              <th>Status</th>
+              {separate && <th>Paid by</th>}
+              {separate && <th>Status</th>}
             </tr>
           </thead>
           <tbody>
@@ -738,7 +752,7 @@ export default function SundayRegister({
                     })()}
                   </td>
                 )}
-                <td>
+                {separate && (<td>
                   <select
                     value={row.sunday_mode || ''}
                     disabled={locked}
@@ -750,8 +764,8 @@ export default function SundayRegister({
                     <option>Gpay</option>
                     <option>Cheque</option>
                   </select>
-                </td>
-                <td>
+                </td>)}
+                {separate && (<td>
                   <select
                     value={row.sunday_status || 'pending'}
                     disabled={locked}
@@ -772,12 +786,12 @@ export default function SundayRegister({
                         : 'Paid'}
                     </option>
                   </select>
-                </td>
+                </td>)}
               </tr>
             ))}
             {!worked.length && (
               <tr>
-                <td colSpan={dates.length + (needsApproval ? 9 : 8)} className="empty">
+                <td colSpan={dates.length + (needsApproval ? 9 : 8) - (separate ? 0 : 2)} className="empty">
                   Nobody is on the Sunday register this month yet. Somebody who clocks{' '}
                   {sundayHours} hours on their day off is put here by the punch import; anybody
                   else is added by marking the day <strong>SP</strong> (Sunday Present) or{' '}
@@ -795,7 +809,7 @@ export default function SundayRegister({
                 <td />
                 <td />
                 <td className="grand">{rupees(totals.amount)}</td>
-                <td colSpan={needsApproval ? 3 : 2} />
+                {separate && <td colSpan={needsApproval ? 3 : 2} />}
               </tr>
             </tfoot>
           )}
@@ -804,7 +818,7 @@ export default function SundayRegister({
 
       <p className="muted small">
         A Sunday&rsquo;s duty is <strong>{sundayHours} hours</strong>, and {sundayHours} hours on it
-        earns the <strong>whole day&rsquo;s</strong> pay — the full day rate, the same as any other
+        earns the <strong>whole day&rsquo;s</strong> pay — {rate === 1 ? 'the full day rate' : `${rate}\u00d7 the day rate`}, the same as any other
         Sunday. Hours on a Sunday <strong>never pay overtime</strong> on the salary: it is paid by
         the day, here. A day with no clock times on it reads as a dash — that is{' '}
         <strong>not known</strong>, not nought hours, and it still counts as a full day.

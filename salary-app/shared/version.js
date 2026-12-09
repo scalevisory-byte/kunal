@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.72.0';
+export const VERSION = '2.73.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.73.0',
+    date: '9 Dec 2026',
+    title: 'Sunday and holiday duty, your way',
+    items: [
+      '**Three new Sunday settings**, in the setup steps, **Admin \u2192 Office rules** and on the month in **Admin \u2192 Settings**:',
+      '**How it is paid** \u2014 *separately*, from the Sunday register with its own Paid tick, or *with the month\u2019s salary*, added to the gross and the net like any other earning. With the salary, it shows on the payslip as its own line, counts for PT and ESI, and the Sunday tab only shows who worked.',
+      '**At what rate** \u2014 one day\u2019s pay, 1.5\u00d7 or double for each Sunday or holiday worked.',
+      '**How many hours make a full Sunday** \u2014 six unless you change it. A Sunday clocked at that or more goes on the register; under it, it stays a day off.',
+      'A new install starts on **paid with the salary**. Every month already open keeps exactly what it was paid on until somebody changes it, and a new month starts on the settings of the month before.',
+    ],
+  },
   {
     version: '2.72.0',
     date: '9 Dec 2026',

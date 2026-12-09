@@ -6,7 +6,8 @@ import {
   policyWhy,
 } from '../../../../shared/lateEarly.js';
 import { onMonthlyHours } from '../../../../shared/monthlyHours.js';
-import { OT_RATES, STANDARD_WORKING_DAYS, otRate } from '../../../../shared/calc.js';
+import { OT_RATES, SUNDAY_RATES, STANDARD_WORKING_DAYS, otRate, sundayInSalary, sundayRate } from '../../../../shared/calc.js';
+import { sundayHoursFor } from '../../../../shared/sundayDuty.js';
 import { rupees } from '../../format.js';
 
 import { dayGrace, formatDuration, timesToDay } from '../../../../shared/timesheet.js';
@@ -259,10 +260,43 @@ export default function Settings({ period, locked, onPatch, onGo }) {
               still deducted at the ordinary rate. A new month starts on the rate of the month before.
             </span>
           </label>
+          {/* Sunday and holiday duty: how it is paid, at what rate, and how
+              many hours make a full day. Each carries into the next month. */}
+          <label className="block">
+            Sunday / holiday duty is paid
+            <select
+              value={sundayInSalary(period) ? '1' : '0'}
+              disabled={locked}
+              onChange={(e) => set({ sunday_in_salary: Number(e.target.value) })}
+            >
+              <option value="0">Separately, from the Sunday register</option>
+              <option value="1">With the month&rsquo;s salary (added to gross and net)</option>
+            </select>
+            <span className="muted small">
+              With the salary, it is counted for PT and ESI like any other wage and the Sunday
+              register only shows who worked.
+            </span>
+          </label>
+          <label className="block">
+            A Sunday / holiday worked is paid at
+            <select
+              value={String(sundayRate(period))}
+              disabled={locked}
+              onChange={(e) => set({ sunday_rate: Number(e.target.value) })}
+            >
+              {SUNDAY_RATES.map((r) => (
+                <option key={r} value={String(r)}>
+                  {r === 1 ? 'One day\u2019s pay (1\u00d7)' : r === 2 ? 'Double (2\u00d7)' : `${r}\u00d7 a day\u2019s pay`}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="form-grid">
           {box('shift_in', 'Day starts', 'text', 'Blank on a person\u2019s record means this.')}
           {box('shift_out', 'Day ends', 'text')}
+          {box('sunday_hours', 'Hours for a full Sunday', 'number',
+            `${sundayHoursFor(period)} now. A Sunday clocked at this or more counts as worked (SP); under it, a day off.`)}
           {box('late_concession_minutes', 'Free late minutes a month', 'number',
             `${period.late_concession_minutes ?? DEFAULT_LATE_RULES.concession_minutes} now. Only counts while lateness is charged.`)}
           {box('late_grace_minutes', 'Grace a day, minutes', 'number',

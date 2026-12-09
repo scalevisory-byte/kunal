@@ -2253,6 +2253,24 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Sunday duty, per month: hours, rate, with the salary or apart (v2.73.0)
+
+Dinesh: *"sunday wala setting bhi banvo"*, then *"bookndfly me sunday wal hewese hi rakhna he / alag
+calcukation / alag reguister / baki sab me wese nahinhota"*. Three period columns, carried into a new
+month from the month before (like `ot_rate`), each defaulting to exactly what BOOKNFLY always did:
+- `sunday_hours` (6) - the full-day line, read by `sundayHoursFor` (`shared/sundayDuty.js`).
+- `sunday_rate` (1) - `sundayRate(period)` in calc.js, 1-3; `sunday_salary = days x perDay x rate`
+  (a typed `sunday_salary_override` is taken as typed).
+- `sunday_in_salary` (0) - `sundayInSalary(period)`. When 1, Sunday pay is ADDED INTO THE GROSS, so it
+  reaches PT, ESI, net and the payslip earnings; `final_payable` is still the net. The Sunday tab then
+  only shows who worked (no approval, no Paid/Status columns, banner says so); `owedSundayPay`, the wage
+  register and payslip lines all avoid adding it twice.
+- **BOOKNFLY does not move**: every existing month is 0/1/6, and BOOKNFLY never sees Setup. **Setup
+  defaults a new client to `sunday_in_salary: 1`** - most offices pay Sunday with the salary.
+  A client install whose month was opened before v2.73.0 sits at "separately" until switched in
+  Admin -> Office rules (newest unlocked month) or Admin -> Settings.
+- Tests: `backend/test/sundaySettings.test.js`.
+
 ### Overtime at a rate of the month's choosing (v2.72.0)
 
 Dinesh, installing a client copy: *"YAH OT DIUBLE HE"* - that office pays overtime at double.

@@ -4,7 +4,7 @@ import Brand from './admin/Brand.jsx';
 import OfficeRules from './admin/OfficeRules.jsx';
 import { PolicyEditor } from './WeeklyOff.jsx';
 import { DEFAULT_POLICY } from '../../../shared/weeklyOff.js';
-import { MONTH_NAMES, OT_RATES } from '../../../shared/calc.js';
+import { MONTH_NAMES, OT_RATES, SUNDAY_RATES } from '../../../shared/calc.js';
 import { PT_STATES, describeSlabs } from '../../../shared/professionalTax.js';
 
 /**
@@ -151,6 +151,13 @@ function WorkingDay({ onError, onOpened }) {
     shift_lunch_in: '14:00',
     lunch_paid: true,
     ot_rate: 1,
+    sunday_hours: 6,
+    sunday_rate: 1,
+    /* Most offices pay Sunday duty with the month's salary, so a new install
+       starts there. The office this was first built for pays it apart, on
+       its own register - its database never sees this screen, and every
+       month it opens carries 0 from the month before. */
+    sunday_in_salary: 1,
     pt: 'GJ',
     pt_threshold: 12000,
     pt_amount: 200,
@@ -202,6 +209,9 @@ function WorkingDay({ onError, onOpened }) {
         shift_lunch_in: form.shift_lunch_in,
         lunch_paid: form.lunch_paid,
         ot_rate: Number(form.ot_rate) || 1,
+        sunday_hours: Number(form.sunday_hours) || 6,
+        sunday_rate: Number(form.sunday_rate) || 1,
+        sunday_in_salary: Number(form.sunday_in_salary) ? 1 : 0,
         // The month's own line, which only Gujarat reads - its 12,000 / 200.
         pt_threshold: 12000,
         pt_amount: 200,
@@ -286,6 +296,33 @@ function WorkingDay({ onError, onOpened }) {
             ))}
           </select>
         </label>
+      </fieldset>
+
+      <fieldset className="setup-group">
+        <legend>Sunday and holiday duty</legend>
+        <div className="form-grid">
+          <label>
+            Hours for a full day
+            <input type="number" min="1" max="24" step="0.5" value={form.sunday_hours} onChange={(e) => set('sunday_hours', e.target.value)} />
+          </label>
+          <label>
+            Paid at
+            <select value={String(form.sunday_rate)} onChange={(e) => set('sunday_rate', Number(e.target.value))}>
+              {SUNDAY_RATES.map((r) => (
+                <option key={r} value={String(r)}>
+                  {r === 1 ? 'One day\u2019s pay (1\u00d7)' : r === 2 ? 'Double (2\u00d7)' : `${r}\u00d7 a day\u2019s pay`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Paid
+            <select value={String(form.sunday_in_salary)} onChange={(e) => set('sunday_in_salary', Number(e.target.value))}>
+              <option value="0">Separately (Sunday register)</option>
+              <option value="1">With the month&rsquo;s salary</option>
+            </select>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset className="setup-group">

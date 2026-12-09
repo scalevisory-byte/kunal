@@ -53,6 +53,9 @@ export function payslipLines(row = {}, calc = {}) {
   const earnings = [
     ...structure,
     ['Overtime / short hours', calc.ot_salary],
+    // Only where the month pays Sunday duty WITH the salary - then it is in
+    // the gross, and the slip must show where that part came from.
+    ['Sunday / holiday pay', Number(calc.sunday_in_salary) ? calc.sunday_salary : 0],
     [row.remark ? `Added: ${row.remark}` : 'Other additions', calc.addition],
   ].filter(([, amount]) => n(amount) !== 0);
 
@@ -81,7 +84,7 @@ export function payslipLines(row = {}, calc = {}) {
      * record and NEVER added into the month's payable. `final_payable` is
      * the net for exactly this reason.
      */
-    sunday: n(calc.sunday_salary),
+    sunday: Number(calc.sunday_in_salary) ? 0 : n(calc.sunday_salary),
   };
 }
 

@@ -7744,6 +7744,8 @@ table.sheet.ly-person tfoot td { font-weight: 600; border-top: 1px solid var(--l
 .brand-logo-row .side-plate { display: inline-flex; width: auto; padding: 0.35rem 0.6rem; }
 .brand-logo-row .side-logo { height: 44px; width: auto; max-width: 220px; object-fit: contain; }
 table.sheet.office-rules td { white-space: normal; vertical-align: top; }
+table.sheet.office-rules td.or-sunday select { min-width: 0; width: auto; margin: 0 0.25rem 0.25rem 0; }
+table.sheet.office-rules td.or-sunday input { width: 4.5em; min-width: 0; }
 
 /* ---- The first-run setup screen (v2.61.0, Setup.jsx) ---- */
 .setup { min-height: 100vh; background: var(--bg); padding: 2rem 1rem; display: flex; justify-content: center; }

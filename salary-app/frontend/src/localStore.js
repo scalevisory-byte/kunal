@@ -10,6 +10,7 @@ import {
   sundayDaysFromAttendance,
   totalRows,
   otRate,
+  sundayRate,
 } from '../../shared/calc.js';
 import { parseSheet, listSheetNames } from '../../shared/sheet.js';
 
@@ -42,7 +43,7 @@ import {
   timesToDay,
 } from '../../shared/timesheet.js';
 import { DEFAULT_POLICY_FOR_NEW_MONTHS, hoursForEmployee, normalisePolicy } from '../../shared/lateEarly.js';
-import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/sundayDuty.js';
+import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff, sundayHoursFor } from '../../shared/sundayDuty.js';
 import { ALL_STAGES, MATCH_BANDS, REJECTED, STAGES } from '../../shared/stages.js';
 import {
   PENALTY_KINDS,
@@ -1900,6 +1901,13 @@ export async function handle(method, path, body) {
       lunch_paid: body.lunch_paid !== undefined ? (body.lunch_paid ? 1 : 0) : before?.lunch_paid ? 1 : 0,
       // Overtime's rate carries from the month before, as on the server.
       ot_rate: otRate({ ot_rate: body.ot_rate ?? before?.ot_rate ?? 1 }),
+      // Sunday duty's rules carry from the month before too, as on the server.
+      sunday_hours: sundayHoursFor({ sunday_hours: body.sunday_hours ?? before?.sunday_hours }),
+      sunday_rate: sundayRate({ sunday_rate: body.sunday_rate ?? before?.sunday_rate ?? 1 }),
+      sunday_in_salary:
+        body.sunday_in_salary !== undefined
+          ? (Number(body.sunday_in_salary) === 1 || body.sunday_in_salary === true ? 1 : 0)
+          : Number(before?.sunday_in_salary) === 1 ? 1 : 0,
       // The late/early rule, per month. 'hours' is the default and charges
       // nothing for lateness as such - exactly as the server has it.
       /* One of three. Anything unrecognised falls back to 'hours', the
@@ -2030,12 +2038,21 @@ export async function handle(method, path, body) {
           'shift_lunch_in',
           'leave_unpaid',
           'ot_rate',
+          'sunday_hours',
+          'sunday_rate',
+          'sunday_in_salary',
           'locked',
         ]) {
           if (key in (body || {}))
             period[key] =
               key === 'ot_rate'
                 ? otRate({ ot_rate: body[key] })
+                : key === 'sunday_hours'
+                ? sundayHoursFor({ sunday_hours: body[key] })
+                : key === 'sunday_rate'
+                ? sundayRate({ sunday_rate: body[key] })
+                : key === 'sunday_in_salary'
+                ? (Number(body[key]) === 1 || body[key] === true ? 1 : 0)
                 : key === 'locked' || key === 'lunch_paid' || key === 'leave_unpaid' ? (body[key] ? 1 : 0) : body[key];
         }
         save();

@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomInt } from 'node:crypto';
 import { newInstallCode } from '../../shared/licence.js';
-import { MONTH_NAMES, STANDARD_WORKING_DAYS, otRate } from '../../shared/calc.js';
+import { MONTH_NAMES, STANDARD_WORKING_DAYS, otRate, sundayRate } from '../../shared/calc.js';
 import {
   DEFAULT_DAY_GRACE_FOR_NEW_MONTHS,
   dayGrace,
@@ -10,7 +10,7 @@ import {
 } from '../../shared/timesheet.js';
 import { DEFAULT_POLICY_FOR_NEW_MONTHS, POLICY, hoursForEmployee, normalisePolicy } from '../../shared/lateEarly.js';
 import { BOOKNFLY_BRAND, logoProblem, normaliseBrand } from '../../shared/branding.js';
-import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff } from '../../shared/sundayDuty.js';
+import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff, sundayHoursFor } from '../../shared/sundayDuty.js';
 import { config } from './config.js';
 import { log } from './logger.js';
 import { isoOf, todayIso } from '../../shared/today.js';
@@ -563,6 +563,17 @@ const periodLateColumns = [
    * how the office pays, so a new month carries it from the month before.
    */
   ['ot_rate', 'REAL NOT NULL DEFAULT 1'],
+  /*
+   * SUNDAY AND HOLIDAY DUTY, per month (v2.73.0, shared/calc.js and
+   * shared/sundayDuty.js). Each default is what every month already run was
+   * paid on - six hours makes a full day, the day rate once, paid on the
+   * Sunday register apart from the salary - so adding them moves nothing.
+   * Like the overtime rate they describe how the office pays, so a new month
+   * carries them from the month before.
+   */
+  ['sunday_hours', 'REAL NOT NULL DEFAULT 6'],
+  ['sunday_rate', 'REAL NOT NULL DEFAULT 1'],
+  ['sunday_in_salary', 'INTEGER NOT NULL DEFAULT 0'],
   /*
    * CASUAL AND SICK LEAVE COST A DAY ON THIS MONTH (v2.38.0, shared/calc.js
    * `markFor`). The column default is 0 - what every month already run was
@@ -1902,6 +1913,12 @@ export function createPeriod(input) {
     shift_lunch_out: input.shift_lunch_out ?? before?.shift_lunch_out ?? '',
     shift_lunch_in: input.shift_lunch_in ?? before?.shift_lunch_in ?? '',
     ot_rate: otRate({ ot_rate: input.ot_rate ?? before?.ot_rate ?? 1 }),
+    sunday_hours: sundayHoursFor({ sunday_hours: input.sunday_hours ?? before?.sunday_hours }),
+    sunday_rate: sundayRate({ sunday_rate: input.sunday_rate ?? before?.sunday_rate ?? 1 }),
+    sunday_in_salary:
+      input.sunday_in_salary !== undefined
+        ? (Number(input.sunday_in_salary) === 1 || input.sunday_in_salary === true ? 1 : 0)
+        : Number(before?.sunday_in_salary) === 1 ? 1 : 0,
   };
   const row = {
     ...usual,
@@ -1948,9 +1965,11 @@ export function createPeriod(input) {
   const info = db
     .prepare(
       `INSERT INTO periods (year, month, label, working_days, hours_per_day, pt_threshold, pt_amount, late_policy, day_grace_minutes, leave_unpaid,
-                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in, pt_rules, ot_rate)
+                            lunch_paid, shift_in, shift_out, shift_lunch_out, shift_lunch_in, pt_rules, ot_rate,
+                            sunday_hours, sunday_rate, sunday_in_salary)
        VALUES (@year, @month, @label, @working_days, @hours_per_day, @pt_threshold, @pt_amount, @late_policy, @day_grace_minutes, @leave_unpaid,
-               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in, @pt_rules, @ot_rate)`
+               @lunch_paid, @shift_in, @shift_out, @shift_lunch_out, @shift_lunch_in, @pt_rules, @ot_rate,
+               @sunday_hours, @sunday_rate, @sunday_in_salary)`
     )
     .run(row);
   return getPeriod(info.lastInsertRowid);
@@ -1977,6 +1996,9 @@ export function updatePeriod(id, patch) {
     'shift_lunch_in',
     'leave_unpaid',
     'ot_rate',
+    'sunday_hours',
+    'sunday_rate',
+    'sunday_in_salary',
     'locked',
   ]) {
     if (!(key in patch)) continue;
@@ -1995,6 +2017,18 @@ export function updatePeriod(id, patch) {
     /* A rate nobody could have meant (0, 10, a word) is not stored as one. */
     if (key === 'ot_rate') {
       values.push(otRate({ ot_rate: patch[key] }));
+      continue;
+    }
+    if (key === 'sunday_hours') {
+      values.push(sundayHoursFor({ sunday_hours: patch[key] }));
+      continue;
+    }
+    if (key === 'sunday_rate') {
+      values.push(sundayRate({ sunday_rate: patch[key] }));
+      continue;
+    }
+    if (key === 'sunday_in_salary') {
+      values.push(Number(patch[key]) === 1 || patch[key] === true ? 1 : 0);
       continue;
     }
     values.push(key === 'locked' || key === 'lunch_paid' || key === 'leave_unpaid' ? (patch[key] ? 1 : 0) : patch[key]);
@@ -3616,7 +3650,7 @@ const writeAttendance = db.transaction((periodId, entries) => {
        A named column list goes stale the moment a column is added - the same
        trap as `listPayrollRows` and the salary breakup. */
     .prepare(
-      `SELECT hours_per_day, lunch_paid, shift_in, shift_out, day_grace_minutes,
+      `SELECT hours_per_day, lunch_paid, shift_in, shift_out, day_grace_minutes, sunday_hours,
               year, month
        FROM periods WHERE id = ?`
     )

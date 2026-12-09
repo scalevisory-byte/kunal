@@ -3,7 +3,7 @@ import { api } from '../../api.js';
 import { todayIso } from '../../../../shared/today.js';
 import { FIXED_RULES, OFFICE_RULES } from '../../../../shared/officeRules.js';
 import { POLICY_CHOICES } from '../../../../shared/lateEarly.js';
-import { OT_RATES, otRate } from '../../../../shared/calc.js';
+import { OT_RATES, SUNDAY_RATES, otRate, sundayInSalary, sundayRate } from '../../../../shared/calc.js';
 
 /**
  * Every rule this office runs on, in one place (shared/officeRules.js).
@@ -77,18 +77,22 @@ export default function OfficeRules({ onGo, onError }) {
     }
   };
 
-  const chooseRate = async (rate) => {
+  /* One way to change a rule held on the month: confirm, patch the newest
+     open month, show what came back. */
+  const setOnMonth = async (field, value, question) => {
     if (!latest) return;
-    if (!window.confirm(`Pay overtime at ${rate}\u00d7 from ${latest.label}?\n\nThis decides what people are paid. Hours short are still deducted at the ordinary rate.`)) return;
-    setBusy('ot_rate');
+    if (!window.confirm(`${question} from ${latest.label}?\n\nThis decides what people are paid.`)) return;
+    setBusy(field);
     try {
-      setLatest(await api.patch(`/periods/${latest.id}`, { ot_rate: rate }));
+      setLatest(await api.patch(`/periods/${latest.id}`, { [field]: value }));
     } catch (err) {
       onError?.(err);
     } finally {
       setBusy('');
     }
   };
+  const chooseRate = (rate) =>
+    setOnMonth('ot_rate', rate, `Pay overtime at ${rate}\u00d7 (hours short are still deducted at the ordinary rate)`);
 
   return (
     <div className="card">
@@ -154,6 +158,64 @@ export default function OfficeRules({ onGo, onError }) {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Sunday / holiday duty</strong>
+              <span className="muted small"> · moves pay</span>
+            </td>
+            <td className="muted small">
+              {latest
+                ? `How a day worked on the weekly off or a holiday is paid, on ${latest.label} and every month after it.`
+                : 'Open the first month, then set it here.'}
+            </td>
+            <td colSpan={2} className="or-sunday">
+              <select
+                value={sundayInSalary(latest) ? '1' : '0'}
+                disabled={!latest || busy === 'sunday_in_salary'}
+                onChange={(e) =>
+                  setOnMonth(
+                    'sunday_in_salary',
+                    Number(e.target.value),
+                    Number(e.target.value) ? 'Pay Sunday duty WITH the salary' : 'Pay Sunday duty SEPARATELY, from the Sunday register'
+                  )
+                }
+              >
+                <option value="0">Paid separately (Sunday register)</option>
+                <option value="1">Paid with the salary</option>
+              </select>{' '}
+              <select
+                value={String(sundayRate(latest))}
+                disabled={!latest || busy === 'sunday_rate'}
+                onChange={(e) => setOnMonth('sunday_rate', Number(e.target.value), `Pay a Sunday worked at ${e.target.value}\u00d7 a day`)}
+              >
+                {SUNDAY_RATES.map((r) => (
+                  <option key={r} value={String(r)}>
+                    {r === 1 ? '1 day\u2019s pay' : r === 2 ? 'Double' : `${r}\u00d7`}
+                  </option>
+                ))}
+              </select>{' '}
+              <label className="inline">
+                full day at{' '}
+                <input
+                  type="number"
+                  min="1"
+                  max="24"
+                  step="0.5"
+                  style={{ width: '4.5em' }}
+                  defaultValue={latest?.sunday_hours ?? 6}
+                  key={`sh-${latest?.id}-${latest?.sunday_hours}`}
+                  disabled={!latest || busy === 'sunday_hours'}
+                  onBlur={(e) => {
+                    const v = Number(e.target.value);
+                    if (latest && v && v !== Number(latest.sunday_hours ?? 6)) {
+                      setOnMonth('sunday_hours', v, `Count a Sunday as a full day at ${v} hours`);
+                    }
+                  }}
+                />{' '}
+                hours
+              </label>
             </td>
           </tr>
           <tr>
