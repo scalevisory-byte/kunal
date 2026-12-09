@@ -39,7 +39,7 @@ import { barcodeSvg } from '../../../shared/barcode.js';
 import qr from 'qrcode-generator';
 import { qrSvg } from '../../../shared/qr.js';
 import { labelSheet, labelSvg, voucherHtml } from '../../../shared/assetLabels.js';
-import { stickerLayout, stickerSheet } from '../../../shared/assetSticker.js';
+import { normaliseStickerSettings, stickerLayout, stickerSheet, stickerSize } from '../../../shared/assetSticker.js';
 import { assetScanLink, assetTimeline, saveStickerSettings, stickerSettings } from '../assetScan.js';
 import { assetDashboard, purchaseYears } from '../../../shared/assetDashboard.js';
 import { assetStatus, financialYear } from '../../../shared/assetStatus.js';
@@ -914,15 +914,16 @@ peopleRouter.post('/assets/transfers/:tid/cancel', (req, res) => {
  * saved one for this sheet only, which is how the preview tries a size before
  * anybody saves it.
  */
-peopleRouter.get('/assets/sticker-settings', (_req, res) => {
-  const settings = stickerSettings();
-  res.json({ settings, layout: stickerLayout(settings) });
+peopleRouter.get('/assets/sticker-settings', (req, res) => {
+  const settings = stickerSettings(req.query.size);
+  res.json({ size: stickerSize(req.query.size), settings, layout: stickerLayout(settings) });
 });
 peopleRouter.put('/assets/sticker-settings', (req, res) => {
-  const layout = stickerLayout(req.body || {});
+  const size = stickerSize(req.query.size || req.body?.size);
+  const layout = stickerLayout(normaliseStickerSettings(req.body || {}, size));
   if (layout.problems.length) return res.status(400).json({ error: `Those settings do not fit: ${layout.problems.join(' ')}`, layout });
-  const settings = saveStickerSettings(req.body || {}, who(req));
-  res.json({ settings, layout: stickerLayout(settings) });
+  const settings = saveStickerSettings(req.body || {}, who(req), size);
+  res.json({ size, settings, layout: stickerLayout(settings) });
 });
 peopleRouter.get('/assets/stickers.html', (req, res) => {
   const ids = String(req.query.ids || '')
@@ -937,7 +938,7 @@ peopleRouter.get('/assets/stickers.html', (req, res) => {
       .filter((k) => req.query[k] !== undefined && req.query[k] !== '')
       .map((k) => [k, req.query[k]])
   );
-  const settings = { ...stickerSettings(), ...overrides };
+  const settings = { ...stickerSettings(req.query.size), ...overrides };
   const layout = stickerLayout(settings);
   if (layout.problems.length) return res.status(400).json({ error: `Those settings do not fit: ${layout.problems.join(' ')}` });
   res.type('html').send(stickerSheet(assets, { qr, settings, linkFor: (a) => assetLink(req, a.code) }));

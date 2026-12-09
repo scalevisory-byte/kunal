@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { STANDALONE, api, pageText } from '../../api.js';
 import { assetStatus, statusLabel } from '../../../../shared/assetStatus.js';
 import { scanCategory } from '../../../../shared/assetScan.js';
-import { STICKER_DEFAULTS, pagesFor, stickerLayout, stickerName } from '../../../../shared/assetSticker.js';
+import { STICKER_SIZE_LABELS, pagesFor, sizeDefaults, stickerLayout, stickerName } from '../../../../shared/assetSticker.js';
 
 /*
  * ASSET LABELS (v2.66.0) - the slim 70 x 30 mm sticker, an A4 sheet of them,
@@ -22,8 +22,8 @@ const SETTING_FIELDS = [
   ['qr', 'QR code size', 'mm'],
 ];
 
-const query = (ids, settings) => {
-  const bits = [`ids=${ids.join(',')}`];
+const query = (ids, settings, size) => {
+  const bits = [`ids=${ids.join(',')}`, `size=${size}`];
   for (const [key] of SETTING_FIELDS) bits.push(`${key}=${encodeURIComponent(settings[key])}`);
   bits.push(`cut_lines=${settings.cut_lines ? 'true' : 'false'}`);
   return `/people/assets/stickers.html?${bits.join('&')}`;
@@ -31,7 +31,9 @@ const query = (ids, settings) => {
 
 export default function AssetLabels({ assets = [], preset = null, onPresetUsed, onError, tabs }) {
   const [saved, setSaved] = useState(null);
-  const [draft, setDraft] = useState({ ...STICKER_DEFAULTS });
+  /* Standard 70 x 30, or Small 45 x 18 for a mouse or a charger - each with its own saved settings. */
+  const [size, setSize] = useState('standard');
+  const [draft, setDraft] = useState(() => ({ ...sizeDefaults('standard') }));
   const [showSettings, setShowSettings] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -45,16 +47,18 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
   const printWhenLoaded = useRef(false);
 
   useEffect(() => {
+    setSaved(null);
+    setDraft({ ...sizeDefaults(size) });
     api
-      .get('/people/assets/sticker-settings')
+      .get(`/people/assets/sticker-settings?size=${size}`)
       .then((r) => {
         setSaved(r.settings);
         setDraft(r.settings);
       })
       .catch((err) => onError?.(err));
-    // Once: onError is a new function on every render of the register.
+    // onError is a new function on every render of the register.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [size]);
 
   /* The register's "Print asset labels for N ticked" lands here with them ticked. */
   useEffect(() => {
@@ -121,7 +125,7 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
     if (layout.problems.length) return setSaid(`Those settings do not fit: ${layout.problems.join(' ')}`);
     setBusy(true);
     try {
-      const html = await pageText(query(list.map((r) => r.id), layout.settings));
+      const html = await pageText(query(list.map((r) => r.id), layout.settings, size));
       printWhenLoaded.current = Boolean(andPrint);
       setPreview({ html, count: list.length, nonce: Date.now() });
     } catch (err) {
@@ -140,7 +144,7 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
   const saveSettings = async () => {
     setSaid('');
     try {
-      const r = await api.put('/people/assets/sticker-settings', layout.settings);
+      const r = await api.put(`/people/assets/sticker-settings?size=${size}`, layout.settings);
       setSaved(r.settings);
       setDraft(r.settings);
       setSaid('Saved — every sheet printed from now uses these.');
@@ -159,8 +163,8 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
           <div>
             <h3>Asset labels</h3>
             <p className="muted">
-              A slim {layout.settings.width} × {layout.settings.height} mm sticker — company, asset code, name and serial,
-              with a QR on the right. {STANDALONE
+              A slim {layout.settings.width} × {layout.settings.height} mm sticker — company, asset code, name, category, make
+              and model, serial, department, who holds it, location and purchase date, with a QR on the right. {STANDALONE
                 ? 'In this single file each QR carries the asset code, which the register’s scan box reads.'
                 : 'Scanning the QR with any phone opens that asset: a stranger sees only what is printed on it, a staff login a little more, and the office everything.'}
             </p>
@@ -169,6 +173,22 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
             {showSettings ? 'Hide printing settings' : 'Printing settings'}
           </button>
         </div>
+
+        <div className="al-sizes" role="group" aria-label="Sticker size">
+          <span className="muted">Sticker size</span>
+          {Object.entries(STICKER_SIZE_LABELS).map(([key, label]) => (
+            <button key={key} className={size === key ? 'active' : undefined} onClick={() => setSize(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {size === 'small' && (
+          <p className="muted al-tip">
+            The same sticker, smaller, for things a 70 mm strip will not fit on. It keeps the code, the name and as many
+            detail lines as fit — the company and the purchase date are the first to go. Print the small ones on their own
+            sheet: one sheet is one size.
+          </p>
+        )}
 
         {showSettings && (
           <div className="al-settings">
@@ -205,8 +225,8 @@ export default function AssetLabels({ assets = [], preset = null, onPresetUsed, 
               <button className="primary" onClick={saveSettings} disabled={!changed || layout.problems.length > 0}>
                 Save settings
               </button>
-              <button className="ghost" onClick={() => setDraft({ ...STICKER_DEFAULTS })}>
-                Back to 70 × 30 mm
+              <button className="ghost" onClick={() => setDraft({ ...sizeDefaults(size) })}>
+                Back to the default {sizeDefaults(size).width} × {sizeDefaults(size).height} mm
               </button>
               {changed && <span className="muted">Not saved — the preview uses these anyway.</span>}
             </div>

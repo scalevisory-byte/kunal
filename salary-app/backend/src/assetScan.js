@@ -19,7 +19,7 @@ import { transfersForAsset } from './assetTransfers.js';
 import { actorOf, wideOpen } from './auth.js';
 import { may } from '../../shared/rights.js';
 import { fullView, publicView, staffView } from '../../shared/assetScan.js';
-import { normaliseStickerSettings } from '../../shared/assetSticker.js';
+import { normaliseStickerSettings, stickerSize } from '../../shared/assetSticker.js';
 
 function scanSecret() {
   const row = db.prepare(`SELECT value FROM app_settings WHERE key = 'asset_qr_secret'`).get();
@@ -111,7 +111,14 @@ export function scanRoute(req, res) {
 
 /* ---------------- the sticker sheet's settings ---------------- */
 
-export const stickerSettings = () => normaliseStickerSettings(getSetting('asset_stickers', {}) || {});
+/* Each size has its own saved settings - two label papers, two sets of numbers. */
+const settingKey = (size) => (stickerSize(size) === 'small' ? 'asset_stickers_small' : 'asset_stickers');
 
-export const saveStickerSettings = (input, by) =>
-  normaliseStickerSettings(setSetting('asset_stickers', normaliseStickerSettings(input), by));
+export const stickerSettings = (size) =>
+  normaliseStickerSettings(getSetting(settingKey(size), {}) || {}, stickerSize(size));
+
+export const saveStickerSettings = (input, by, size) =>
+  normaliseStickerSettings(
+    setSetting(settingKey(size), normaliseStickerSettings(input, stickerSize(size)), by),
+    stickerSize(size)
+  );

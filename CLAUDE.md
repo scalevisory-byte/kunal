@@ -2296,6 +2296,23 @@ server. `shared/assetSticker.js` (layout + sheet), `shared/assetScan.js` (the th
   re-print reloads), Print selected / all shown / one, settings panel. The preview IS the paper:
   Print calls the iframe's `print()`. The register's "Print asset labels (QR)" now opens this
   section with the ticked rows ticked; the description strip (patti) still opens directly.
+- **v2.66.1, more fields on the same 70 x 30 strip** (Dinesh asked for category, make, model,
+  department, staff, location, purchase date; his "screenshot as the exact design reference" did
+  not arrive, so the existing strip was the reference). `stickerLines()` gives the rows in
+  priority order - category·make, S/N·Dept, Staff, Loc, Bought (DD-MM-YYYY, `stickerDate`) - each
+  read off the asset row as it is NOW; an empty value is left off, never printed as a blank
+  label; **nobody holding it (or returned) prints "Staff Unassigned"**, never the last holder.
+  Every line is single-line with an ellipsis; the first value of a row up to 20 letters is
+  `keep` (never shrinks) so "Com…"/"AC…" cannot happen. `stickerCell` counts rows against the
+  height and **drops the lowest instead of overlapping**; font floors (4.4/5.8/4.6 pt) stop a
+  small sticker shrinking type into a smudge. Measured in Chromium at 30/25/20 mm: no overlap,
+  nothing outside the sticker or under the QR, code always the largest type.
+- **Two sizes** (*"small size asset k liye jese mouse?"*): `STICKER_SIZES.standard` 70x30 and
+  `.small` 45x18 / QR 15 / 4 across / 48 a page, each with its own saved setting
+  (`asset_stickers`, `asset_stickers_small`; `?size=` on the settings routes and stickers.html).
+  `normaliseStickerSettings(input, size)` fills gaps from THAT size's defaults. On a sticker under
+  25 mm the company line is the last thing taken (after the detail rows); 25 mm and up always
+  names the company. Measured: 45.00 x 18.00 mm, six lines, no overlap, 15 mm QR decodes.
 - Tests: `backend/test/assetStickerScan.test.js`.
 
 ### The punch photo opened behind the day menu (v2.65.3)

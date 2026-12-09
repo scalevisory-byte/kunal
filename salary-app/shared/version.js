@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.66.0';
+export const VERSION = '2.66.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.66.1',
+    date: '9 Dec 2026',
+    title: 'More on the asset sticker, and a small one for a mouse',
+    items: [
+      'Asset Labels now offers two sizes: Standard 70 × 30 mm, and Small 45 × 18 mm for a mouse, a charger or a remote (48 to an A4 page). Same design, QR on the right. The small one keeps the code, the name and as many detail lines as fit. Each size keeps its own printing settings; print the small ones on their own sheet.',
+      'The 70 × 30 mm sticker now also carries the category, brand and model, department, the staff member holding it, its location and the purchase date (DD-MM-YYYY), in short single-line rows under the asset name. The asset code is still the largest text and the QR stays on the right.',
+      'Every line is read from the asset as it is now. Anything not recorded is left off rather than printed empty, and an asset nobody holds reads "Staff Unassigned", never the last person who had it.',
+      'A long value ends in "…" instead of running into the next line or under the QR. Short ones like the serial number are kept whole. On a sticker set smaller than 30 mm, the lowest rows are left off rather than squeezed together.',
+    ],
+  },
   {
     version: '2.66.0',
     date: '9 Dec 2026',

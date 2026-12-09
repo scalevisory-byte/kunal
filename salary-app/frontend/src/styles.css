@@ -7871,3 +7871,5 @@ button.pn-link:hover { text-decoration-color: var(--brand); }
 .scan-events li span { color: var(--muted); margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
 .al-table td.mono { font-family: ui-monospace, 'Courier New', monospace; font-weight: 600; white-space: nowrap; }
 .scan-card p { margin: 0; }
+.al-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.8rem; }
+.al-sizes button.active { background: var(--brand); color: #fff; border-color: var(--brand); }

@@ -14,9 +14,13 @@ import path from 'node:path';
 import qr from 'qrcode-generator';
 import {
   STICKER_DEFAULTS,
+  STICKER_SIZES,
   normaliseStickerSettings,
   pagesFor,
+  stickerCell,
+  stickerDate,
   stickerLayout,
+  stickerLines,
   stickerSheet,
 } from '../../shared/assetSticker.js';
 import { PUBLIC_FIELDS, STAFF_FIELDS, basicMaintenance, publicView, scanStatus } from '../../shared/assetScan.js';
@@ -80,7 +84,7 @@ test('the sheet is real A4 pages in millimetres, filled in order, no blank page 
   assert.match(html, /\.page:last-child \{ break-after: auto/);
   // Every sticker carries its own code, name, serial and company.
   for (const i of [1, 16, 20]) assert.ok(html.includes(`BPL-ASSETS-${String(i).padStart(6, '0')}`));
-  assert.ok(html.includes('S/N AC20'));
+  assert.ok(html.includes('<i>S/N</i> AC20'));
   assert.ok(html.includes('TEST PRIVATE LIMITED'));
   assert.match(html, /outline: 0\.15mm dashed/);
   assert.doesNotMatch(stickerSheet([asset(1)], { qr, settings: { cut_lines: false } }), /outline: 0\.15mm dashed/);
@@ -105,6 +109,60 @@ test('the sheet is in code order and centred across the page, whatever order the
   const order = [...html.matchAll(/BPL-ASSETS-(\d{6})/g)].map((m) => Number(m[1]));
   assert.deepEqual(order, [3, 12, 100]);
   assert.match(html, /justify-content: center/);
+});
+
+test('the detail rows read the register as it is now, and leave out what is not known', () => {
+  const lines = (a) => stickerLines(a, { category: 'Computer' }).map((row) => row.map(([k, v]) => `${k} ${v}`.trim()).join(' | '));
+  const full = lines({
+    identifier: 'AC02', department: 'Accounts', brand: 'Dell', model: 'OptiPlex 3080', location: 'Second floor',
+    floor_room: 'Cabin 4', purchase_date: '2025-03-05', employee_id: 7, employee_name: 'RAHUL MEHTA',
+  });
+  assert.deepEqual(full, [
+    'Computer | Dell OptiPlex 3080',
+    'S/N AC02 | Dept Accounts',
+    'Staff RAHUL MEHTA',
+    'Loc Second floor, Cabin 4',
+    'Bought 05-03-2025',
+  ]);
+  // Nothing known but the category: no empty "S/N", "Dept", "Loc" or "Bought".
+  assert.deepEqual(lines({}), ['Computer', 'Staff Unassigned']);
+  // Given back: the last person is NOT named.
+  assert.deepEqual(lines({ employee_id: 7, employee_name: 'RAHUL MEHTA', returned_on: '2026-01-01' }).pop(), 'Staff Unassigned');
+  assert.equal(stickerDate('2025-03-05'), '05-03-2025');
+  assert.equal(stickerDate('2025-03-05T00:00:00'), '05-03-2025');
+  assert.equal(stickerDate(''), '');
+});
+
+test('a sticker set shorter drops its lowest rows rather than printing them over each other', () => {
+  const a = asset(1, { brand: 'Dell', model: 'X', department: 'Accounts', location: 'Reception', purchase_date: '2025-03-05' });
+  const rowsAt = (height) => (stickerCell(a, { qr, settings: { ...STICKER_DEFAULTS, height, qr: Math.min(24, height - 3) }, category: 'Computer' }).match(/class="stk-row"/g) || []).length;
+  assert.equal(rowsAt(30), 5);
+  assert.ok(rowsAt(16) < 5);
+  assert.ok(rowsAt(16) >= 1);
+  // The code is still the largest type on the sticker.
+  const cell = stickerCell(a, { qr, settings: STICKER_DEFAULTS, category: 'Computer' });
+  const sizes = [...cell.matchAll(/class="stk-(\w+)" style="font-size:([\d.]+)pt"/g)].map((m) => [m[1], Number(m[2])]);
+  const code = sizes.find(([k]) => k === 'code')[1];
+  assert.ok(sizes.every(([k, pt]) => k === 'code' || pt < code), JSON.stringify(sizes));
+});
+
+test('the small size is the same design for a mouse: 45 x 18, 48 to a page, code and name always on it', () => {
+  const l = stickerLayout(STICKER_SIZES.small);
+  assert.deepEqual(l.problems, []);
+  assert.equal(l.per_page, 48);
+  const mouse = asset(31, { label: 'Wireless mouse', kind: 'Mouse', brand: 'Logitech', model: 'M185', department: 'Accounts',
+    employee_id: 3, employee_name: 'NEHA JOSHI', location: 'Reception', purchase_date: '2025-03-05' });
+  const cell = stickerCell(mouse, { qr, settings: STICKER_SIZES.small, category: 'Computer' });
+  assert.ok(cell.includes('BPL-ASSETS-000031'));
+  assert.ok(cell.includes('Wireless mouse'));
+  assert.ok(cell.includes('NEHA JOSHI'));
+  // The company goes before a detail row does on a small sticker.
+  assert.ok(!cell.includes('TEST PRIVATE LIMITED'));
+  assert.match(cell, /<div class="stk-qr" style="width:15mm;height:15mm">/);
+  // A full-size sticker always names the company.
+  assert.ok(stickerCell(mouse, { qr, settings: STICKER_DEFAULTS, category: 'Computer' }).includes('TEST PRIVATE LIMITED'));
+  // Missing fields fall back to the size's own defaults, not the standard one's.
+  assert.equal(normaliseStickerSettings({}, 'small').width, 45);
 });
 
 test('a name with markup in it is written as text', () => {
@@ -302,10 +360,22 @@ test('the sticker settings are the office’s, refused when they do not fit, and
   assert.equal(sheet.status, 200);
   assert.match(sheet.raw, /width: 70mm; height: 25mm/);
   assert.ok(sheet.raw.includes(pc.code));
+  // The detail rows come off the asset's own record: its holder now, its make, its location.
+  for (const want of ['Rahul Mehta', 'Dell OptiPlex 3080', 'AC02', 'Second floor']) assert.ok(sheet.raw.includes(want), want);
+  const off = await office('GET', `/api/people/assets/stickers.html?ids=${gone.id}`);
+  assert.ok(off.raw.includes('Unassigned'));
   // A query value tries a size without saving it.
   const tried = await office('GET', `/api/people/assets/stickers.html?ids=${pc.id}&height=32&qr=26`);
   assert.match(tried.raw, /height: 32mm/);
   assert.equal((await office('GET', '/api/people/assets/sticker-settings')).body.settings.height, 25);
+  // The small size keeps its own settings: saving one leaves the other alone.
+  const small = await office('GET', '/api/people/assets/sticker-settings?size=small');
+  assert.equal(small.body.settings.width, 45);
+  const saveSmall = await office('PUT', '/api/people/assets/sticker-settings?size=small', { ...small.body.settings, qr: 14 });
+  assert.equal(saveSmall.body.settings.qr, 14);
+  assert.equal((await office('GET', '/api/people/assets/sticker-settings')).body.settings.width, 70);
+  const smallSheet = await office('GET', `/api/people/assets/stickers.html?ids=${pc.id}&size=small`);
+  assert.match(smallSheet.raw, /width: 45mm; height: 18mm/);
   // A staff login cannot reach the office's sheet at all.
   assert.equal((await staff('GET', `/api/people/assets/stickers.html?ids=${pc.id}`)).status, 403);
 });

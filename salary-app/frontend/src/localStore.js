@@ -60,7 +60,7 @@ import { settlement } from '../../shared/settlement.js';
 import { digest } from '../../shared/digest.js';
 import { codeProblem, nextCode, tidyCode } from '../../shared/assetCode.js';
 import { labelSheet, labelSvg, voucherHtml } from '../../shared/assetLabels.js';
-import { normaliseStickerSettings, stickerLayout, stickerSheet } from '../../shared/assetSticker.js';
+import { normaliseStickerSettings, stickerLayout, stickerSheet, stickerSize } from '../../shared/assetSticker.js';
 import { STATE_KEYS, allocationProblem, financialYear } from '../../shared/assetStatus.js';
 import { assetDashboard, purchaseYears } from '../../shared/assetDashboard.js';
 import qr from 'qrcode-generator';
@@ -3827,16 +3827,20 @@ export async function handle(method, path, body) {
       }
 
       /* The sticker sheet's settings (v2.66.0): the label paper in the drawer. */
-      if (parts[2] === 'sticker-settings' && method === 'GET') {
-        const settings = normaliseStickerSettings(db.settings?.asset_stickers || {});
-        return { settings, layout: stickerLayout(settings) };
-      }
-      if (parts[2] === 'sticker-settings' && method === 'PUT') {
-        const layout = stickerLayout(body || {});
-        if (layout.problems.length) throw new HttpError(400, `Those settings do not fit: ${layout.problems.join(' ')}`);
-        db.settings = { ...(db.settings || {}), asset_stickers: layout.settings };
-        save();
-        return { settings: layout.settings, layout };
+      if (parts[2] === 'sticker-settings') {
+        const size = stickerSize(new URLSearchParams(path.split('?')[1] || '').get('size') || body?.size);
+        const key = size === 'small' ? 'asset_stickers_small' : 'asset_stickers';
+        if (method === 'GET') {
+          const settings = normaliseStickerSettings(db.settings?.[key] || {}, size);
+          return { size, settings, layout: stickerLayout(settings) };
+        }
+        if (method === 'PUT') {
+          const layout = stickerLayout(normaliseStickerSettings(body || {}, size));
+          if (layout.problems.length) throw new HttpError(400, `Those settings do not fit: ${layout.problems.join(' ')}`);
+          db.settings = { ...(db.settings || {}), [key]: layout.settings };
+          save();
+          return { size, settings: layout.settings, layout };
+        }
       }
 
       /* Scanning a label: the code off a barcode scanner lands here. */
@@ -4708,13 +4712,14 @@ export function page(path) {
     const assets = ids.length
       ? ids.map((id) => assetRow(assetOf(id))).filter(Boolean)
       : listAssetsOffline({ company_id: Number(params.get('company_id')) || undefined });
-    const stored = load().settings?.asset_stickers || {};
+    const size = stickerSize(params.get('size'));
+    const stored = load().settings?.[size === 'small' ? 'asset_stickers_small' : 'asset_stickers'] || {};
     const overrides = Object.fromEntries(
       ['width', 'height', 'columns', 'gap_x', 'gap_y', 'margin', 'qr', 'cut_lines']
         .filter((k) => params.get(k) !== null && params.get(k) !== '')
         .map((k) => [k, params.get(k)])
     );
-    const settings = { ...normaliseStickerSettings(stored), ...overrides };
+    const settings = { ...normaliseStickerSettings(stored, size), ...overrides };
     const layout = stickerLayout(settings);
     if (layout.problems.length) throw new HttpError(400, `Those settings do not fit: ${layout.problems.join(' ')}`);
     return { body: stickerSheet(assets, { qr, settings, linkFor: (a) => a.code }), type: 'text/html' };
