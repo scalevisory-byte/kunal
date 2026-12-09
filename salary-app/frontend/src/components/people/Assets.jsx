@@ -31,6 +31,7 @@ import AssetTransfers from './AssetTransfers.jsx';
 import WarrantyAmc from './WarrantyAmc.jsx';
 import PurchaseRequests from './PurchaseRequests.jsx';
 import AssetDisposals from './AssetDisposals.jsx';
+import AssetLabels from './AssetLabels.jsx';
 import DisposalDialog from './DisposalDialog.jsx';
 import { onStaff } from '../../onStaff.js';
 import { todayIso } from '../../../../shared/today.js';
@@ -210,6 +211,8 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
   const [notice, setNotice] = useState('');
   const [totals, setTotals] = useState({});
   const [view, setView] = useState('dashboard');
+  /* Rows the register sends to Asset Labels, ticked on arrival. */
+  const [labelPreset, setLabelPreset] = useState(null);
   /*
    * What the dashboard asked the register to show, so the two agree.
    *
@@ -960,10 +963,21 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
     });
   };
 
+  /*
+   * The QR stickers are their own section now (Asset Labels, v2.66.0): the
+   * register hands over what it would have printed, ticked, and the section
+   * offers the preview, the settings and the print. The plain description
+   * strip still opens straight from here.
+   */
   const labelSheet = (as = '') => {
-    const ids = forLabels().map((a) => a.id).join(',');
-    if (!ids) return;
-    openPage(`/people/assets/labels.html?ids=${ids}${as ? `&as=${as}` : ''}`).catch(onError);
+    const picked = forLabels();
+    if (!picked.length) return;
+    if (as !== 'patti') {
+      setLabelPreset(picked.map((a) => a.id));
+      setView('labels');
+      return;
+    }
+    openPage(`/people/assets/labels.html?ids=${picked.map((a) => a.id).join(',')}&as=${as}`).catch(onError);
   };
 
   /*
@@ -1153,6 +1167,18 @@ export default function Assets({ employees, companies, me, scanned, onScanned, o
         </div>
         <AssetStatement companies={companies} onError={onError} />
       </section>
+    );
+  }
+
+  if (view === 'labels') {
+    return (
+      <AssetLabels
+        tabs={tabs}
+        assets={assets.filter(onRegister)}
+        preset={labelPreset}
+        onPresetUsed={() => setLabelPreset(null)}
+        onError={onError}
+      />
     );
   }
 
@@ -2549,6 +2575,7 @@ export const OPTIONAL_ASSET_COLUMNS = [
 export const ASSET_SECTIONS = [
   ['dashboard', 'Overview'],
   ['register', 'Asset Register'],
+  ['labels', 'Asset Labels'],
   ['slips', 'Assignments'],
   ['stock', 'Stock Audit'],
   ['maintenance', 'Maintenance & Repairs'],

@@ -170,6 +170,16 @@ export async function fetchPage(path) {
 }
 
 /**
+ * A printable page as TEXT, from either build: the server's own HTML, or the
+ * single file's store answering the same path. For a page shown in an iframe
+ * and printed from there, so the preview is the paper.
+ */
+export async function pageText(path) {
+  if (STANDALONE) return (await localStore()).page(path).body;
+  return fetchPage(path);
+}
+
+/**
  * Downloads go through fetch rather than a plain link so the bearer token
  * travels with them.
  */

@@ -2253,6 +2253,51 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Slim asset stickers and a three-level QR scan (v2.66.0)
+
+Dinesh's "Asset Sticker & QR Code Management" brief: a 70 x 30 mm horizontal strip, QR on the
+right, many per A4, configurable; a QR any phone opens; three access levels enforced on the
+server. `shared/assetSticker.js` (layout + sheet), `shared/assetScan.js` (the three views),
+`backend/src/assetScan.js` (key, level, route, settings), `AssetLabels.jsx`, `AssetScanPage.jsx`.
+
+- **The QR carries `/a/<code>?k=<10 chars>`**, an HMAC of the upper-cased code under
+  `app_settings.asset_qr_secret` (generated once, NOT LINK_SECRET, which can be unset or
+  changed - a sticker lives for years). `assetLink` in routes/people.js now signs every link,
+  so the old square labels, the voucher QR and the new strip all carry it.
+- **`GET /api/scan/asset/:code`** is mounted in server.js outside the office routers and works
+  the level out from `actorOf`: nobody -> `public` ONLY with a valid key, else `{level:'signin'}`
+  whether or not the code exists (no enumeration); `role === 'employee'`, or an office login
+  without `read` + `may(actor,'assets')` -> `staff`; otherwise `full`. Each level is a
+  whitelist (`PUBLIC_FIELDS`, `STAFF_FIELDS`); tests assert cost/vendor/invoice/serial/holder
+  never reach a stranger and cost/vendor/invoice never reach staff.
+- **Full is no more than the register already shows that login** - every office login with the
+  asset area already sees costs on the register, so the scan page does not restrict "Admin /
+  Accounts" further. **Depreciation is `null`, on purpose** (the register keeps cost, not book
+  value) and the page says so.
+- Statuses as the brief names them: Active / Under maintenance / Damaged / Missing (note asks a
+  finder to hand it in) / Written off / Disposed (`scanStatus`).
+- `assetTimeline(id)` is the History tab's timeline (assetHistory + branch moves), moved out of
+  the route so the scan page and the tab read one function.
+- **Old stickers** (`/a/<code>`, no key): a stranger is asked to sign in; signing in returns to the
+  sticker page (`sessionStorage` `bnf-return-to`, `takeReturnTo` in App's Shell). "Open in the
+  asset register" lands as `/?asset=<code>`, which Shell's `scanned` now reads.
+- **The sheet is real A4 pages**: `@page { size: A4; margin: 0 }`, each `.page` 210x297mm with
+  its own padding, grid of fixed mm cells, centred across, sorted by code, no trailing blank page.
+  Measured in Chromium: sticker 70.00 x 30.00 mm, QR 24.00 mm (the setting includes the quiet
+  zone - `qrModules` sizes the code inside it). QR ecc M. Three QRs decoded with jsQR back to
+  their own signed links. **The code's font is sized to the room beside the QR** with a margin
+  (0.63 em/letter, width - qr - 6mm) - at 0.6 em it overflowed its box on every sticker.
+- Settings: `settings.asset_stickers` (`GET/PUT /people/assets/sticker-settings`), normalised
+  and clamped; a layout that does not fit A4 is refused with the arithmetic. Query values on
+  `stickers.html` override for one sheet (how the preview tries unsaved settings). Default
+  2 x 8 = 16 a page. Offline: `db.settings.asset_stickers`, QR = bare code.
+- Assets -> **Asset Labels** section (`ASSET_SECTIONS` key `labels`): search, category/location/
+  status filters, select all, count + pages, Preview (iframe `srcDoc`, keyed by a nonce so a
+  re-print reloads), Print selected / all shown / one, settings panel. The preview IS the paper:
+  Print calls the iframe's `print()`. The register's "Print asset labels (QR)" now opens this
+  section with the ticked rows ticked; the description strip (patti) still opens directly.
+- Tests: `backend/test/assetStickerScan.test.js`.
+
 ### The punch photo opened behind the day menu (v2.65.3)
 
 Dinesh's screenshot of v2.65.2 live: the photo modal (`.modal-backdrop`, z 60) opened UNDER the

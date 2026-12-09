@@ -20,6 +20,7 @@ import {
   requireWriteForChanges,
 } from './auth.js';
 import { meRouter } from './routes/me.js';
+import { scanRoute } from './assetScan.js';
 import { deskRouter } from './routes/desk.js';
 import { getCandidate, getCandidateDocument } from './hiring.js';
 import { getDocument } from './db.js';
@@ -117,6 +118,15 @@ export function createServer() {
    * does that.
    */
   app.use('/api/join', onboardSelfRouter);
+  /*
+   * A STICKER SCANNED WITH A PHONE (v2.66.0). Open to anybody, because a
+   * stranger holding the sticker is who the public level is for - and it
+   * decides the level itself from the session: nobody signed in sees what is
+   * printed on the sticker anyway (and only with the sticker's own key), a
+   * staff login sees where it is and who has it, an office login with the
+   * asset register sees everything. assetScan.js.
+   */
+  app.get('/api/scan/asset/:code', scanRoute);
 
   app.get('/files/resume/:id', (req, res) => {
     const candidate = getCandidate(Number(req.params.id));

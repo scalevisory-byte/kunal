@@ -39,6 +39,8 @@ import { barcodeSvg } from '../../../shared/barcode.js';
 import qr from 'qrcode-generator';
 import { qrSvg } from '../../../shared/qr.js';
 import { labelSheet, labelSvg, voucherHtml } from '../../../shared/assetLabels.js';
+import { stickerLayout, stickerSheet } from '../../../shared/assetSticker.js';
+import { assetScanLink, assetTimeline, saveStickerSettings, stickerSettings } from '../assetScan.js';
 import { assetDashboard, purchaseYears } from '../../../shared/assetDashboard.js';
 import { assetStatus, financialYear } from '../../../shared/assetStatus.js';
 import { matchesNature, natureTally } from '../../../shared/assetNature.js';
@@ -85,9 +87,14 @@ import { removeVoucher, uploadVoucher, voucherPath } from '../claimVouchers.js';
  * `?as=text` still puts the bare code in, for anybody who wants a sticker that
  * outlives the address.
  */
+/*
+ * The link a sticker carries. Signed since v2.66.0 (assetScan.js), so a phone
+ * that is not signed in may see the public level and nobody can walk the
+ * register by guessing codes.
+ */
 const assetLink = (req, code) => {
   const base = (config.publicUrl || `${req.protocol}://${req.get('host') || ''}`).replace(/\/$/, '');
-  return `${base}/a/${encodeURIComponent(code)}`;
+  return assetScanLink(base, code);
 };
 
 /*
@@ -900,6 +907,42 @@ peopleRouter.post('/assets/transfers/:tid/cancel', (req, res) => {
   }
 });
 
+/*
+ * THE STICKER SHEET (v2.66.0) - slim 70 x 30 mm strips on real A4 pages.
+ * Settings are the office's, on the server, because they describe the label
+ * paper in the drawer, not one person's browser. A query value overrides a
+ * saved one for this sheet only, which is how the preview tries a size before
+ * anybody saves it.
+ */
+peopleRouter.get('/assets/sticker-settings', (_req, res) => {
+  const settings = stickerSettings();
+  res.json({ settings, layout: stickerLayout(settings) });
+});
+peopleRouter.put('/assets/sticker-settings', (req, res) => {
+  const layout = stickerLayout(req.body || {});
+  if (layout.problems.length) return res.status(400).json({ error: `Those settings do not fit: ${layout.problems.join(' ')}`, layout });
+  const settings = saveStickerSettings(req.body || {}, who(req));
+  res.json({ settings, layout: stickerLayout(settings) });
+});
+peopleRouter.get('/assets/stickers.html', (req, res) => {
+  const ids = String(req.query.ids || '')
+    .split(',')
+    .map((n) => Number(n))
+    .filter(Boolean);
+  const assets = ids.length
+    ? ids.map((id) => getAsset(id)).filter(Boolean)
+    : listAssets({ company_id: Number(req.query.company_id) || undefined, written_off: false });
+  const overrides = Object.fromEntries(
+    ['width', 'height', 'columns', 'gap_x', 'gap_y', 'margin', 'qr', 'cut_lines']
+      .filter((k) => req.query[k] !== undefined && req.query[k] !== '')
+      .map((k) => [k, req.query[k]])
+  );
+  const settings = { ...stickerSettings(), ...overrides };
+  const layout = stickerLayout(settings);
+  if (layout.problems.length) return res.status(400).json({ error: `Those settings do not fit: ${layout.problems.join(' ')}` });
+  res.type('html').send(stickerSheet(assets, { qr, settings, linkFor: (a) => assetLink(req, a.code) }));
+});
+
 peopleRouter.get('/assets/:id/label.svg', (req, res) => {
   const asset = getAsset(Number(req.params.id));
   if (!asset) return res.status(404).json({ error: 'not found' });
@@ -1019,19 +1062,9 @@ peopleRouter.delete('/assets/:id/photos/:photoId', (req, res) => {
 });
 
 peopleRouter.get('/assets/:id/history', (req, res) => {
-  const found = assetHistory(Number(req.params.id));
+  /* Branch moves are read in by assetTimeline, which the scan page reads too. */
+  const found = assetTimeline(Number(req.params.id));
   if (!found) return res.status(404).json({ error: 'not found' });
-  /* Branch moves sit on their own slips (assetTransfers.js); the history
-     reads them in so a move is on the asset's timeline too. */
-  const moves = transfersForAsset(Number(req.params.id)).map((t) => ({
-    on: t.transfer_on,
-    what: t.cancelled_on ? 'Transfer cancelled' : 'Moved branch',
-    detail: `${t.number}: ${[t.from_branch_name, t.from_location].filter(Boolean).join(' / ') || 'not said'} → ${[t.to_branch_name, t.to_location].filter(Boolean).join(' / ')}${t.received_on ? `, received by ${t.received_by} on ${t.received_on}` : ', in transit'}`,
-    by: t.sent_by || t.created_by || null,
-  }));
-  if (moves.length && Array.isArray(found.events)) {
-    found.events = [...found.events, ...moves].sort((a, b) => String(a.on || '').localeCompare(String(b.on || '')));
-  }
   res.json(found);
 });
 

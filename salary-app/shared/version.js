@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.65.3';
+export const VERSION = '2.66.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.66.0',
+    date: '9 Dec 2026',
+    title: 'Slim asset stickers, and a QR any phone can scan',
+    items: [
+      'Assets → Asset Labels is a new section: search, filter by category, location and status, tick the assets (or Select all), see how many stickers and A4 pages that is, preview the sheet, and print the ticked ones, everything shown, or one at a time.',
+      'The sticker is a slim 70 × 30 mm strip: company small, the asset code biggest, the asset name, the serial number, and the QR code on the right. Many fit on one A4 page (16 at the default size), in code order, with dashed cutting lines.',
+      'Printing settings: sticker width and height, columns per page, the gaps, the page margin, the QR size and the cutting lines. They are saved for the whole office, and settings that would not fit on A4 are refused with the arithmetic. In the print dialog choose A4 at 100% / Actual size so the stickers come out the size set.',
+      'Scanning a new sticker with any phone camera opens that asset\'s page. Somebody not signed in sees only the company, code, name, category and whether it is active. A staff login also sees where it is, who has it, its make, serial and last service. The office sees everything: purchase, cost, vendor, invoice, warranty, AMC, services, moves, write-off and disposal. The server decides this from the login; the page cannot show more than it is sent.',
+      'Stickers printed before this update still work for anybody signed in. Reprint them to give strangers the public view.',
+    ],
+  },
   {
     version: '2.65.3',
     date: '9 Dec 2026',

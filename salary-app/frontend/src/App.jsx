@@ -19,6 +19,7 @@ import Jobs from './components/hiring/Jobs.jsx';
 import PunchPage from './components/PunchPage.jsx';
 import SitTest from './components/hiring/SitTest.jsx';
 import CandidateInterviewForm from './components/hiring/CandidateInterviewForm.jsx';
+import AssetScanPage, { takeReturnTo } from './components/AssetScanPage.jsx';
 import JoinPage from './components/JoinPage.jsx';
 import Leave from './components/Leave.jsx';
 import Loans from './components/Loans.jsx';
@@ -204,6 +205,14 @@ export default function App() {
        exactly one invitation. */
     const joining = window.location.pathname.match(/^\/join\/([^/]+)/);
     if (joining) return <JoinPage token={decodeURIComponent(joining[1])} />;
+    /* A sticker scanned with a phone (v2.66.0). Not behind the sign-in: the
+       server decides what a stranger, a staff login and the office each see. */
+    const sticker = window.location.pathname.match(/^\/a\/([^/]+)/);
+    if (sticker) {
+      return (
+        <AssetScanPage code={decodeURIComponent(sticker[1])} k={new URLSearchParams(window.location.search).get('k') || ''} />
+      );
+    }
   }
   return <Shell />;
 }
@@ -227,10 +236,12 @@ function Shell() {
    */
   const [scanned, setScanned] = useState(() => {
     if (STANDALONE) return '';
+    // "Open in the asset register" on the scan page lands as /?asset=<code>.
+    const asked = new URLSearchParams(window.location.search).get('asset');
     const found = window.location.pathname.match(/^\/a\/([^/]+)/);
-    if (!found) return '';
+    if (!found && !asked) return '';
     window.history.replaceState({}, '', '/');
-    return decodeURIComponent(found[1]);
+    return asked || decodeURIComponent(found[1]);
   });
   const [authed, setAuthed] = useState(false);
   // Who is signed in, and what their role carries. Used to hide what they
@@ -517,6 +528,13 @@ function Shell() {
       }
     })();
   }, []);
+
+  /* Signed in from a scanned sticker: back to that sticker's page. */
+  useEffect(() => {
+    if (!authed || STANDALONE || me?.must_change) return;
+    const to = takeReturnTo();
+    if (to) window.location.replace(to);
+  }, [authed, me]);
 
   useEffect(() => {
     if (authed && scanned) setTab('assets');
