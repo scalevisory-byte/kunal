@@ -277,7 +277,7 @@ export function markOn(employeeId, isoDay) {
  * the grid, the importer or an approved request. A punch says when somebody
  * was there, not what the day should be worth.
  */
-export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, photo = null, at = new Date(), kiosk_id = null, kiosk_method = null, face_distance = null }) {
+export function recordPunch({ employee, kind, point, accuracy, source = 'phone', ip, restrictions, photo = null, at = new Date(), kiosk_id = null, kiosk_method = null, face_distance = null, face_turn = null }) {
   /*
    * NO PHOTO, NO PUNCH - where the office has said so (v2.58.0, "BINA PHOTO
    * PUNCH NA HO"). Checked here, in the one function both doors call, so the
@@ -311,8 +311,8 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
 
   db.prepare(
     `INSERT INTO punch_events
-      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip, photo, kiosk_id, kiosk_method, face_distance)
-     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip, @photo, @kiosk_id, @kiosk_method, @face_distance)`
+      (employee_id, at, day, kind, lat, lng, accuracy_m, office_id, distance_m, inside_fence, located, note, source, ip, photo, kiosk_id, kiosk_method, face_distance, face_turn)
+     VALUES (@employee_id, @at, @day, @kind, @lat, @lng, @accuracy_m, @office_id, @distance_m, @inside_fence, @located, @note, @source, @ip, @photo, @kiosk_id, @kiosk_method, @face_distance, @face_turn)`
   ).run({
     employee_id: employee.id,
     at: stamp.toISOString(),
@@ -332,6 +332,8 @@ export function recordPunch({ employee, kind, point, accuracy, source = 'phone',
     kiosk_id: kiosk_id || null,
     kiosk_method: kiosk_id ? kiosk_method || 'pin' : null,
     face_distance: kiosk_method === 'face' && Number.isFinite(Number(face_distance)) ? Number(face_distance) : null,
+    // Which way the head was asked to turn, and did (v2.69.0) - the liveness check passed.
+    face_turn: kiosk_method === 'face' && ['left', 'right'].includes(face_turn) ? face_turn : null,
   });
 
   const written = rollUpDay(employee.id, day);

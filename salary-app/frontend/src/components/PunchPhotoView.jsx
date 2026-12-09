@@ -89,7 +89,9 @@ function PunchWhere({ where }) {
         <span className="small">
           On <strong>{where.kiosk.name}</strong> —{' '}
           {where.kiosk.method === 'face'
-            ? `recognised by face (${matchWords(where.kiosk.face_distance)}, ${where.kiosk.face_distance}) and confirmed with a tap — compare the two photos`
+            ? `recognised by face (${matchWords(where.kiosk.face_distance)}, ${where.kiosk.face_distance})${
+                where.kiosk.turned ? `, turned their head ${where.kiosk.turned} when asked` : ''
+              } and confirmed with a tap — compare the two photos`
             : 'name and PIN'}
         </span>
       ) : null}

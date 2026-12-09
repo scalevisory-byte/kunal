@@ -1340,7 +1340,7 @@ export const HELP = [
       'kiosk', 'tablet', 'shared device', 'ek device', 'office device', 'pin', 'punch pin', 'pagarbook',
       'pagar book', 'essl nahi', 'machine nahi', 'no machine', 'photo punch tablet', 'gate tablet',
       'pin bhul gaya', 'pin locked', 'naya pin',
-      'face', 'face recognition', 'face punch', 'chehra', 'chehre se punch', 'face attendance', 'face delete',
+      'face', 'face recognition', 'face punch', 'liveness', 'live check', 'sar ghumao', 'head turn', 'photo se dhokha', 'printed photo', 'chehra', 'chehre se punch', 'face attendance', 'face delete',
     ],
     lines: [
       'For a place with no punch machine: one tablet or phone kept at the office. Make it under **Attendance → Punching setup → Shared punch device** — give it a name, pick the company (and branch) whose people it should offer, and press **Add a device**.',
@@ -1352,7 +1352,7 @@ export const HELP = [
       'Not recognised means name and PIN — it never guesses the nearest person. The **Face** column in the PIN table shows who has saved one, with **Delete**; somebody who leaves loses theirs by itself.',
       'Which punches came by face: open the **photo** on a punch (Attendance grid or Reports → Punch log) — it says *recognised by face* and how close it was, beside the photo on their record.',
     ],
-    note: 'A recognised person still taps to confirm, and the photo is kept with every punch. A PIN can be shared and a printed photo can fool the camera — the kept photo is what shows who actually stood there. Look at it when something does not add up.',
+    note: 'A recognised person still taps to confirm, and the photo is kept with every punch. Before naming anybody the tablet asks them to turn their head LEFT or RIGHT (a fresh choice each time) — a printed photo cannot do that, however it is tilted. A PIN can be shared, and a video of somebody played on a phone could still pass the turn — the kept photo is what shows who actually stood there. Look at it when something does not add up.',
   },
   {
     id: 'punch-phone',

@@ -14,6 +14,7 @@ import { nextKind } from '../../shared/punchClock.js';
 import { makeToken, readToken } from './tokens.js';
 import { todayIso } from '../../shared/today.js';
 import { MAX_FACE_SAMPLES, bestMatch, cleanDescriptor } from '../../shared/faceMatch.js';
+import { livenessPassed } from '../../shared/liveness.js';
 
 /*
  * THE SHARED PUNCH DEVICE (v2.67.0). The rules are in shared/kiosk.js; this
@@ -329,10 +330,10 @@ export function checkPin(kiosk, employeeId, pin, now = new Date()) {
  * says who stood in front of it. Not judged against the fence: the device is
  * the office's own and stands where the office put it.
  */
-const passFor = (kiosk, employee, method, distance = null) =>
+const passFor = (kiosk, employee, method, distance = null, turned = null) =>
   makeToken(
     'kiosk-punch',
-    { k: kiosk.id, e: employee.id, m: method, d: distance, n: crypto.randomBytes(6).toString('base64url') },
+    { k: kiosk.id, e: employee.id, m: method, d: distance, t: turned, n: crypto.randomBytes(6).toString('base64url') },
     { minutes: KIOSK_SESSION_MINUTES }
   );
 
@@ -366,6 +367,7 @@ export function kioskPunch(kiosk, { pass, photo, point = null, accuracy = null, 
     kiosk_id: kiosk.id,
     kiosk_method: claim.m === 'face' ? 'face' : 'pin',
     face_distance: claim.m === 'face' ? claim.d : null,
+    face_turn: claim.m === 'face' ? claim.t : null,
   });
   if (!result.ok) return { ok: false, status: 400, error: result.reason };
   usedPasses.set(pass, Date.now());
@@ -461,8 +463,13 @@ export function enrolFace(kiosk, token) {
  * the whole staff. A recognition only ever names somebody - the person still
  * taps "Yes, that is me", and the photo is kept with the punch.
  */
-export function identifyFace(kiosk, descriptor) {
+export function identifyFace(kiosk, descriptor, live = null) {
   if (!kiosk.face) return { ok: false, status: 400, error: 'Face recognition is switched off on this device.' };
+  /* The head must have turned the way the tablet asked (v2.69.0). Judged
+     again here, so a report that does not add up is refused, not recorded. */
+  if (!livenessPassed(live)) {
+    return { ok: false, status: 400, error: 'The head did not turn when asked. Tap your name and type your PIN.' };
+  }
   const face = cleanDescriptor(descriptor);
   if (!face) return { ok: false, status: 400, error: 'No face could be read. Look straight at the camera.' };
   forgetLeavers();
@@ -481,7 +488,7 @@ export function identifyFace(kiosk, descriptor) {
     ok: true,
     match: { id: employee.id, name: employee.name, designation: employee.designation || '' },
     distance,
-    pass: passFor(kiosk, employee, 'face', distance),
+    pass: passFor(kiosk, employee, 'face', distance, live.challenge),
     next: nextKind(today),
   };
 }

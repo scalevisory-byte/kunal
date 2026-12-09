@@ -6,10 +6,10 @@
  * at the office; an employee taps their own name, types a four-digit PIN the
  * office gave them, the camera takes a photo, and the punch is recorded.
  *
- * Asked whether the photo itself could say who it was, he chose name + PIN:
- * the app does NOT recognise faces. A wrong match would put one person's
- * attendance on another's payslip, and a printed photo held up to a tablet
- * camera fools the simple kind. The photo is kept so a person can look.
+ * Asked whether the photo itself could say who it was, he first chose name +
+ * PIN. Face recognition came in v2.68.0 (shared/faceMatch.js) as a SUGGESTION
+ * the person confirms, and a liveness turn in v2.69.0 (shared/liveness.js) so
+ * a printed photo cannot pass. The photo is still kept so a person can look.
  *
  * THE HONEST LIMIT, said on the screen as well: a PIN can be told to a
  * friend. The photo beside every punch is what makes that visible - it does

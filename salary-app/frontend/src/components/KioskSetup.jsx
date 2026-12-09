@@ -125,7 +125,7 @@ export default function KioskSetup({ onError }) {
         The photo sits beside the punch for a person to look at. A PIN can be told to a friend; the photo is what shows
         it. Tick <strong>Recognise faces</strong> on a device and people can punch by looking at it instead: the tablet
         suggests the name, the person taps to confirm, and nobody is recognised until they agree on the tablet after a
-        PIN punch. It can be fooled by a printed photo - check the photo when something looks wrong. The tablet needs the <strong>https</strong> address, or the camera
+        PIN punch. Before a face is named the tablet asks the person to turn their head left or right (picked at random), which a printed photo cannot do; a video of them played on a phone might, so check the photo when something looks wrong. The tablet needs the <strong>https</strong> address, or the camera
         will not open.
       </p>
 

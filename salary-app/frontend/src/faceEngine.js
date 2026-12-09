@@ -10,6 +10,7 @@
  * done on the server, so the tablet never holds anybody's saved face.
  */
 /* global __FACE_BASE__ */
+import { yawOf } from '../../shared/liveness.js';
 let loading = null;
 
 export function loadFaceEngine() {
@@ -41,18 +42,27 @@ export function loadFaceEngine() {
 /**
  * One face in this picture (a video, canvas or image), or null. A face too
  * small to read well - somebody far behind the person at the tablet - is
- * ignored rather than read badly.
+ * ignored rather than read badly. Also says how far the head is turned and
+ * where the face is, for the liveness check (shared/liveness.js). The 128
+ * numbers are the slow part, so `descriptor: false` skips them while only
+ * watching a head turn.
  */
-export async function readFace(input, { minSize = 90 } = {}) {
+export async function readFace(input, { minSize = 90, descriptor = true } = {}) {
   const faceapi = await loadFaceEngine();
-  const found = await faceapi
+  let task = faceapi
     .detectSingleFace(input, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
-    .withFaceLandmarks()
-    .withFaceDescriptor();
+    .withFaceLandmarks();
+  if (descriptor) task = task.withFaceDescriptor();
+  const found = await task;
   if (!found) return null;
   const box = found.detection.box;
   if (Math.min(box.width, box.height) < minSize) return null;
-  return { descriptor: Array.from(found.descriptor), score: found.detection.score };
+  return {
+    descriptor: descriptor ? Array.from(found.descriptor) : null,
+    score: found.detection.score,
+    box: { x: box.x, y: box.y, width: box.width, height: box.height },
+    yaw: yawOf(found.landmarks.positions),
+  };
 }
 
 /** The face in a photo already taken (the PIN path), or null. */

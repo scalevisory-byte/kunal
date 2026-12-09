@@ -7937,3 +7937,5 @@ button.pn-link:hover { text-decoration-color: var(--brand); }
 .kiosk-enrol p { margin: 0; font-size: 0.9rem; }
 @media (max-width: 560px) { .kiosk-confirm { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
 .kiosk-face-switch { display: block; margin-top: 0.2rem; color: var(--muted); }
+/* The liveness challenge (v2.69.0): big, so it reads from arm's length. */
+.kiosk-turn { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--brand); text-align: center; }

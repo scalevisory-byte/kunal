@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.68.0';
+export const VERSION = '2.69.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.69.0',
+    date: '9 Dec 2026',
+    title: 'Face punching checks for a live person',
+    items: [
+      'After looking straight at the tablet, the person is asked to **turn their head to their LEFT or RIGHT** — a fresh, random choice each time — and only then is the face named. It takes a second or two.',
+      '**A printed photo cannot pass**, however it is held or tilted: tilting paper squeezes the picture but never moves the nose against the eyes, and that is what the tablet measures. Tested with a squeezed photo: refused.',
+      'If the turn is not seen twice, the tablet says so and the person punches with name and PIN — nobody is stopped from punching.',
+      'The photo box on a face punch now also says which way the person turned when asked.',
+      'Honest limit: a VIDEO of somebody, played on another phone, could pass if it happened to turn the way that was asked. The photo kept with every punch is still what shows who stood there.',
+    ],
+  },
   {
     version: '2.68.0',
     date: '9 Dec 2026',

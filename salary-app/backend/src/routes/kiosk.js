@@ -63,7 +63,7 @@ kioskRouter.post('/:token/check', limit(120, 'check'), (req, res) => {
 kioskRouter.post('/:token/identify', limit(240, 'identify'), (req, res) => {
   const kiosk = device(req, res);
   if (!kiosk) return;
-  const result = identifyFace(kiosk, req.body?.descriptor);
+  const result = identifyFace(kiosk, req.body?.descriptor, req.body?.live);
   if (!result.ok) return res.status(result.status).json({ error: result.error });
   res.json(result);
 });

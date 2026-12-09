@@ -248,6 +248,7 @@ const unit = () => {
 };
 const near = (v, by = 0.01) => v.map((n) => n + (crypto.randomInt(-1000, 1000) / 1000) * by);
 const FACE_A = unit();
+const LIVE = { challenge: 'left', front_yaw: 0.03, turn_yaw: 0.31 };
 const FACE_B = unit();
 let faceLink;
 const ft = () => faceLink.split('/').pop();
@@ -279,11 +280,11 @@ test('faces are off until the office ticks them on a device', async () => {
   const made = await admin('POST', '/api/attendance/kiosks', { name: 'Face tablet', company_id: company.id });
   faceLink = made.body.link;
   assert.equal(made.body.kiosk.face, false);
-  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A })).status, 400);
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A, live: LIVE })).status, 400);
   const on = await admin('PATCH', `/api/attendance/kiosks/${made.body.kiosk.id}`, { face: true });
   assert.equal(on.body.face, true);
   assert.equal((await anon('GET', `/api/kiosk/${ft()}`)).body.device.face, true);
-  const none = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A });
+  const none = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_A, live: LIVE });
   assert.equal(none.status, 200);
   assert.equal(none.body.match, null);
   assert.equal(none.body.why, 'nobody');
@@ -317,7 +318,7 @@ test('a face is saved only when the person says yes after their own PIN punch, a
 });
 
 test('a recognised face punches as that person, recorded as a face punch with its distance', async () => {
-  const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A) });
+  const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: LIVE });
   assert.equal(seen.status, 200);
   assert.equal(seen.body.match.id, amit.id);
   assert.ok(seen.body.distance < 0.5);
@@ -335,7 +336,7 @@ test('a recognised face punches as that person, recorded as a face punch with it
 });
 
 test('a stranger is not recognised - never the nearest person', async () => {
-  const res = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_B });
+  const res = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: FACE_B, live: LIVE });
   assert.equal(res.body.match, null);
   assert.equal(res.body.pass, undefined);
 });
@@ -357,7 +358,7 @@ test('the privacy notice names the saved faces once a device recognises them', a
 
 test('the office can delete a saved face; somebody who leaves loses theirs', async () => {
   assert.equal((await admin('DELETE', `/api/attendance/kiosk-faces/${amit.id}`)).status, 200);
-  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A) })).body.match, null);
+  assert.equal((await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: LIVE })).body.match, null);
   const offer = await pinPunch(rahul, FACE_B);
   await anon('POST', `/api/kiosk/${ft()}/enrol`, { enrol: offer.enrol });
   assert.equal((await admin('GET', '/api/attendance/kiosks')).body.faces[rahul.id], 1);
@@ -370,4 +371,74 @@ test('the office can delete a saved face; somebody who leaves loses theirs', asy
 test('identify and enrol still work while a licence is read-only', () => {
   assert.equal(allowedWhileReadOnly('POST', '/api/kiosk/3.abc/identify'), true);
   assert.equal(allowedWhileReadOnly('POST', '/api/kiosk/3.abc/enrol'), true);
+});
+
+/* ---------------- liveness (v2.69.0) ---------------- */
+
+const live = await import('../../shared/liveness.js');
+/* 68 landmark points, only the three the measure reads filled in. */
+const face = ({ nose = 100, left = 60, right = 140, y = 80, squeeze = 1 } = {}) => {
+  const pts = Array.from({ length: 68 }, () => ({ x: 0, y: 0 }));
+  pts[36] = { x: left * squeeze, y };
+  pts[45] = { x: right * squeeze, y };
+  pts[30] = { x: nose * squeeze, y: y + 30 };
+  return pts;
+};
+
+test('liveness: straight on is zero, and the sign says which way the head turned', () => {
+  assert.equal(live.yawOf(face()), 0);
+  assert.ok(live.yawOf(face({ nose: 130 })) > 0.3); // nose to the camera's right = their own left
+  assert.ok(live.yawOf(face({ nose: 70 })) < -0.3);
+  assert.equal(live.yawOf([]), null);
+});
+
+test('liveness: a flat photo squeezed sideways (tilted paper) gives the SAME reading', () => {
+  const straight = live.yawOf(face({ nose: 104 }));
+  for (const squeeze of [0.9, 0.7, 0.5]) {
+    assert.ok(Math.abs(live.yawOf(face({ nose: 104, squeeze })) - straight) < 1e-9, `squeeze ${squeeze} moved it`);
+  }
+  assert.equal(live.isFront(straight), true);
+  assert.equal(live.turnedAsAsked('left', straight), false);
+  assert.equal(live.turnedAsAsked('right', straight), false);
+});
+
+test('liveness: only the direction asked counts, and the head must stay in place', () => {
+  assert.equal(live.turnedAsAsked('left', 0.3), true);
+  assert.equal(live.turnedAsAsked('left', -0.3), false);
+  assert.equal(live.turnedAsAsked('right', -0.3), true);
+  assert.equal(live.turnedAsAsked('up', 0.9), false);
+  const box = { x: 100, y: 100, width: 200, height: 200 };
+  assert.equal(live.sameSpot(box, { ...box, x: 150 }), true);
+  assert.equal(live.sameSpot(box, { ...box, x: 400 }), false);
+  const seen = new Set(Array.from({ length: 40 }, (_, i) => live.pickChallenge(() => (i % 2 ? 0.7 : 0.2))));
+  assert.deepEqual([...seen].sort(), ['left', 'right']);
+});
+
+test('the server refuses a face with no turn, the wrong turn, or no straight look first', async () => {
+  const offer = await pinPunch(amit, FACE_A);
+  await anon('POST', `/api/kiosk/${ft()}/enrol`, { enrol: offer.enrol });
+  for (const bad of [
+    undefined,
+    { challenge: 'left', front_yaw: 0.02, turn_yaw: -0.4 },
+    { challenge: 'right', front_yaw: 0.02, turn_yaw: 0.4 },
+    { challenge: 'left', front_yaw: 0.3, turn_yaw: 0.4 },
+    { challenge: 'left', front_yaw: 0.02, turn_yaw: 0.05 },
+  ]) {
+    const res = await anon('POST', `/api/kiosk/${ft()}/identify`, { descriptor: near(FACE_A), live: bad });
+    assert.equal(res.status, 400, JSON.stringify(bad));
+    assert.equal(res.body.pass, undefined);
+  }
+});
+
+test('a live face punch records which way the head was asked to turn', async () => {
+  const seen = await anon('POST', `/api/kiosk/${ft()}/identify`, {
+    descriptor: near(FACE_A),
+    live: { challenge: 'right', front_yaw: -0.02, turn_yaw: -0.35 },
+  });
+  assert.equal(seen.body.match.id, amit.id);
+  const res = await anon('POST', `/api/kiosk/${ft()}/punch`, punchForm({ pass: seen.body.pass }));
+  assert.equal(res.status, 201);
+  const row = db.db.prepare(`SELECT * FROM punch_events ORDER BY id DESC LIMIT 1`).get();
+  assert.equal(row.face_turn, 'right');
+  assert.equal((await admin('GET', `/api/attendance/punches/${row.id}/where`)).body.kiosk.turned, 'right');
 });

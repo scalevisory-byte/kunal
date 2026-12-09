@@ -2253,6 +2253,28 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Liveness: turn your head (v2.69.0) - `shared/liveness.js`
+
+Dinesh: *"liveness check bhi add karo"* - the printed-photo hole v2.68.0 named.
+
+- **A random challenge**: look straight (|yaw| < 0.12), then "turn your head to your LEFT / RIGHT"
+  (> 0.2 the asked way) within 8 s, the face staying in place (`sameSpot`). Only then is the
+  straight-on descriptor sent to `identify`, and the straight frame is the kept photo. Two misses
+  → name and PIN; nobody is stopped from punching.
+- **`yawOf` = (nose.x − eye-corners midpoint.x) / eye span**, landmarks 30, 36, 45. The point of
+  this measure: a flat photo tilted is (roughly) squeezed sideways, and squeezing scales the
+  numerator and denominator alike - **measured on real faces: 0.082 straight, 0.087 squeezed to
+  80%**. A real head turn moves it to ±0.4. Positive = the person's own LEFT (nose towards the
+  camera image's right); the prompt's arrow is for the MIRRORED preview.
+- `identify` refuses without a `live` report that `livenessPassed` accepts (same rules, judged
+  again). It is measured on the tablet, so it is a check against a photo, not proof against a
+  tampered client - the device link is the office's own and secret. The pass carries the turn;
+  `punch_events.face_turn` records it and the photo box says so.
+- **Honest limit, on screen and in help: a video of the person on another phone can turn.** The
+  random direction makes it harder, not impossible.
+- Browser-tested with fake cameras built from face-api's demo photos: squeezed photo loop →
+  refused ("could not see your head turn"); straight + turned frames → asked RIGHT, recognised.
+
 ### Face recognition on the punch tablet (v2.68.0) - `shared/faceMatch.js`, `frontend/src/faceEngine.js`
 
 Dinesh, straight after v2.67.0: *"face recognition wala bhi bana do"*. **This overturns the
@@ -2275,7 +2297,7 @@ confirms; it never decides alone.
   automatically for anybody inactive (`forgetLeavers`). `punch_kiosks.face` per device, off by
   default. `punch_events.kiosk_method` ('pin'|'face') + `face_distance`; the photo box shows both.
 - Privacy notice gains a line when a device has faces on (`kiosk_face` fact).
-- **No liveness check**: a printed photo can fool it. Said on the office screen and in help.
+- **No liveness check** in this release - added in v2.69.0 (above).
 - Verified in Chromium with real faces from face-api's demo images fed as a fake camera: nobody
   enrolled → "nobody"; A enrolled → recognised A; B before enrolling → NOT matched to A; B after → B.
   A still frame gives distances ~0.1, far lower than a live face will.

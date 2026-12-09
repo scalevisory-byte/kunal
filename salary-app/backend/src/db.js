@@ -681,7 +681,7 @@ if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === 
  * face the distance it matched at - so the office can see which punches rest
  * on a recognition and how close it was. Null on every other punch.
  */
-for (const [col, type] of [['kiosk_method', 'TEXT'], ['face_distance', 'REAL']]) {
+for (const [col, type] of [['kiosk_method', 'TEXT'], ['face_distance', 'REAL'], ['face_turn', 'TEXT']]) {
   if (!db.prepare(`PRAGMA table_info(punch_events)`).all().some((c) => c.name === col)) {
     db.exec(`ALTER TABLE punch_events ADD COLUMN ${col} ${type}`);
   }

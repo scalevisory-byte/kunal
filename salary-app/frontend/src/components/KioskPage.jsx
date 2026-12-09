@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, where } from './PunchNow.jsx';
 import { loadFaceEngine, readFace, readFaceFromBlob } from '../faceEngine.js';
+import { LIVENESS, isFront, pickChallenge, sameSpot, turnedAsAsked } from '../../../shared/liveness.js';
 
 /*
  * THE OFFICE'S SHARED PUNCH DEVICE (v2.67.0).
@@ -19,8 +20,9 @@ import { loadFaceEngine, readFace, readFaceFromBlob } from '../faceEngine.js';
  * only when it is close and clearly ahead of anybody else - and the person
  * still taps "Yes, that is me". Not recognised means name and PIN, never a
  * guess. A face is only ever saved when the person says yes straight after
- * typing their own PIN. A printed photo can fool it; the photo kept with every
- * punch is what shows that, and the screen says so.
+ * typing their own PIN. Before a face is named the person must turn their head
+ * the way the tablet asks (v2.69.0) - a printed photo cannot. A video played on
+ * a phone could, if it turned the right way; the kept photo stands behind that.
  *
  * It never shows anybody's punches but the person who just typed their PIN,
  * and only today's. After every punch, and after half a minute of nobody
@@ -406,87 +408,118 @@ export default function KioskPage({ token }) {
 }
 
 /**
- * The camera, reading a face a couple of times a second until the server
- * names somebody - or giving up and sending the person to their name and PIN.
- * It never picks a name itself.
+ * The camera: a face looking straight at it, then a head turned the way it
+ * was asked (shared/liveness.js), and only then is the face sent to the
+ * server to be named. A printed photo cannot pass the turn - tilting paper
+ * squeezes it but never moves the nose against the eyes. It never picks a
+ * name itself; anything it cannot confirm sends the person to name and PIN.
  */
 function FaceScan({ token, onFound, onGiveUp }) {
   const video = useRef(null);
   const [status, setStatus] = useState('Getting face recognition ready…');
+  const [ask, setAsk] = useState(null); // 'left' | 'right' while waiting for the turn
 
   useEffect(() => {
     let gone = false;
     let stream = null;
     const stop = () => stream?.getTracks().forEach((t) => t.stop());
+    const quit = (why) => {
+      stop();
+      if (!gone) onGiveUp(why);
+    };
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const frame = (v) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(480, v.videoWidth);
+      canvas.height = Math.round((canvas.width * v.videoHeight) / v.videoWidth);
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    };
     (async () => {
-      if (window.isSecureContext === false) {
-        onGiveUp('The camera only opens over https. Tap your name and type your PIN.');
-        return;
-      }
+      if (window.isSecureContext === false) return quit('The camera only opens over https. Tap your name and type your PIN.');
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } }, audio: false });
         if (gone) return stop();
         video.current.srcObject = stream;
         await video.current.play().catch(() => {});
       } catch {
-        onGiveUp('The camera could not be opened. Tap your name and type your PIN.');
-        return;
+        return quit('The camera could not be opened. Tap your name and type your PIN.');
       }
       try {
         await loadFaceEngine();
       } catch {
-        stop();
-        onGiveUp('Face recognition could not start on this tablet. Tap your name and type your PIN.');
-        return;
+        return quit('Face recognition could not start on this tablet. Tap your name and type your PIN.');
       }
-      const started = Date.now();
       let misses = 0;
+      let turnsFailed = 0;
+      const started = Date.now();
       while (!gone) {
-        if (Date.now() - started > 20_000) {
-          stop();
-          onGiveUp('No face was seen. Tap your name and type your PIN.');
-          return;
-        }
+        if (Date.now() - started > 40_000) return quit('No face was confirmed. Tap your name and type your PIN.');
+        /* 1. Straight at the camera - this is the face that is named and the
+              photo that is kept. */
+        setAsk(null);
         setStatus('Look straight at the camera');
         const v = video.current;
-        const face = v && v.videoWidth ? await readFace(v).catch(() => null) : null;
+        const front = v && v.videoWidth ? await readFace(v).catch(() => null) : null;
         if (gone) return;
-        if (face) {
-          setStatus('Checking…');
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.min(480, v.videoWidth);
-          canvas.height = Math.round((canvas.width * v.videoHeight) / v.videoWidth);
-          canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-          const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-          try {
-            const res = await call(`/api/kiosk/${encodeURIComponent(token)}/identify`, {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ descriptor: face.descriptor }),
-            });
-            if (gone) return;
-            if (res.match && blob) {
-              stop();
-              onFound({ match: res.match, pass: res.pass, next: res.next, distance: res.distance, blob });
-              return;
-            }
-            misses += 1;
-            if (misses >= 3) {
-              stop();
-              onGiveUp(
-                res.why === 'nobody'
-                  ? 'Nobody has saved their face on this tablet yet. Tap your name and type your PIN - it will offer to remember you.'
-                  : 'Not recognised. Tap your name and type your PIN.'
-              );
-              return;
-            }
-          } catch (err) {
+        if (!front || !isFront(front.yaw)) {
+          await pause(300);
+          continue;
+        }
+        const blob = await frame(v);
+        /* 2. The turn, a fresh direction each time. */
+        const challenge = pickChallenge();
+        setAsk(challenge);
+        setStatus('');
+        const until = Date.now() + LIVENESS.seconds * 1000;
+        let turned = null;
+        while (!gone && Date.now() < until) {
+          const seen = await readFace(video.current, { descriptor: false, minSize: 70 }).catch(() => null);
+          if (seen && sameSpot(front.box, seen.box) && turnedAsAsked(challenge, seen.yaw)) {
+            turned = seen;
+            break;
+          }
+          await pause(150);
+        }
+        if (gone) return;
+        setAsk(null);
+        if (!turned) {
+          turnsFailed += 1;
+          if (turnsFailed >= 2) return quit('The tablet could not see your head turn. Tap your name and type your PIN.');
+          setStatus('Not seen - try once more');
+          await pause(1200);
+          continue;
+        }
+        /* 3. Only now is the face sent to be named. */
+        setStatus('Checking…');
+        try {
+          const res = await call(`/api/kiosk/${encodeURIComponent(token)}/identify`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              descriptor: front.descriptor,
+              live: { challenge, front_yaw: front.yaw, turn_yaw: turned.yaw },
+            }),
+          });
+          if (gone) return;
+          if (res.match && blob) {
             stop();
-            onGiveUp(err.message);
+            onFound({ match: res.match, pass: res.pass, next: res.next, distance: res.distance, blob });
             return;
           }
+          misses += 1;
+          if (misses >= 2) {
+            return quit(
+              res.why === 'nobody'
+                ? 'Nobody has saved their face on this tablet yet. Tap your name and type your PIN - it will offer to remember you.'
+                : 'Not recognised. Tap your name and type your PIN.'
+            );
+          }
+          setStatus('Not recognised - once more');
+          await pause(1200);
+        } catch (err) {
+          return quit(err.message);
         }
-        await new Promise((r) => setTimeout(r, 450));
       }
     })();
     return () => {
@@ -498,7 +531,14 @@ function FaceScan({ token, onFound, onGiveUp }) {
   return (
     <div className="punch-camera">
       <video ref={video} playsInline muted />
-      <p className="kiosk-muted">{status}</p>
+      {ask ? (
+        <p className={`kiosk-turn ${ask}`}>
+          {ask === 'left' ? '← ' : ''}Turn your head slowly to your {ask === 'left' ? 'LEFT' : 'RIGHT'}
+          {ask === 'right' ? ' →' : ''}
+        </p>
+      ) : (
+        <p className="kiosk-muted">{status}</p>
+      )}
       <div className="row">
         <button type="button" onClick={() => onGiveUp('')}>
           Use my name and PIN instead
