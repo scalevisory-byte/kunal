@@ -9,7 +9,7 @@ import {
   timesToDay,
 } from '../../shared/timesheet.js';
 import { DEFAULT_POLICY_FOR_NEW_MONTHS, POLICY, hoursForEmployee, normalisePolicy } from '../../shared/lateEarly.js';
-import { BOOKNFLY_BRAND, logoProblem, normaliseBrand } from '../../shared/branding.js';
+import { BOOKNFLY_BRAND, cleanHex, logoProblem, normaliseBrand } from '../../shared/branding.js';
 import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff, sundayHoursFor } from '../../shared/sundayDuty.js';
 import { config } from './config.js';
 import { log } from './logger.js';
@@ -4176,6 +4176,14 @@ export function setBranding(input, by) {
     if (input.logo) next.builtin_logo = false;
   }
   if ('builtin_logo' in (input || {})) next.builtin_logo = input.builtin_logo === true;
+  // The rail's colours (v2.74.0). Blank hands back the built-in navy / gold.
+  for (const k of ['rail', 'accent']) {
+    if (!(k in (input || {}))) continue;
+    const v = input[k];
+    if (v === null || v === '') { next[k] = null; continue; }
+    if (!cleanHex(v)) throw new Error(`${k === 'rail' ? 'Side bar' : 'Highlight'} colour must be like #1d3a8a.`);
+    next[k] = cleanHex(v);
+  }
   const clean = normaliseBrand(next);
   // The picture is not written into the audit line: it is kilobytes of base64.
   db.prepare(

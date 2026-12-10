@@ -5163,7 +5163,7 @@ table.hiring-table td input.who { width: 9rem; min-width: 0; }
   align-items: center;
   justify-content: center;
   background: var(--gold);
-  color: #2a1c00;
+  color: var(--gold-ink, #2a1c00);
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -5181,12 +5181,12 @@ table.hiring-table td input.who { width: 9rem; min-width: 0; }
  */
 .side-nav button.active {
   background: var(--gold);
-  color: #2a1c00;
+  color: var(--gold-ink, #2a1c00);
   font-weight: 600;
   box-shadow: none;
 }
-.side-nav button.active:hover:not(:disabled) { background: var(--gold); color: #2a1c00; }
-.side-nav button.active svg { color: #2a1c00; opacity: 1; }
+.side-nav button.active:hover:not(:disabled) { background: var(--gold); color: var(--gold-ink, #2a1c00); }
+.side-nav button.active svg { color: var(--gold-ink, #2a1c00); opacity: 1; }
 
 /* The page's name sits at the LEFT of the navy bar, as it does on the mock -
  * the identity strip pushes itself right on its own. */
@@ -7941,3 +7941,26 @@ button.pn-link:hover { text-decoration-color: var(--brand); }
 .kiosk-face-switch { display: block; margin-top: 0.2rem; color: var(--muted); }
 /* The liveness challenge (v2.69.0): big, so it reads from arm's length. */
 .kiosk-turn { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--brand); text-align: center; }
+
+/* ---- Brand -> side bar colours (v2.74.0) ---- */
+.rail-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.8rem; }
+.rail-presets button {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.6rem; font-size: 0.8rem;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text);
+}
+.rail-presets button.on { border-color: var(--text); font-weight: 600; }
+.rail-swatch {
+  display: inline-block; width: 1.6rem; height: 1rem; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.rail-swatch i { display: block; width: 40%; height: 100%; margin-left: 60%; border-radius: 0 4px 4px 0; }
+.rail-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.rail-pick label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; }
+.rail-pick input[type='color'] { width: 3.2rem; height: 2rem; padding: 0.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.rail-preview {
+  display: flex; flex-direction: column; gap: 0.15rem;
+  width: 12rem; padding: 0.6rem 0.5rem; border-radius: 10px; margin-top: 0.6rem;
+}
+.rail-preview span { padding: 0.35rem 0.6rem; border-radius: 7px; font-size: 0.8rem; color: #c3cfe6; }
+.rail-preview span.on { font-weight: 600; }

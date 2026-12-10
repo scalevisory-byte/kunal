@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
-import { logoOf, setBrand, useBrand } from '../../brand.js';
-import { MAX_BRAND_LOGO_BYTES } from '../../../../shared/branding.js';
+import { logoOf, paintRail, setBrand, useBrand } from '../../brand.js';
+import {
+  BUILT_IN_ACCENT, BUILT_IN_RAIL, MAX_BRAND_LOGO_BYTES, RAIL_PRESETS, inkOn, logoColour, mix, readableRail,
+} from '../../../../shared/branding.js';
 
 /**
  * Whose software this looks like: the name on the sign-in page and the rail,
@@ -94,6 +96,134 @@ export default function Brand({ onError }) {
         script, and this picture is drawn on the sign-in page.
       </p>
       {said ? <p className="muted small">{said}</p> : null}
+
+      <RailColours brand={brand} logo={logo} busy={busy} save={save} setSaid={setSaid} />
     </div>
+  );
+}
+
+/*
+ * The side bar's colours (v2.74.0): "side bar k colour change karne ka option
+ * / jisse logo k sath match ho sake". Picking only previews - the whole page
+ * changes as you pick, so it can be judged against the logo - and Save keeps
+ * it. Leaving the panel without saving puts the saved colours back.
+ */
+function RailColours({ brand, logo, busy, save, setSaid }) {
+  const [rail, setRail] = useState(brand.rail || BUILT_IN_RAIL);
+  const [accent, setAccent] = useState(brand.accent || BUILT_IN_ACCENT);
+  const [dirty, setDirty] = useState(false);
+
+  // Preview on the real page while choosing; hand back the saved look on leave.
+  useEffect(() => {
+    if (dirty) paintRail({ rail, accent });
+  }, [rail, accent, dirty]);
+  // Read at unmount, not captured: a save replaces the brand, and a cleanup
+  // holding the old one would paint the old colours back over the new.
+  const saved = useRef(brand);
+  saved.current = brand;
+  useEffect(() => () => paintRail(saved.current), []);
+
+  const choose = (r, a) => {
+    setRail(r || BUILT_IN_RAIL);
+    setAccent(a || BUILT_IN_ACCENT);
+    setDirty(true);
+  };
+
+  const drawn = readableRail(rail) || BUILT_IN_RAIL;
+  const darkened = drawn !== rail.toLowerCase();
+
+  const fromLogo = () => {
+    if (!logo) return;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = Math.min(img.naturalWidth || 1, 200);
+        const h = Math.max(1, Math.round(((img.naturalHeight || 1) * w) / (img.naturalWidth || 1)));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const found = logoColour(ctx.getImageData(0, 0, w, h).data);
+        if (!found) {
+          setSaid('The logo has no strong colour to take - it is mostly white, black or grey. Pick one below.');
+          return;
+        }
+        setRail(found);
+        setDirty(true);
+        setSaid(`Taken from the logo: ${found}. Look at the page, then Save.`);
+      } catch {
+        setSaid('The logo could not be read here. Pick the colour below.');
+      }
+    };
+    img.onerror = () => setSaid('The logo could not be read here. Pick the colour below.');
+    img.src = logo;
+  };
+
+  const keep = async () => {
+    const r = rail.toLowerCase() === BUILT_IN_RAIL ? null : rail;
+    const a = accent.toLowerCase() === BUILT_IN_ACCENT ? null : accent;
+    await save({ rail: r, accent: a });
+    setDirty(false);
+  };
+
+  const current = (p) => (p.rail || BUILT_IN_RAIL) === rail.toLowerCase() && (p.accent || BUILT_IN_ACCENT) === accent.toLowerCase();
+
+  return (
+    <>
+      <h3>Side bar colour</h3>
+      <p className="muted small">
+        The side bar, the top bar and the highlight on the tab you are on - match them to the logo.
+        The page changes as you pick; nothing is kept until <strong>Save colours</strong>.
+      </p>
+      <div className="rail-presets">
+        {RAIL_PRESETS.map((p) => (
+          <button key={p.name} type="button" className={current(p) ? 'on' : ''} disabled={busy}
+            onClick={() => choose(p.rail, p.accent)}>
+            <span className="rail-swatch" style={{ background: p.rail || BUILT_IN_RAIL }}>
+              <i style={{ background: p.accent || BUILT_IN_ACCENT }} />
+            </span>
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <div className="rail-pick">
+        <label>
+          Side bar
+          <input type="color" value={rail} disabled={busy} aria-label="Side bar colour"
+            onChange={(e) => { setRail(e.target.value); setDirty(true); }} />
+        </label>
+        <label>
+          Highlight
+          <input type="color" value={accent} disabled={busy} aria-label="Highlight colour"
+            onChange={(e) => { setAccent(e.target.value); setDirty(true); }} />
+        </label>
+        {logo ? (
+          <button type="button" className="ghost" disabled={busy} onClick={fromLogo}>Take it from the logo</button>
+        ) : null}
+      </div>
+      {darkened ? (
+        <p className="muted small">
+          That colour is too light for the white writing on the side bar, so it is drawn a little darker
+          ({drawn}) to stay readable.
+        </p>
+      ) : null}
+      <div className="rail-preview" style={{ background: drawn }} aria-hidden="true">
+        <span style={{ color: '#fff' }}>{brand.name}</span>
+        <span className="on" style={{ background: accent, color: inkOn(accent) }}>Dashboard</span>
+        <span style={{ background: mix(drawn, '#ffffff', 0.1) }}>Salary sheet</span>
+        <span>Attendance</span>
+      </div>
+      <p>
+        <button className="primary" disabled={busy || !dirty} onClick={keep}>Save colours</button>{' '}
+        <button className="ghost" disabled={busy} onClick={() => choose(null, null)}>Back to the built-in navy</button>{' '}
+        {dirty ? (
+          <button className="ghost" disabled={busy}
+            onClick={() => { setRail(brand.rail || BUILT_IN_RAIL); setAccent(brand.accent || BUILT_IN_ACCENT); setDirty(false); paintRail(brand); }}>
+            Undo
+          </button>
+        ) : null}
+      </p>
+    </>
   );
 }

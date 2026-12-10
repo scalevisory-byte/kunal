@@ -24,6 +24,8 @@ export const DEFAULT_BRAND = Object.freeze({
   tagline: '',
   logo: null,
   builtin_logo: false,
+  rail: null,
+  accent: null,
 });
 
 /* BOOKNFLY's own, exactly what the screens said before this release. */
@@ -34,6 +36,8 @@ export const BOOKNFLY_BRAND = Object.freeze({
   tagline: 'Fly Beyond',
   logo: null,
   builtin_logo: true,
+  rail: null,
+  accent: null,
 });
 
 /* A logo travels to every sign-in page as text, so it is kept small. */
@@ -86,8 +90,113 @@ export function normaliseBrand(stored) {
     tagline: clip(stored.tagline, 60),
     logo,
     builtin_logo: !logo && stored.builtin_logo === true,
+    rail: cleanHex(stored.rail),
+    accent: cleanHex(stored.accent),
   };
 }
 
 /** The name a printed page or a public page signs off with. */
 export const brandCompany = (brand) => clip(brand?.company, 80) || clip(brand?.name, 60) || DEFAULT_BRAND.name;
+
+/*
+ * THE RAIL'S COLOURS (v2.74.0) - "side bar k colour change karne ka option /
+ * jisse logo k sath match ho sake kisi bhi company ka".
+ *
+ * Two colours: the rail (and the top bar, which is the same navy) and the
+ * highlight on the tab you are on (the gold). Null is the built-in navy and
+ * gold, so an install that never touches this - BOOKNFLY's - looks exactly as
+ * it did.
+ *
+ * Every word on the rail is white. So a rail colour too light for white text
+ * is DARKENED until it reads (4.5:1, the usual line for small text) rather
+ * than refused: somebody matching a pale logo still gets their hue, and the
+ * menu stays readable. The highlight carries its own text colour, dark or
+ * white, whichever reads on it.
+ */
+export const RAIL_PRESETS = Object.freeze([
+  { name: 'Navy (built in)', rail: null, accent: null },
+  { name: 'Charcoal', rail: '#1f2933', accent: '#f5a524' },
+  { name: 'Maroon', rail: '#5b1a24', accent: '#f2c14e' },
+  { name: 'Forest', rail: '#173d2c', accent: '#8fd14f' },
+  { name: 'Teal', rail: '#0f4c5c', accent: '#ffb347' },
+  { name: 'Royal blue', rail: '#1d3a8a', accent: '#ffd23f' },
+  { name: 'Purple', rail: '#3b1f5e', accent: '#f7b733' },
+  { name: 'Brown', rail: '#4a2c17', accent: '#f0a04b' },
+]);
+
+export const BUILT_IN_RAIL = '#16264a';
+export const BUILT_IN_ACCENT = '#f5a524';
+
+/** '#abc' or '#aabbcc' (any case) as '#aabbcc'; anything else null. */
+export function cleanHex(v) {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v ?? '').trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  return `#${h.toLowerCase()}`;
+}
+
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const toHex = (rgb) => `#${rgb.map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('')}`;
+const lin = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+export const luminance = (hex) => { const [r, g, b] = toRgb(hex); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+export const contrast = (a, b) => { const x = luminance(a); const y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Mix toward another colour by t (0..1). */
+export const mix = (a, b, t) => { const x = toRgb(a); const y = toRgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+
+/** The rail colour as it will be drawn: darkened, if need be, until white reads on it. */
+export function readableRail(hex) {
+  let c = cleanHex(hex);
+  if (!c) return null;
+  for (let i = 0; i < 40 && contrast(c, '#ffffff') < 4.5; i += 1) c = mix(c, '#000000', 0.06);
+  return c;
+}
+
+/** Text on the highlight: dark on a light one, white on a dark one. */
+export const inkOn = (hex) => (contrast(hex, '#1a1a1a') >= contrast(hex, '#ffffff') ? '#2a1c00' : '#ffffff');
+
+/**
+ * The CSS variables the screens are drawn with, or null for the built-in look.
+ * --navy-2 (hover, the open tab's row) and --navy-line (hairlines) are worked
+ * out from the rail so a single colour is all anybody chooses.
+ */
+export function railTheme(brand) {
+  const rail = readableRail(brand?.rail);
+  const accent = cleanHex(brand?.accent);
+  if (!rail && !accent) return null;
+  const r = rail || BUILT_IN_RAIL;
+  const a = accent || BUILT_IN_ACCENT;
+  return {
+    '--navy': r,
+    '--navy-2': mix(r, '#ffffff', 0.1),
+    '--navy-line': mix(r, '#ffffff', 0.18),
+    '--gold': a,
+    '--gold-ink': inkOn(a),
+  };
+}
+
+/**
+ * The colour a logo is mostly made of, for "take it from the logo". Given the
+ * picture's pixels (RGBA, as a canvas hands them over), it skips what is
+ * nearly white, nearly black, grey or see-through - the background and the
+ * lettering - and returns the commonest of what is left, or null when the logo
+ * has no colour to speak of.
+ */
+export function logoColour(rgba) {
+  const counts = new Map();
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const [r, g, b, a] = [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]];
+    if (a < 200) continue;
+    const max = Math.max(r, g, b); const min = Math.min(r, g, b);
+    if (max > 235 && min > 235) continue;
+    if (max < 25) continue;
+    if (max - min < 30) continue;
+    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    const c = counts.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+    c.n += 1; c.r += r; c.g += g; c.b += b;
+    counts.set(key, c);
+  }
+  let best = null;
+  for (const c of counts.values()) if (!best || c.n > best.n) best = c;
+  if (!best || best.n < 20) return null;
+  return toHex([best.r / best.n, best.g / best.n, best.b / best.n]);
+}

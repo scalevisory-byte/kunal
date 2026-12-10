@@ -2253,6 +2253,22 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Side bar colours to match a logo (v2.74.0)
+
+Dinesh: *"side bar k colour change karne ka option bhi banavo / jisse logo k sath match ho sake
+kisi bhi company ka"*. Part of the brand: `settings.branding` gained `rail` and `accent` (#rrggbb or
+null = the built-in #16264a / #f5a524, so BOOKNFLY and every untouched install look as before).
+`shared/branding.js`: `cleanHex`, `RAIL_PRESETS`, `readableRail` (**a rail too light for the white
+writing is darkened until 4.5:1, not refused** - the screen says so), `inkOn` (text on the highlight),
+`railTheme` (--navy, --navy-2, --navy-line derived, --gold, --gold-ink), `logoColour` (commonest
+colour in the logo's pixels, skipping white/black/grey/see-through). `paintRail` in `brand.js` puts
+the variables on `document.documentElement` (removes them when null), called by `setBrand`, so the
+office rail, the top bar, the staff portal's rail and the active pill follow. The sign-in page keeps
+its own `--signin-navy`. Admin -> Brand (and Setup step 1): presets, two colour pickers, **Take it
+from the logo** (canvas), live preview on the real page, Save colours / Undo / Back to the built-in
+navy; leaving unsaved repaints the saved look (ref, not a captured brand - a captured one repainted
+the old colours over a fresh save). Tests: `backend/test/brandColours.test.js`.
+
 ### Sunday duty, per month: hours, rate, with the salary or apart (v2.73.0)
 
 Dinesh: *"sunday wala setting bhi banvo"*, then *"bookndfly me sunday wal hewese hi rakhna he / alag

@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.73.0';
+export const VERSION = '2.74.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.74.0',
+    date: '10 Dec 2026',
+    title: 'Side bar colours to match your logo',
+    items: [
+      '**Admin \u2192 Brand \u2192 Side bar colour**: choose a ready set, pick your own side bar and highlight colours, or press **Take it from the logo** to use the logo\u2019s main colour.',
+      'The side bar, the top bar, the staff portal\u2019s rail and the highlight on the open tab all follow it. The page changes as you pick, so you can judge it against the logo before pressing **Save colours**.',
+      'The writing on the side bar is white, so a colour too light for it is drawn a little darker to stay readable - the screen tells you when it does. **Back to the built-in navy** puts the original look back.',
+    ],
+  },
   {
     version: '2.73.0',
     date: '9 Dec 2026',

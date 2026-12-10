@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { BOOKNFLY_BRAND, DEFAULT_BRAND, brandCompany, normaliseBrand } from '../../shared/branding.js';
+import { BOOKNFLY_BRAND, DEFAULT_BRAND, brandCompany, normaliseBrand, railTheme } from '../../shared/branding.js';
 import { setFallbackCompany } from '../../shared/fallbackCompany.js';
 import { STANDALONE } from './api.js';
 import builtinLogo from './assets/booknfly.png';
@@ -17,10 +17,31 @@ const listeners = new Set();
 // A letter drawn in the browser with no company of its own falls back to this.
 setFallbackCompany(current.company);
 
+/*
+ * The rail's colours (v2.74.0) go onto the page as CSS variables, so the side
+ * bar, the top bar and every highlight that already reads --navy / --gold
+ * follow them. Nothing chosen = the variables are taken off again and the
+ * stylesheet's own navy and gold stand.
+ */
+const RAIL_VARS = ['--navy', '--navy-2', '--navy-line', '--gold', '--gold-ink'];
+export function paintRail(brand) {
+  try {
+    const style = document.documentElement.style;
+    const theme = railTheme(brand);
+    for (const k of RAIL_VARS) {
+      if (theme && theme[k]) style.setProperty(k, theme[k]);
+      else style.removeProperty(k);
+    }
+  } catch {
+    /* no document while testing */
+  }
+}
+
 export function setBrand(stored) {
   if (STANDALONE || !stored) return;
   current = normaliseBrand(stored);
   setFallbackCompany(current.company);
+  paintRail(current);
   try {
     document.title = current.name;
   } catch {
