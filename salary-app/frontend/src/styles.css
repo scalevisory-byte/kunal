@@ -7994,3 +7994,10 @@ html.topbar-light .page > header .page-search .ps-count { color: #4b5563; }
 html.topbar-light .page > header .page-search .ps-count.none { color: #b45309; }
 html.topbar-light .page > header .page-search input { border: 1px solid var(--topbar-line); }
 html.topbar-light .side-open { color: var(--topbar-ink); }
+
+/* Leave from before the app (v2.76.0) */
+.carried-in .file-pick { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+.carried-in table.sheet.carried-plan td,
+.carried-in table.sheet.carried-stored td { white-space: normal; }
+.carried-in table.sheet.carried-plan tr.muted td { color: var(--muted, #6b7280); }
+.carried-in details > summary { cursor: pointer; margin: 0.4rem 0; }

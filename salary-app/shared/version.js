@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.75.0';
+export const VERSION = '2.76.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.76.0',
+    date: '10 Dec 2026',
+    title: 'Leave from before the app',
+    items: [
+      '**Leave → Balances → Leave from before the app** brings in leave kept on a sheet before those months were in the app: one figure per person, January to a month you choose.',
+      'Nothing is written by reading the file. Exact names arrive ticked; a near miss waits for you, and a name that was not matched can be pointed at the right person.',
+      'The figure counts towards the yearly limit and the yearly leave bonus, in its own **Before app** column. The grid’s own months in that span stop counting for those people, so nothing is counted twice. **Nobody’s pay changes.**',
+    ],
+  },
   {
     version: '2.75.0',
     date: '10 Dec 2026',

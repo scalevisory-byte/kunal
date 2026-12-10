@@ -40,8 +40,17 @@ export const LIMITED_LEAVE = ['CL', 'SL', 'UL'];
  */
 export const COUNTS_TOWARDS_LIMIT = ['CL', 'SL', 'UL', 'A', 'AD'];
 export const LIMIT_WEIGHT = { AD: 2 };
+/*
+ * `before` (v2.76.0) is leave taken before the app - one figure per person
+ * per year, typed in or imported from the sheet kept until then. It counts
+ * towards the limit like any day on the grid; the grid's months it covers
+ * are not counted for that person, so nothing is counted twice.
+ */
 export const usedOf = (line = {}) =>
-  COUNTS_TOWARDS_LIMIT.reduce((sum, code) => sum + (Number(line[code]) || 0) * (LIMIT_WEIGHT[code] || 1), 0);
+  Math.round(
+    (COUNTS_TOWARDS_LIMIT.reduce((sum, code) => sum + (Number(line[code]) || 0) * (LIMIT_WEIGHT[code] || 1), 0) +
+      (Number(line.before) || 0)) * 100
+  ) / 100;
 
 const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
 
@@ -49,7 +58,7 @@ const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
 export function yearlyLeave({ limit = DEFAULT_YEARLY_LEAVE, used = 0, waiting = 0 } = {}) {
   const cap = Number(limit) > 0 ? Number(limit) : DEFAULT_YEARLY_LEAVE;
   const taken = Number(used) || 0;
-  const left = cap - taken;
+  const left = Math.round((cap - taken) * 100) / 100;
   return { limit: cap, used: taken, waiting: Number(waiting) || 0, left, over: left < 0 };
 }
 

@@ -334,10 +334,17 @@ export function LeaveBonusRegister({ data, year }) {
                 <div className="small lby-why-inline">{l.why}</div>
               </td>
               {MONTH_KEYS.map((m) => (
-                <td key={m} className="num lby-m">{fig(l.months?.[m])}</td>
+                <td
+                  key={m}
+                  className="num lby-m"
+                  title={l.before !== null && l.before !== undefined && m <= l.before_up_to ? 'Covered by the leave brought in from before the app' : undefined}
+                >
+                  {l.before !== null && l.before !== undefined && m <= l.before_up_to ? '·' : fig(l.months?.[m])}
+                </td>
               ))}
               <td className="num" title={l.held ? '' : `${l.band} leaves`}>
                 <b>{l.held && !l.leaves ? '—' : l.leaves}</b>
+                {l.before ? <div className="muted small" title="Brought in from before the app">{l.before} before</div> : null}
                 {l.held ? null : <div className="muted small">{l.pct}%</div>}
               </td>
               {onTab ? <td className="num lby-tab">{leaveTabCell(l.leave_tab)}</td> : null}

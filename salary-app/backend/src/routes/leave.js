@@ -27,6 +27,12 @@ import { applicationStatus, leaveByDepartment } from '../../../shared/leaveRepor
 import { bonusRun, normaliseRule } from '../../../shared/leaveBonus.js';
 import { normaliseYearRule, yearBonusKind, yearBonusRun } from '../../../shared/leaveBonusYear.js';
 import { bonusPaidAnywhere, yearMarks } from '../db.js';
+import { clearLeaveCarriedIn, gridLeaveUpTo, leaveCarriedIn, setLeaveCarriedIn } from '../db.js';
+import { planCarriedIn, readCarriedSheet } from '../../../shared/leaveCarriedIn.js';
+import ExcelJS from 'exceljs';
+import multer from 'multer';
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 import { calculateRow } from '../../../shared/calc.js';
 import { DEFAULT_RULES, entriesFor, yearEndPlan } from '../../../shared/leaveYearEnd.js';
 import { buildPayroll } from '../payroll.js';
@@ -55,6 +61,90 @@ export const leaveRouter = Router();
 leaveRouter.get('/', (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
   res.json(yearlyLeaveRegister(year));
+});
+
+/*
+ * LEAVE TAKEN BEFORE THE APP (v2.76.0) - one figure per person per year,
+ * covering January to a month. See `leave_carried_in` in db.js.
+ */
+const yearOf = (v) => {
+  const y = Number(v) || new Date().getFullYear();
+  return y > 2000 && y < 2200 ? y : null;
+};
+
+leaveRouter.get('/carried-in', (req, res) => {
+  const year = yearOf(req.query.year);
+  if (!year) return res.status(400).json({ error: 'which year?' });
+  res.json({ year, rows: [...leaveCarriedIn(year).values()] });
+});
+
+/** Read the sheet and propose who is who. Writes nothing. */
+leaveRouter.post('/carried-in/read', upload.single('file'), async (req, res, next) => {
+  if (!req.file) return res.status(400).json({ error: 'no file uploaded' });
+  const year = yearOf(req.body?.year);
+  if (!year) return res.status(400).json({ error: 'which year?' });
+  try {
+    const wb = new ExcelJS.Workbook();
+    try {
+      await wb.xlsx.load(req.file.buffer);
+    } catch {
+      return res.status(400).json({ error: 'that file could not be read as an Excel workbook (.xlsx)' });
+    }
+    let read = null;
+    for (const ws of wb.worksheets) {
+      const rows = [];
+      ws.eachRow({ includeEmpty: true }, (row, index) => {
+        const values = [];
+        row.eachCell({ includeEmpty: true }, (cell, column) => {
+          values[column - 1] = cell.value;
+        });
+        rows[index - 1] = values;
+      });
+      const attempt = readCarriedSheet(rows);
+      if (!attempt.error && attempt.lines.length) {
+        read = { ...attempt, sheet: ws.name };
+        break;
+      }
+      read = read || attempt;
+    }
+    if (!read || read.error) return res.status(400).json({ error: read?.error || 'the workbook has no sheet with names and figures' });
+    const asked = Number(req.body?.up_to_month);
+    const upTo = Number.isInteger(asked) && asked >= 1 && asked <= 12 ? asked : read.up_to_month;
+    const plan = planCarriedIn({
+      lines: read.lines,
+      employees: listEmployees({}),
+      existing: leaveCarriedIn(year),
+      grid: upTo ? gridLeaveUpTo(year, upTo) : new Map(),
+      usedOf,
+    });
+    res.json({ year, sheet: read.sheet, heading: read.heading, up_to_month: upTo || null, problems: read.problems, ...plan });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** Write the figures somebody ticked. */
+leaveRouter.post('/carried-in', (req, res) => {
+  try {
+    const out = setLeaveCarriedIn({
+      year: req.body?.year,
+      up_to_month: req.body?.up_to_month,
+      lines: Array.isArray(req.body?.lines) ? req.body.lines : [],
+      note: req.body?.note || '',
+      by: req.actor?.name || 'office',
+    });
+    res.json({ ...out, rows: [...leaveCarriedIn(out.year).values()] });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+leaveRouter.delete('/carried-in/:year/:employeeId', (req, res) => {
+  const year = yearOf(req.params.year);
+  if (!year) return res.status(400).json({ error: 'which year?' });
+  const gone = clearLeaveCarriedIn(year, Number(req.params.employeeId), req.actor?.name || 'office');
+  if (!gone) return res.status(404).json({ error: 'nothing is recorded for them that year' });
+  res.json({ ok: true, rows: [...leaveCarriedIn(year).values()] });
 });
 
 /*

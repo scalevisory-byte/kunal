@@ -2253,6 +2253,30 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### Leave from before the app (v2.76.0) — `shared/leaveCarriedIn.js`, `LeaveCarriedIn.jsx`
+
+Dinesh sent `leave.xlsx` ("Person" / "Leave till November", 66 people, figures like 8.29):
+*"need to add old month leave in booknfly"*. `leave_carried_in` (employee_id, year,
+up_to_month, days REAL) - ONE figure per person per year covering January..up_to_month.
+- **The grid's months in that span stop counting for that person** (a `p.month > COALESCE(
+  (SELECT up_to_month ...), 0)` clause in `unpaidLeaveUsed`, `daysAwayInYear`,
+  `leaveByMonthInYear` and both `yearMarks` queries), so a month on the sheet and the grid is
+  never counted twice. People not on the sheet are untouched.
+- `unpaidLeaveUsed` puts it on the line as `before`, and **`usedOf` adds `before`** - so the
+  register, the employee's page, the manager's view, the approval queue and the application
+  refusal all get it without being told. `usedOf` and `yearlyLeave.left` round to 2 decimals.
+- The yearly leave bonus adds it (`yearBonusFor({ before, before_up_to })`), months it covers
+  show `·`, and somebody with only a carried figure is not "held - nothing marked".
+- **Moves no pay** (tested: net and gross unchanged).
+- Leave -> Balances -> **Leave from before the app**: upload, look first (nothing written), month
+  read off the heading (`monthInHeading`), only exact names ticked (reuses `nameScore` from
+  punchIdMatch), near misses unticked, two lines on one person tick neither, every line has a
+  "choose who this is" select (a single name like "Muffadal" scores 0.5 against a two-word
+  name and is never proposed). Grid figure for the same months shown beside. Remove per person.
+  **Before app** column on the register (year and months views, prints) once anybody has one.
+- In his file several people are already past 20 (ALIFAYA 29.75, ASHUTOSH 34): once brought in,
+  their applications are refused for 2026. Server only.
+
 ### More colours: top bar, buttons, light side bars (v2.75.0)
 
 Dinesh: *"or bhi option do colour k"*. Brand gained `topbar` (null = follows the side bar) and

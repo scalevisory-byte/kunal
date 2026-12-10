@@ -624,6 +624,19 @@ export const HELP = [
     note: 'The office marking the grid is not refused past the limit — somebody off sick on their twenty-first day is still off, and the grid must be able to say so. It shows on the register instead. A PL already on a day keeps its mark and stays paid.',
   },
   {
+    id: 'leave-before-app',
+    title: 'Leave taken before the app — bringing in an old sheet',
+    tab: 'leave',
+    keywords: ['old leave', 'purani leave', 'pehle ki leave', 'before', 'opening', 'import leave', 'leave till', 'carried', 'excel leave', 'old month'],
+    lines: [
+      'Months you ran before the app still used up leave. **Leave → Balances → Leave from before the app** brings it in: one figure per person, for **January up to a month** you choose (the month is read off the sheet’s heading when it names one, e.g. *Leave till November*).',
+      'Choose an Excel file with a **name column** (headed Person or Name) and a **figure column**. Nothing is written by reading it: each name is shown against the staff list. **Only an exact name arrives ticked**; a near miss is shown with how close it is, and a name nobody was proposed for can be pointed at the right person with **choose who this is**. Two lines on one person cannot both be ticked.',
+      'Once brought in, the figure counts towards the yearly limit and the yearly leave bonus, and shows in its own **Before app** column on the register. **For those people the grid’s own months in that span stop counting**, so a month on both the sheet and the grid is never counted twice. The **Grid, same months** column shows what the grid had for those months before you bring the figure in.',
+      'Bringing it in again replaces the figure; **Remove** beside a name hands that person’s grid months back.',
+    ],
+    note: 'It changes nobody’s pay — every day on the old sheet came off a salary long ago. Somebody whose figure is already over the limit will have further applications refused this year; that is the limit doing its job, and the office can still mark the grid.',
+  },
+  {
     id: 'loan-settlement',
     title: 'Which loans are finished, and what is still owed',
     tab: 'reports',

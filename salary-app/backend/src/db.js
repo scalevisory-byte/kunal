@@ -2919,6 +2919,7 @@ export function daysAwayInYear(year) {
       `SELECT a.employee_id, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('A', 'AD', 'UL', 'HF')
+          AND p.month > COALESCE((SELECT c.up_to_month FROM leave_carried_in c WHERE c.employee_id = a.employee_id AND c.year = p.year), 0)
         GROUP BY a.employee_id, a.code`
     )
     .all(Number(year));
@@ -2943,6 +2944,7 @@ export function leaveByMonthInYear(year, employeeId = null) {
       `SELECT a.employee_id, p.month, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD', 'HF')
+          AND p.month > COALESCE((SELECT c.up_to_month FROM leave_carried_in c WHERE c.employee_id = a.employee_id AND c.year = p.year), 0)
           ${employeeId ? 'AND a.employee_id = ?' : ''}
         GROUP BY a.employee_id, p.month, a.code`
     )
@@ -2970,6 +2972,7 @@ export function unpaidLeaveUsed(year, employeeId = null) {
       `SELECT a.employee_id, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD') ${filter}
+          AND p.month > COALESCE((SELECT c.up_to_month FROM leave_carried_in c WHERE c.employee_id = a.employee_id AND c.year = p.year), 0)
         GROUP BY a.employee_id, a.code`
     )
     .all(...params);
@@ -2978,6 +2981,16 @@ export function unpaidLeaveUsed(year, employeeId = null) {
     const line = out.get(r.employee_id) || { CL: 0, SL: 0, UL: 0, A: 0, AD: 0 };
     line[r.code] = r.days;
     out.set(r.employee_id, line);
+  }
+  /* v2.76.0: leave taken before the app rides on the same line as `before`,
+     which `usedOf` adds in - so every screen that counts the year's limit
+     gets it without being told. The grid's months it covers were left out
+     of the counts above. */
+  for (const [id, c] of leaveCarriedIn(year, employeeId)) {
+    const line = out.get(id) || { CL: 0, SL: 0, UL: 0, A: 0, AD: 0 };
+    line.before = c.days;
+    line.before_up_to = c.up_to_month;
+    out.set(id, line);
   }
   return out;
 }
@@ -3205,6 +3218,7 @@ export function yearMarks(year) {
       `SELECT a.employee_id, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND a.code IS NOT NULL AND a.code != ''
+          AND p.month > COALESCE((SELECT c.up_to_month FROM leave_carried_in c WHERE c.employee_id = a.employee_id AND c.year = p.year), 0)
         GROUP BY a.employee_id, a.code`
     )
     .all(Number(year));
@@ -3221,6 +3235,7 @@ export function yearMarks(year) {
       `SELECT a.employee_id, p.month, a.code, COUNT(*) AS days
          FROM attendance a JOIN periods p ON p.id = a.period_id
         WHERE p.year = ? AND a.code IS NOT NULL AND a.code != ''
+          AND p.month > COALESCE((SELECT c.up_to_month FROM leave_carried_in c WHERE c.employee_id = a.employee_id AND c.year = p.year), 0)
         GROUP BY a.employee_id, p.month, a.code`
     )
     .all(Number(year));
@@ -3229,6 +3244,14 @@ export function yearMarks(year) {
     if (!line) continue;
     line.by_month[r.month] = line.by_month[r.month] || {};
     line.by_month[r.month][r.code] = r.days;
+  }
+  /* v2.76.0: leave taken before the app counts in the bonus's year too; the
+     grid's months it covers were left out above, so nothing is counted twice. */
+  for (const [id, c] of leaveCarriedIn(year)) {
+    const line = byId.get(id) || { counts: {}, marked_days: 0, by_month: {} };
+    line.before = c.days;
+    line.before_up_to = c.up_to_month;
+    byId.set(id, line);
   }
   const months = db
     .prepare(
@@ -3324,6 +3347,122 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_leave_credits ON leave_credits(employee_id, code, on_date);
 `);
+
+/*
+ * LEAVE TAKEN BEFORE THE APP (v2.76.0). Dinesh, with a sheet of one figure
+ * per person: *"need to add old month leave in booknfly"* - "Leave till
+ * November", kept somewhere else before these months were on the grid.
+ *
+ * ONE FIGURE PER PERSON PER YEAR, covering January up to and including
+ * `up_to_month`. The grid's own months in that span are then NOT counted for
+ * that person, so a month that is both on the sheet and on the grid is never
+ * counted twice; from the month after, the grid counts as it always did.
+ * It is REAL because the sheet it came from carries figures like 8.29.
+ * It moves NO pay: every day it stands for came off a salary long ago. It
+ * only says how much of the year's limit is already gone.
+ */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS leave_carried_in (
+    employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    year        INTEGER NOT NULL,
+    up_to_month INTEGER NOT NULL,
+    days        REAL NOT NULL,
+    note        TEXT,
+    by_whom     TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (employee_id, year)
+  );
+`);
+
+/** Map employee_id -> { days, up_to_month, note, by_whom, created_at }. */
+export function leaveCarriedIn(year, employeeId = null) {
+  const rows = db
+    .prepare(
+      `SELECT c.*, e.name AS employee_name FROM leave_carried_in c JOIN employees e ON e.id = c.employee_id
+        WHERE c.year = ? ${employeeId ? 'AND c.employee_id = ?' : ''} ORDER BY e.name`
+    )
+    .all(...(employeeId ? [Number(year), Number(employeeId)] : [Number(year)]));
+  return new Map(rows.map((r) => [r.employee_id, r]));
+}
+
+/**
+ * Write the figures, all or none. Each line replaces that person's figure for
+ * the year; a line naming nobody on the staff list is refused by name.
+ */
+export function setLeaveCarriedIn({ year, up_to_month, lines = [], by = 'office', note = '' } = {}) {
+  const y = Number(year);
+  const upTo = Number(up_to_month);
+  if (!(y > 2000 && y < 2200)) throw new Error('which year?');
+  if (!(Number.isInteger(upTo) && upTo >= 1 && upTo <= 12)) throw new Error('up to which month? (1 to 12)');
+  const clean = [];
+  const seen = new Set();
+  for (const line of lines) {
+    const id = Number(line.employee_id);
+    const days = Number(line.days);
+    const emp = getEmployee(id);
+    if (!emp) throw new Error(`employee ${line.employee_id} is not on the staff list`);
+    if (!Number.isFinite(days) || days < 0 || days > 366) throw new Error(`${emp.name}: ${line.days} is not a number of days`);
+    if (seen.has(id)) throw new Error(`${emp.name} is in the list twice`);
+    seen.add(id);
+    clean.push({ id, name: emp.name, days: Math.round(days * 100) / 100, note: String(line.note || note || '').slice(0, 200) });
+  }
+  const before = leaveCarriedIn(y);
+  const put = db.prepare(
+    `INSERT INTO leave_carried_in (employee_id, year, up_to_month, days, note, by_whom)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(employee_id, year) DO UPDATE SET up_to_month = excluded.up_to_month, days = excluded.days,
+       note = excluded.note, by_whom = excluded.by_whom, created_at = datetime('now')`
+  );
+  db.transaction(() => {
+    for (const c of clean) {
+      put.run(c.id, y, upTo, c.days, c.note || null, by);
+      const old = before.get(c.id);
+      audit({
+        who: by,
+        action: 'leave before the app',
+        entity: 'employee',
+        entity_id: c.id,
+        label: c.name,
+        field: `leave ${y}, January to month ${upTo}`,
+        from_value: old ? old.days : null,
+        to_value: c.days,
+        note: c.note || null,
+      });
+    }
+  })();
+  return { saved: clean.length, year: y, up_to_month: upTo };
+}
+
+export function clearLeaveCarriedIn(year, employeeId, by = 'office') {
+  const old = leaveCarriedIn(year, employeeId).get(Number(employeeId));
+  if (!old) return false;
+  db.prepare('DELETE FROM leave_carried_in WHERE year = ? AND employee_id = ?').run(Number(year), Number(employeeId));
+  audit({ who: by, action: 'leave before the app removed', entity: 'employee', entity_id: Number(employeeId), label: old.employee_name, field: `leave ${year}`, from_value: old.days, to_value: null });
+  return true;
+}
+
+/**
+ * What the grid itself counts towards the limit for January..upTo, per person
+ * - shown beside the sheet's figure before anything is written, so the office
+ * can see what the sheet's figure takes the place of.
+ */
+export function gridLeaveUpTo(year, upTo) {
+  const rows = db
+    .prepare(
+      `SELECT a.employee_id, a.code, COUNT(*) AS days
+         FROM attendance a JOIN periods p ON p.id = a.period_id
+        WHERE p.year = ? AND p.month <= ? AND p.leave_unpaid = 1 AND a.code IN ('CL', 'SL', 'UL', 'A', 'AD')
+        GROUP BY a.employee_id, a.code`
+    )
+    .all(Number(year), Number(upTo));
+  const out = new Map();
+  for (const r of rows) {
+    const line = out.get(r.employee_id) || { CL: 0, SL: 0, UL: 0, A: 0, AD: 0 };
+    line[r.code] = r.days;
+    out.set(r.employee_id, line);
+  }
+  return out;
+}
 
 export const listLeaveCredits = ({ employee_id, code, year } = {}) => {
   const where = [];

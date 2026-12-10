@@ -131,10 +131,13 @@ export function serviceShare(employee = {}, year, rule) {
  * @param counts      marks across the year, as countMarks gives them
  * @param marked_days how many days carry any mark at all
  */
-export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_days = 0, by_month = {} } = {}) {
+export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_days = 0, by_month = {}, before = null, before_up_to = null } = {}) {
   const r = normaliseYearRule(rule);
   const salary = n(employee.monthly_salary);
-  const leaves = daysOff(counts, r);
+  /* v2.76.0: leave taken before the app - one figure for January to
+     `before_up_to`, whose grid months were not counted - is added in. */
+  const carried = before === null || before === undefined ? null : Number(before) || 0;
+  const leaves = Math.round((daysOff(counts, r) + (carried || 0)) * 100) / 100;
   /* The register's month columns: the same count, month by month. A month
      with nothing marked for them is null - not known, which is not 0. */
   const months = {};
@@ -150,6 +153,8 @@ export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_da
     salary,
     leaves,
     months,
+    before: carried,
+    before_up_to: carried === null ? null : before_up_to,
     band,
     pct,
     full_bonus: Math.round((r.base_days * salary) / r.divisor),
@@ -158,7 +163,7 @@ export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_da
     eligible: false,
     held: false,
   };
-  if (!marked_days) return { ...base, held: true, why: 'nothing is marked for them this year' };
+  if (!marked_days && carried === null) return { ...base, held: true, why: 'nothing is marked for them this year' };
   if (!salary) return { ...base, held: true, why: 'no monthly salary on the record' };
   const service = serviceShare(employee, year, r);
   if (service.share === null) return { ...base, held: true, why: service.why };
@@ -167,6 +172,7 @@ export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_da
     service.from && service.from > `${year}-01-01` ? `from ${service.from}` : '',
     service.until && service.until < `${year}-12-31` ? `to ${service.until}` : '',
   ].filter(Boolean).join(' ');
+  const beforeWords = carried ? ` (${carried} of them before the app)` : '';
   const shareWords = service.share < 1 ? ` × ${Math.round(service.share * 100)}% of the year${span ? ` (${span})` : ''}` : '';
   return {
     ...base,
@@ -176,8 +182,8 @@ export function yearBonusFor(employee = {}, counts = {}, rule, { year, marked_da
     why: service.share === 0
       ? service.why
       : pct === 0
-        ? `${leaves} leaves — ${band}, no bonus`
-        : `${leaves} leaves — ${band}: ${pct}% of ${r.base_days} days${shareWords}`,
+        ? `${leaves} leaves${beforeWords} — ${band}, no bonus`
+        : `${leaves} leaves${beforeWords} — ${band}: ${pct}% of ${r.base_days} days${shareWords}`,
   };
 }
 
@@ -188,7 +194,13 @@ export function yearBonusRun(employees = [], marksById = new Map(), rule, { year
     .map((e) => {
       const m = marksById.get(Number(e.id)) || { counts: {}, marked_days: 0, by_month: {} };
       return {
-        ...yearBonusFor(e, m.counts, r, { year, marked_days: m.marked_days, by_month: m.by_month || {} }),
+        ...yearBonusFor(e, m.counts, r, {
+          year,
+          marked_days: m.marked_days,
+          by_month: m.by_month || {},
+          before: m.before ?? null,
+          before_up_to: m.before_up_to ?? null,
+        }),
         already_paid: paid.has(Number(e.id)),
       };
     })

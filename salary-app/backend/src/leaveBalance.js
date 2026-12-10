@@ -194,6 +194,10 @@ export function yearlyLeaveRegister(year) {
         ...line,
         ...yearlyLeave({ limit: policy.yearly_limit, used: counted }),
         off,
+        // v2.76.0: leave taken before the app, already inside `used`; named
+        // apart so the register can show where that part of the figure came from.
+        before: line.before ?? null,
+        before_up_to: line.before_up_to ?? null,
         away: counted + half / 2,
         months: byMonth.get(row.employee_id) || {},
       },

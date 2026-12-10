@@ -114,6 +114,15 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   const used = filtered.reduce((s, r) => s + r.yearly.used, 0);
   const off = (r, code) => r.yearly.off?.[code] || 0;
   const dash = (n) => (n ? days(n) : '-');
+  /* v2.76.0: leave taken before the app - already inside Used; its own
+     column only appears once somebody has one, so the register is unchanged
+     for an office that never brought any in. */
+  const anyBefore = rows.some((r) => r.yearly.before !== null && r.yearly.before !== undefined);
+  const beforeOf = (r) => r.yearly.before;
+  const beforeTitle = (r) =>
+    r.yearly.before === null || r.yearly.before === undefined
+      ? 'nothing brought in'
+      : `${r.yearly.before} days brought in for January to ${MONTH_LONG[(r.yearly.before_up_to || 1) - 1]}; the grid's own months in that span are not counted for them`;
   const fromLabel = (() => {
     const [y, m] = String(policy.from || '').split('-').map(Number);
     return y && m ? new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : policy.from;
@@ -122,12 +131,21 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   const oldPaid = rows.filter((r) => r.taken?.PL > 0).length;
 
 
-  const monthLines = (row) =>
-    Object.keys(row.yearly.months || {})
+  /* Leave brought in from before the app is its own first line (v2.76.0),
+     so one person's lines still add up to their year. */
+  const beforeLine = (row) =>
+    row.yearly.before === null || row.yearly.before === undefined
+      ? []
+      : [{ m: 0, ...BLANK, before: row.yearly.before, upTo: row.yearly.before_up_to }];
+  const monthLines = (row) => [
+    ...beforeLine(row),
+    ...Object.keys(row.yearly.months || {})
       .map(Number)
       .sort((a, b) => a - b)
       .map((m) => ({ m, ...monthOf(row, m) }))
-      .filter((l) => usedOf(l) + l.HF > 0);
+      .filter((l) => usedOf(l) + l.HF > 0),
+  ];
+  const monthName = (l) => (l.m === 0 ? `Before the app (January to ${MONTH_LONG[(l.upTo || 1) - 1]})` : MONTH_LONG[l.m - 1]);
 
   const printPerson = (row) =>
     printReport({
@@ -135,7 +153,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
       subtitle: `${year} · ${[row.company_name, row.department].filter(Boolean).join(' · ')}`,
       meta: [`Used ${days(row.yearly.used)} of ${policy.yearly_limit}`, `Left ${days(row.yearly.left)}`],
       columns: [
-        col('Month', (l) => MONTH_LONG[l.m - 1]),
+        col('Month', (l) => monthName(l)),
         num('Leave', (l) => dash(leaveOf(l))),
         num('Absent', (l) => dash(l.A)),
         num('No approval', (l) => dash(l.AD)),
@@ -172,6 +190,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             col('#', (_r, i) => i + 1, '4%'),
             col('Employee', (r) => r.name),
             ...ALL_MONTHS.map((m) => num(MONTHS[m - 1], (r) => dash(usedOf(monthOf(r, m))))),
+            ...(anyBefore ? [num('Before app', (r) => dash(beforeOf(r)))] : []),
             num('Year', (r) => days(r.yearly.used)),
             num('Left', (r) => days(r.yearly.left)),
           ],
@@ -211,6 +230,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
         num('Leave', (r) => dash(r.yearly.CL + r.yearly.SL + off(r, 'UL'))),
         num('Absent (A)', (r) => dash(off(r, 'A'))),
         num('No approval (AD)', (r) => dash(off(r, 'AD'))),
+        ...(anyBefore ? [num('Before app', (r) => dash(beforeOf(r)))] : []),
         num('Used', (r) => days(r.yearly.used)),
         num('Left', (r) => days(r.yearly.left)),
         num('Half day', (r) => dash(off(r, 'HF'))),
@@ -314,6 +334,9 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                     {MONTHS[m - 1]}
                   </th>
                 ))}
+                {anyBefore ? (
+                  <th className="num" title="Leave taken before these months were in the app, brought in from the old sheet">Before app</th>
+                ) : null}
                 <th className="num">Year</th>
                 <th className="num">Left of {policy.yearly_limit}</th>
               </tr>
@@ -345,13 +368,14 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                       </td>
                     );
                   })}
+                  {anyBefore ? <td className="num" title={beforeTitle(row)}>{dash(beforeOf(row))}</td> : null}
                   <td className="num strong">{days(row.yearly.used)}</td>
                   <td className={`num strong${row.yearly.left <= 0 ? ' deduct' : ''}`}>{days(row.yearly.left)}</td>
                 </tr>
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={ALL_MONTHS.length + 5} className="empty">Nobody on the list.</td>
+                  <td colSpan={ALL_MONTHS.length + 5 + (anyBefore ? 1 : 0)} className="empty">Nobody on the list.</td>
                 </tr>
               )}
             </tbody>
@@ -369,6 +393,9 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
               <th className="num" title="Casual, sick and unpaid leave together - hover a figure for the split">Leave</th>
               <th className="num" title="Absent">Absent</th>
               <th className="num" title="Absent without approval - each day counts as two towards the limit, as the salary docks two">No approval</th>
+              {anyBefore && !oneMonth ? (
+                <th className="num" title="Leave taken before these months were in the app, brought in from the old sheet">Before app</th>
+              ) : null}
               <th className="num" title="Leave + absent + no approval (counted two)">{oneMonth ? `Used in ${MONTHS[show - 1]}` : 'Used'}</th>
               <th className="num">Left of {policy.yearly_limit}</th>
               <th className="leave-bar-col">Of the year</th>
@@ -408,6 +435,9 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                   <td className="num" title={leaveSplit(src)}>{dash(leaveOf(src))}</td>
                   <td className={`num${src.A ? ' deduct' : ''}`}>{dash(src.A)}</td>
                   <td className={`num${src.AD ? ' deduct' : ''}`}>{dash(src.AD)}</td>
+                  {anyBefore && !oneMonth ? (
+                    <td className="num" title={beforeTitle(row)}>{dash(beforeOf(row))}</td>
+                  ) : null}
                   <td className="num strong">{days(oneMonth ? usedOf(src) : y.used)}</td>
                   <td className={`num strong${y.left <= 0 ? ' deduct' : ''}`}>{days(y.left)}</td>
                   <td className="leave-bar-col">
@@ -430,7 +460,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                 </tr>
                 {isOpen && (
                   <tr className="ly-person-months">
-                    <td colSpan={11}>
+                    <td colSpan={11 + (anyBefore && !oneMonth ? 1 : 0)}>
                       {lines.length ? (
                         <table className="sheet ly-person">
                           <thead>
@@ -446,7 +476,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                           <tbody>
                             {lines.map((l) => (
                               <tr key={l.m}>
-                                <td>{MONTH_LONG[l.m - 1]}</td>
+                                <td>{monthName(l)}</td>
                                 <td className="num" title={leaveSplit(l)}>{dash(leaveOf(l))}</td>
                                 <td className={`num${l.A ? ' deduct' : ''}`}>{dash(l.A)}</td>
                                 <td className={`num${l.AD ? ' deduct' : ''}`}>{dash(l.AD)}</td>
@@ -481,7 +511,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
             })}
             {!filtered.length && (
               <tr>
-                <td colSpan={11} className="empty">
+                <td colSpan={11 + (anyBefore && !oneMonth ? 1 : 0)} className="empty">
                   {onlyNear ? 'Nobody is close to the limit.' : onlyAway ? 'Nobody has a day away this year.' : 'Nobody on the list yet.'}
                 </td>
               </tr>

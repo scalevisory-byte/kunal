@@ -11,6 +11,7 @@ import SandwichLeave from './SandwichLeave.jsx';
 import UnapprovedLeave from './UnapprovedLeave.jsx';
 import WeeklyOff from './WeeklyOff.jsx';
 import LeaveYearly, { LeftOffNote, leftOffMeta } from './LeaveYearly.jsx';
+import LeaveCarriedIn from './LeaveCarriedIn.jsx';
 import LeaveNotice from './LeaveNotice.jsx';
 
 /**
@@ -47,6 +48,7 @@ export default function Leave({
   const [ledgerFor, setLedgerFor] = useState(null);
   const [policy, setPolicy] = useState(null);
   const [leftOff, setLeftOff] = useState([]);
+  const [carriedOpen, setCarriedOpen] = useState(false);
 
   const years = useMemo(() => {
     const set = new Set(periods.map((p) => p.year));
@@ -349,8 +351,18 @@ export default function Leave({
               ))}
             </select>
           </label>
+          {/* v2.76.0: leave kept on a sheet before these months were in the app.
+              A button where the register is, not a fold somewhere else. */}
+          {!STANDALONE && (
+            <button type="button" className={carriedOpen ? 'active' : 'ghost'} onClick={() => setCarriedOpen(!carriedOpen)}>
+              Leave from before the app
+            </button>
+          )}
         </div>
         {error && <p className="error">{error}</p>}
+        {carriedOpen && !STANDALONE ? (
+          <LeaveCarriedIn year={year} onSaved={() => load(year)} onClose={() => setCarriedOpen(false)} />
+        ) : null}
         <LeaveYearly
           rows={rows}
           leftOff={leftOff}
