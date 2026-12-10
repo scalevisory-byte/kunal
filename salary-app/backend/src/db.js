@@ -4177,11 +4177,12 @@ export function setBranding(input, by) {
   }
   if ('builtin_logo' in (input || {})) next.builtin_logo = input.builtin_logo === true;
   // The rail's colours (v2.74.0). Blank hands back the built-in navy / gold.
-  for (const k of ['rail', 'accent']) {
+  const COLOUR_NAMES = { rail: 'Side bar', accent: 'Highlight', topbar: 'Top bar', button: 'Buttons' };
+  for (const k of Object.keys(COLOUR_NAMES)) {
     if (!(k in (input || {}))) continue;
     const v = input[k];
     if (v === null || v === '') { next[k] = null; continue; }
-    if (!cleanHex(v)) throw new Error(`${k === 'rail' ? 'Side bar' : 'Highlight'} colour must be like #1d3a8a.`);
+    if (!cleanHex(v)) throw new Error(`${COLOUR_NAMES[k]} colour must be like #1d3a8a.`);
     next[k] = cleanHex(v);
   }
   const clean = normaliseBrand(next);

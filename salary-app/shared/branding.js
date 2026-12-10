@@ -26,6 +26,8 @@ export const DEFAULT_BRAND = Object.freeze({
   builtin_logo: false,
   rail: null,
   accent: null,
+  topbar: null,
+  button: null,
 });
 
 /* BOOKNFLY's own, exactly what the screens said before this release. */
@@ -38,6 +40,8 @@ export const BOOKNFLY_BRAND = Object.freeze({
   builtin_logo: true,
   rail: null,
   accent: null,
+  topbar: null,
+  button: null,
 });
 
 /* A logo travels to every sign-in page as text, so it is kept small. */
@@ -92,6 +96,8 @@ export function normaliseBrand(stored) {
     builtin_logo: !logo && stored.builtin_logo === true,
     rail: cleanHex(stored.rail),
     accent: cleanHex(stored.accent),
+    topbar: cleanHex(stored.topbar),
+    button: cleanHex(stored.button),
   };
 }
 
@@ -113,19 +119,49 @@ export const brandCompany = (brand) => clip(brand?.company, 80) || clip(brand?.n
  * menu stays readable. The highlight carries its own text colour, dark or
  * white, whichever reads on it.
  */
+/*
+ * v2.75.0 - "or bhi option do colour k": four colours now, not two, and a
+ * light side bar is allowed.
+ *   rail    the side bar (office and staff portal)
+ *   topbar  the bar along the top of every page - null follows the side bar
+ *   accent  the highlight on the tab you are on
+ *   button  buttons and links - null is the built-in blue
+ * A LIGHT rail or top bar gets DARK writing (each is drawn on its own
+ * variables, --rail / --topbar), so a cream or white side bar is drawn as
+ * chosen. The rest of the page that borrows the navy - sub-tab pills, card
+ * heads - always carries white writing, so there the colour is darkened
+ * until white reads on it. Buttons carry white writing too, and links sit on
+ * a white page, so the button colour is darkened the same way; in dark mode
+ * it is lightened instead, so a link still reads on the dark page.
+ */
 export const RAIL_PRESETS = Object.freeze([
   { name: 'Navy (built in)', rail: null, accent: null },
   { name: 'Charcoal', rail: '#1f2933', accent: '#f5a524' },
+  { name: 'Black', rail: '#111111', accent: '#e8c547' },
+  { name: 'Slate', rail: '#334155', accent: '#38bdf8' },
   { name: 'Maroon', rail: '#5b1a24', accent: '#f2c14e' },
+  { name: 'Crimson', rail: '#9b1c2c', accent: '#ffd166' },
+  { name: 'Orange', rail: '#c2410c', accent: '#fde68a' },
+  { name: 'Brown', rail: '#4a2c17', accent: '#f0a04b' },
+  { name: 'Olive', rail: '#4d5b1e', accent: '#f4d35e' },
   { name: 'Forest', rail: '#173d2c', accent: '#8fd14f' },
+  { name: 'Emerald', rail: '#047857', accent: '#fde047' },
   { name: 'Teal', rail: '#0f4c5c', accent: '#ffb347' },
   { name: 'Royal blue', rail: '#1d3a8a', accent: '#ffd23f' },
+  { name: 'Indigo', rail: '#312e81', accent: '#a5b4fc' },
   { name: 'Purple', rail: '#3b1f5e', accent: '#f7b733' },
-  { name: 'Brown', rail: '#4a2c17', accent: '#f0a04b' },
+  { name: 'Magenta', rail: '#86198f', accent: '#fbcfe8' },
+  { name: 'White', rail: '#ffffff', accent: '#2b4a8b' },
+  { name: 'Light grey', rail: '#eef1f5', accent: '#1d3a8a' },
+  { name: 'Cream', rail: '#fbf3e2', accent: '#b45309' },
+  { name: 'Sky', rail: '#e0f2fe', accent: '#0369a1' },
+  { name: 'Mint', rail: '#dcfce7', accent: '#15803d' },
+  { name: 'Blush', rail: '#fde2e4', accent: '#9d174d' },
 ]);
 
 export const BUILT_IN_RAIL = '#16264a';
 export const BUILT_IN_ACCENT = '#f5a524';
+export const BUILT_IN_BUTTON = '#2b4a8b';
 
 /** '#abc' or '#aabbcc' (any case) as '#aabbcc'; anything else null. */
 export function cleanHex(v) {
@@ -143,7 +179,7 @@ export const contrast = (a, b) => { const x = luminance(a); const y = luminance(
 /** Mix toward another colour by t (0..1). */
 export const mix = (a, b, t) => { const x = toRgb(a); const y = toRgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
 
-/** The rail colour as it will be drawn: darkened, if need be, until white reads on it. */
+/** Darkened, if need be, until white writing reads on it (4.5:1). */
 export function readableRail(hex) {
   let c = cleanHex(hex);
   if (!c) return null;
@@ -151,27 +187,73 @@ export function readableRail(hex) {
   return c;
 }
 
+/** Lightened, if need be, until it reads on the dark page (dark mode links). */
+export function readableOnDark(hex, page = '#15181d') {
+  let c = cleanHex(hex);
+  if (!c) return null;
+  for (let i = 0; i < 40 && contrast(c, page) < 4.5; i += 1) c = mix(c, '#ffffff', 0.06);
+  return c;
+}
+
+/** True when dark writing reads better than white on this colour. */
+export const isLight = (hex) => contrast(hex, '#1a1a1a') > contrast(hex, '#ffffff');
+
 /** Text on the highlight: dark on a light one, white on a dark one. */
-export const inkOn = (hex) => (contrast(hex, '#1a1a1a') >= contrast(hex, '#ffffff') ? '#2a1c00' : '#ffffff');
+export const inkOn = (hex) => (isLight(hex) ? '#2a1c00' : '#ffffff');
+
+/** The four colours chosen, with null where the built-in one stands. */
+export const chosenColours = (brand) => ({
+  rail: cleanHex(brand?.rail),
+  topbar: cleanHex(brand?.topbar),
+  accent: cleanHex(brand?.accent),
+  button: cleanHex(brand?.button),
+});
+
+/** A bar's own variables: its colour, hover, hairline and writing. */
+function barVars(prefix, hex) {
+  const light = isLight(hex);
+  return {
+    light,
+    vars: {
+      [`--${prefix}`]: hex,
+      [`--${prefix}-2`]: light ? mix(hex, '#000000', 0.07) : mix(hex, '#ffffff', 0.1),
+      [`--${prefix}-line`]: light ? mix(hex, '#000000', 0.14) : mix(hex, '#ffffff', 0.18),
+      [`--${prefix}-ink`]: light ? '#111827' : '#ffffff',
+      [`--${prefix}-ink-2`]: light ? '#374151' : '#c3cfe6',
+      [`--${prefix}-ink-3`]: light ? '#5b6475' : '#93a4c4',
+    },
+  };
+}
 
 /**
- * The CSS variables the screens are drawn with, or null for the built-in look.
- * --navy-2 (hover, the open tab's row) and --navy-line (hairlines) are worked
- * out from the rail so a single colour is all anybody chooses.
+ * Everything the page needs to draw the chosen colours, or null for the
+ * built-in look: `vars` for the page in either theme, `dark` for --brand in
+ * dark mode only, and whether the side bar and top bar are light.
  */
 export function railTheme(brand) {
-  const rail = readableRail(brand?.rail);
-  const accent = cleanHex(brand?.accent);
-  if (!rail && !accent) return null;
-  const r = rail || BUILT_IN_RAIL;
-  const a = accent || BUILT_IN_ACCENT;
-  return {
-    '--navy': r,
-    '--navy-2': mix(r, '#ffffff', 0.1),
-    '--navy-line': mix(r, '#ffffff', 0.18),
-    '--gold': a,
-    '--gold-ink': inkOn(a),
+  const c = chosenColours(brand);
+  if (!c.rail && !c.topbar && !c.accent && !c.button) return null;
+  const rail = c.rail || BUILT_IN_RAIL;
+  const top = c.topbar || rail;
+  const accent = c.accent || BUILT_IN_ACCENT;
+  const r = barVars('rail', rail);
+  const t = barVars('topbar', top);
+  const navy = readableRail(rail);
+  const vars = {
+    ...r.vars,
+    ...t.vars,
+    '--navy': navy,
+    '--navy-2': mix(navy, '#ffffff', 0.1),
+    '--navy-line': mix(navy, '#ffffff', 0.18),
+    '--gold': accent,
+    '--gold-ink': inkOn(accent),
   };
+  const dark = {};
+  if (c.button) {
+    vars['--brand'] = readableRail(c.button);
+    dark['--brand'] = readableOnDark(c.button);
+  }
+  return { vars, dark, railLight: r.light, topbarLight: t.light };
 }
 
 /**

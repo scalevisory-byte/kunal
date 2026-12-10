@@ -1458,15 +1458,15 @@ export const HELP = [
     id: 'brand-and-rules',
     title: 'Our name, our logo, and the office rules',
     tab: 'admin',
-    keywords: ['brand', 'logo', 'name', 'company name', 'tagline', 'footer', 'office rules', 'rules', 'switch off', 'new client', 'another company', 'naam', 'logo badlo', 'niyam', 'new month rule', 'colour', 'color', 'side bar colour', 'sidebar color', 'theme', 'rang', 'colour badlo'],
+    keywords: ['brand', 'logo', 'name', 'company name', 'tagline', 'footer', 'office rules', 'rules', 'switch off', 'new client', 'another company', 'naam', 'logo badlo', 'niyam', 'new month rule', 'colour', 'color', 'side bar colour', 'sidebar color', 'theme', 'rang', 'colour badlo', 'top bar', 'button colour', 'header colour'],
     lines: [
       '**Admin → Brand** sets the name and logo on the sign-in page, the side rail, the staff portal, the public hiring pages and the foot of every printed report. PNG, JPG or WEBP, up to 300 KB.',
       'The logos on **offer letters** are per company and stay in **Admin → Company logos**.',
-      '**Side bar colour**, on the same panel: pick a ready set, choose your own side bar and highlight colours, or press **Take it from the logo**. The page changes as you pick; **Save colours** keeps it, **Back to the built-in navy** undoes it.',
+      '**Colours**, on the same panel: pick one of twenty-odd ready sets (dark and light), or choose your own **side bar**, **top bar**, **highlight** and **buttons & links** colours, or press **Take it from the logo**. The page changes as you pick; **Save colours** keeps it, **Back to the built-in colours** undoes it.',
       '**Admin → Office rules** lists every rule the office runs on with its switch: phone punching, the punch photo, no punch is an absence, leave without approval costs double, no out punch is a half day, leave notice, and unpaid casual and sick leave. **Open →** goes to the rule’s own screen.',
       'It also sets the **hours rule a new month opens on**. A month already open keeps its own — change that one in Settings.',
     ],
-    note: 'A switch here is the SAME switch its own screen has — one setting, two ways in. A rule marked “moves pay” asks before it changes.\n\nThe side bar\'s writing is white, so a colour too light for it is drawn a little darker - the screen says so.\n\nA brand new installation starts neutral and with every rule off. An installation that already has months keeps its name, its logo and its rules exactly as they were.',
+    note: 'A switch here is the SAME switch its own screen has — one setting, two ways in. A rule marked “moves pay” asks before it changes.\n\nA light side bar or top bar gets dark writing by itself. Buttons carry white writing, so a button colour too light for it is drawn a little darker - the screen says so.\n\nA brand new installation starts neutral and with every rule off. An installation that already has months keeps its name, its logo and its rules exactly as they were.',
   },
   {
     id: 'roles',

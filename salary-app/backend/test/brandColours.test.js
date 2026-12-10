@@ -9,8 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BOOKNFLY_BRAND, BUILT_IN_RAIL, RAIL_PRESETS, cleanHex, contrast, inkOn, logoColour,
-  normaliseBrand, railTheme, readableRail,
+  BOOKNFLY_BRAND, BUILT_IN_RAIL, RAIL_PRESETS, cleanHex, contrast, inkOn, isLight, logoColour,
+  normaliseBrand, railTheme, readableOnDark, readableRail,
 } from '../../shared/branding.js';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-colours-'));
@@ -49,20 +49,44 @@ test('a colour is tidied to #rrggbb, and anything else is not a colour', () => {
   assert.equal(normaliseBrand({ rail: 'javascript:1', accent: '#ff0' }).accent, '#ffff00');
 });
 
-test('a rail too light for white writing is darkened until it reads, a dark one is left alone', () => {
-  const pale = readableRail('#ffe08a');
-  assert.ok(contrast(pale, '#ffffff') >= 4.5, `${pale} reads`);
-  assert.notEqual(pale, '#ffe08a');
-  assert.equal(readableRail('#1d3a8a'), '#1d3a8a');
+test('a rail of any colour is drawn as chosen, with writing that reads on it', () => {
+  // v2.75.0: a light side bar is allowed - it gets dark writing instead of being darkened.
   for (const p of RAIL_PRESETS) {
-    if (p.rail) assert.equal(readableRail(p.rail), p.rail, `${p.name} is already readable`);
+    if (!p.rail) continue;
+    const t = railTheme({ rail: p.rail });
+    assert.equal(t.vars['--rail'], p.rail, `${p.name} is drawn as chosen`);
+    assert.ok(contrast(p.rail, t.vars['--rail-ink']) >= 4.5, `${p.name}: its writing reads`);
+    assert.equal(t.railLight, isLight(p.rail));
   }
+  const white = railTheme({ rail: '#ffffff' });
+  assert.equal(white.railLight, true);
+  assert.equal(white.vars['--rail-ink'], '#111827');
+  // The rest of the page that borrows the navy carries WHITE writing, so there it is darkened.
+  assert.ok(contrast(white.vars['--navy'], '#ffffff') >= 4.5);
+  assert.equal(readableRail('#1d3a8a'), '#1d3a8a');
+});
+
+test('the top bar follows the side bar unless it is given its own', () => {
+  const same = railTheme({ rail: '#5b1a24' });
+  assert.equal(same.vars['--topbar'], '#5b1a24');
+  const own = railTheme({ rail: '#5b1a24', topbar: '#e0f2fe' });
+  assert.equal(own.vars['--topbar'], '#e0f2fe');
+  assert.equal(own.topbarLight, true);
+  assert.equal(own.railLight, false);
+});
+
+test('buttons: darkened for their white writing, lightened for links in dark mode, untouched when not chosen', () => {
+  assert.equal(railTheme({ rail: '#5b1a24' }).vars['--brand'], undefined);
+  const t = railTheme({ button: '#fde047' });
+  assert.ok(contrast(t.vars['--brand'], '#ffffff') >= 4.5);
+  assert.ok(contrast(t.dark['--brand'], '#15181d') >= 4.5);
+  assert.ok(contrast(readableOnDark('#1d3a8a'), '#15181d') >= 4.5);
 });
 
 test('the highlight carries its own text colour', () => {
   assert.equal(inkOn('#f5a524'), '#2a1c00');
   assert.equal(inkOn('#1d3a8a'), '#ffffff');
-  const t = railTheme({ rail: '#5b1a24', accent: '#0a2a5a' });
+  const t = railTheme({ rail: '#5b1a24', accent: '#0a2a5a' }).vars;
   assert.equal(t['--navy'], '#5b1a24');
   assert.equal(t['--gold'], '#0a2a5a');
   assert.equal(t['--gold-ink'], '#ffffff');
@@ -112,20 +136,32 @@ test('the server keeps the colours, cleans them, refuses a bad one, and blank ha
   res = await put({ rail: 'red' });
   assert.equal(res.status, 400);
   assert.equal(db.branding().rail, '#5b1a24');
-  res = await put({ rail: null, accent: '' });
+  res = await put({ topbar: '#E0F2FE', button: '#047857' });
+  ({ brand } = await res.json());
+  assert.equal(brand.topbar, '#e0f2fe');
+  assert.equal(brand.button, '#047857');
+  assert.equal(brand.rail, '#5b1a24');
+  assert.equal((await put({ button: 'blue' })).status, 400);
+  res = await put({ rail: null, accent: '', topbar: null, button: null });
   ({ brand } = await res.json());
   assert.equal(brand.rail, null);
   assert.equal(brand.accent, null);
+  assert.equal(brand.topbar, null);
+  assert.equal(brand.button, null);
 });
 
 test('the screens read the variables, so the colours reach them', () => {
   const css = front('styles.css');
-  assert.match(css, /\.sidebar\s*\{[^}]*background:\s*var\(--navy\)/);
-  assert.match(css, /\.my-rail\s*\{[^}]*background:\s*var\(--navy\)/);
+  assert.match(css, /\.sidebar\s*\{[^}]*background:\s*var\(--rail, var\(--navy\)\)/);
+  assert.match(css, /\.my-rail\s*\{[^}]*background:\s*var\(--rail, var\(--navy\)\)/);
+  assert.match(css, /\.page > header\s*\{[^}]*background:\s*var\(--topbar, var\(--navy\)\)/);
+  assert.match(css, /html\.rail-light/);
+  assert.match(css, /html\.topbar-light/);
   assert.match(css, /\.side-nav button\.active\s*\{[^}]*color:\s*var\(--gold-ink/);
   const brand = front('brand.js');
   assert.match(brand, /paintRail\(current\)/);
-  assert.match(brand, /removeProperty/);
+  assert.match(brand, /brand-colours/);
+  assert.match(brand, /rail-light/);
   assert.equal(BUILT_IN_RAIL, '#16264a');
   assert.match(css, /--navy:\s*#16264a/);
 });

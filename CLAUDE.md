@@ -2253,6 +2253,20 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### More colours: top bar, buttons, light side bars (v2.75.0)
+
+Dinesh: *"or bhi option do colour k"*. Brand gained `topbar` (null = follows the side bar) and
+`button` (null = the built-in --brand blue); 22 ready sets including light ones (White, Light grey,
+Cream, Sky, Mint, Blush). **A light rail is no longer darkened**: the rail and top bar have their
+own variables (`--rail`, `--rail-2`, `--rail-line`, `--rail-ink`, `--rail-ink-2`, `--rail-ink-3`
+and the `--topbar-*` set) with dark writing when `isLight`, plus `html.rail-light` /
+`html.topbar-light` for the bits drawn in see-through white. **`--navy` is still darkened**
+(`readableRail`) because sub-tab pills, card heads and buttons elsewhere carry white text on it.
+`--brand` is darkened for white button text and **lightened in dark mode** (`readableOnDark`) so
+links read on the dark page - which is why `paintRail` now writes a `<style id="brand-colours">`
+with the dark-mode selectors instead of inline styles. Take it from the logo sets rail, top bar and
+buttons together.
+
 ### Side bar colours to match a logo (v2.74.0)
 
 Dinesh: *"side bar k colour change karne ka option bhi banavo / jisse logo k sath match ho sake

@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.74.0';
+export const VERSION = '2.75.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.75.0',
+    date: '10 Dec 2026',
+    title: 'More colours',
+    items: [
+      '**Admin \u2192 Brand \u2192 Colours** now has twenty-two ready sets, dark and light - black, slate, crimson, orange, olive, emerald, indigo, magenta, white, light grey, cream, sky, mint, blush and more.',
+      '**Four colours of your own**: the side bar, the **top bar** (or tick *same as side bar*), the highlight on the open tab, and **buttons & links**.',
+      '**A light side bar or top bar is allowed** and gets dark writing by itself. **Take it from the logo** now sets the side bar, the top bar and the buttons in one press.',
+    ],
+  },
   {
     version: '2.74.0',
     date: '10 Dec 2026',

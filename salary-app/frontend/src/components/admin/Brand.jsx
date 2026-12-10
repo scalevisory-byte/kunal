@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { logoOf, paintRail, setBrand, useBrand } from '../../brand.js';
 import {
-  BUILT_IN_ACCENT, BUILT_IN_RAIL, MAX_BRAND_LOGO_BYTES, RAIL_PRESETS, inkOn, logoColour, mix, readableRail,
+  BUILT_IN_ACCENT, BUILT_IN_BUTTON, BUILT_IN_RAIL, MAX_BRAND_LOGO_BYTES, RAIL_PRESETS, inkOn, isLight,
+  logoColour, readableRail,
 } from '../../../../shared/branding.js';
 
 /**
@@ -103,34 +104,36 @@ export default function Brand({ onError }) {
 }
 
 /*
- * The side bar's colours (v2.74.0): "side bar k colour change karne ka option
- * / jisse logo k sath match ho sake". Picking only previews - the whole page
- * changes as you pick, so it can be judged against the logo - and Save keeps
- * it. Leaving the panel without saving puts the saved colours back.
+ * The side bar's colours (v2.74.0, four of them since v2.75.0): "side bar k
+ * colour change karne ka option / jisse logo k sath match ho sake", then "or
+ * bhi option do colour k". Picking only previews - the whole page changes as
+ * you pick, so it can be judged against the logo - and Save keeps it. Leaving
+ * the panel without saving puts the saved colours back.
  */
+const COLOUR_KEYS = ['rail', 'topbar', 'accent', 'button'];
+const BUILT_IN = { rail: BUILT_IN_RAIL, accent: BUILT_IN_ACCENT, button: BUILT_IN_BUTTON };
+
 function RailColours({ brand, logo, busy, save, setSaid }) {
-  const [rail, setRail] = useState(brand.rail || BUILT_IN_RAIL);
-  const [accent, setAccent] = useState(brand.accent || BUILT_IN_ACCENT);
+  const savedPick = (b) => Object.fromEntries(COLOUR_KEYS.map((k) => [k, b[k] || null]));
+  const [pick, setPick] = useState(() => savedPick(brand));
   const [dirty, setDirty] = useState(false);
+  const set = (patch) => { setPick((p) => ({ ...p, ...patch })); setDirty(true); };
 
   // Preview on the real page while choosing; hand back the saved look on leave.
   useEffect(() => {
-    if (dirty) paintRail({ rail, accent });
-  }, [rail, accent, dirty]);
+    if (dirty) paintRail(pick);
+  }, [pick, dirty]);
   // Read at unmount, not captured: a save replaces the brand, and a cleanup
   // holding the old one would paint the old colours back over the new.
   const saved = useRef(brand);
   saved.current = brand;
   useEffect(() => () => paintRail(saved.current), []);
 
-  const choose = (r, a) => {
-    setRail(r || BUILT_IN_RAIL);
-    setAccent(a || BUILT_IN_ACCENT);
-    setDirty(true);
-  };
-
-  const drawn = readableRail(rail) || BUILT_IN_RAIL;
-  const darkened = drawn !== rail.toLowerCase();
+  const rail = pick.rail || BUILT_IN_RAIL;
+  const top = pick.topbar || rail;
+  const accent = pick.accent || BUILT_IN_ACCENT;
+  const button = pick.button || BUILT_IN_BUTTON;
+  const buttonDrawn = readableRail(button);
 
   const fromLogo = () => {
     if (!logo) return;
@@ -149,9 +152,8 @@ function RailColours({ brand, logo, busy, save, setSaid }) {
           setSaid('The logo has no strong colour to take - it is mostly white, black or grey. Pick one below.');
           return;
         }
-        setRail(found);
-        setDirty(true);
-        setSaid(`Taken from the logo: ${found}. Look at the page, then Save.`);
+        set({ rail: found, topbar: null, button: found });
+        setSaid(`Taken from the logo: ${found}, for the side bar, the top bar and the buttons. Look at the page, then Save colours.`);
       } catch {
         setSaid('The logo could not be read here. Pick the colour below.');
       }
@@ -161,25 +163,38 @@ function RailColours({ brand, logo, busy, save, setSaid }) {
   };
 
   const keep = async () => {
-    const r = rail.toLowerCase() === BUILT_IN_RAIL ? null : rail;
-    const a = accent.toLowerCase() === BUILT_IN_ACCENT ? null : accent;
-    await save({ rail: r, accent: a });
+    const out = {};
+    for (const k of COLOUR_KEYS) {
+      const v = pick[k] ? pick[k].toLowerCase() : null;
+      out[k] = v && BUILT_IN[k] && v === BUILT_IN[k] ? null : v;
+    }
+    await save(out);
     setDirty(false);
   };
 
-  const current = (p) => (p.rail || BUILT_IN_RAIL) === rail.toLowerCase() && (p.accent || BUILT_IN_ACCENT) === accent.toLowerCase();
+  const onPreset = (p) => (p.rail || BUILT_IN_RAIL) === rail.toLowerCase() && (p.accent || BUILT_IN_ACCENT) === accent.toLowerCase();
+
+  const colour = (label, value, onChange, extra) => (
+    <label>
+      {label}
+      <input type="color" value={value} disabled={busy} aria-label={`${label} colour`}
+        onChange={(e) => onChange(e.target.value)} />
+      {extra}
+    </label>
+  );
 
   return (
     <>
-      <h3>Side bar colour</h3>
+      <h3>Colours</h3>
       <p className="muted small">
-        The side bar, the top bar and the highlight on the tab you are on - match them to the logo.
-        The page changes as you pick; nothing is kept until <strong>Save colours</strong>.
+        The side bar, the top bar, the highlight on the tab you are on, and the buttons - match them to the
+        logo. The page changes as you pick; nothing is kept until <strong>Save colours</strong>.
       </p>
+      <p className="muted small"><strong>Ready sets</strong> - side bar and highlight together:</p>
       <div className="rail-presets">
         {RAIL_PRESETS.map((p) => (
-          <button key={p.name} type="button" className={current(p) ? 'on' : ''} disabled={busy}
-            onClick={() => choose(p.rail, p.accent)}>
+          <button key={p.name} type="button" className={onPreset(p) ? 'on' : ''} disabled={busy}
+            onClick={() => set({ rail: p.rail, accent: p.accent, topbar: null })}>
             <span className="rail-swatch" style={{ background: p.rail || BUILT_IN_RAIL }}>
               <i style={{ background: p.accent || BUILT_IN_ACCENT }} />
             </span>
@@ -188,38 +203,47 @@ function RailColours({ brand, logo, busy, save, setSaid }) {
         ))}
       </div>
       <div className="rail-pick">
-        <label>
-          Side bar
-          <input type="color" value={rail} disabled={busy} aria-label="Side bar colour"
-            onChange={(e) => { setRail(e.target.value); setDirty(true); }} />
-        </label>
-        <label>
-          Highlight
-          <input type="color" value={accent} disabled={busy} aria-label="Highlight colour"
-            onChange={(e) => { setAccent(e.target.value); setDirty(true); }} />
-        </label>
+        {colour('Side bar', rail, (v) => set({ rail: v }))}
+        {colour('Top bar', top, (v) => set({ topbar: v }), (
+          <span className="rail-same">
+            <input type="checkbox" checked={!pick.topbar} disabled={busy}
+              onChange={(e) => set({ topbar: e.target.checked ? null : top })} />
+            same as side bar
+          </span>
+        ))}
+        {colour('Highlight', accent, (v) => set({ accent: v }))}
+        {colour('Buttons & links', button, (v) => set({ button: v }), pick.button ? (
+          <button type="button" className="ghost small" disabled={busy} onClick={() => set({ button: null })}>built-in blue</button>
+        ) : null)}
         {logo ? (
           <button type="button" className="ghost" disabled={busy} onClick={fromLogo}>Take it from the logo</button>
         ) : null}
       </div>
-      {darkened ? (
-        <p className="muted small">
-          That colour is too light for the white writing on the side bar, so it is drawn a little darker
-          ({drawn}) to stay readable.
-        </p>
-      ) : null}
-      <div className="rail-preview" style={{ background: drawn }} aria-hidden="true">
-        <span style={{ color: '#fff' }}>{brand.name}</span>
-        <span className="on" style={{ background: accent, color: inkOn(accent) }}>Dashboard</span>
-        <span style={{ background: mix(drawn, '#ffffff', 0.1) }}>Salary sheet</span>
-        <span>Attendance</span>
+      <p className="muted small">
+        A light side bar or top bar gets dark writing by itself.
+        {buttonDrawn !== button.toLowerCase()
+          ? ` That button colour is too light for the white writing on a button, so buttons are drawn a little darker (${buttonDrawn}).`
+          : ''}
+      </p>
+      <div className="rail-sample" aria-hidden="true">
+        <span className="rail-sample-top" style={{ background: top, color: isLight(top) ? '#111827' : '#fff' }}>Top bar</span>
+        <span className="rail-sample-side" style={{ background: rail, color: isLight(rail) ? '#374151' : '#c3cfe6' }}>
+          <span style={{ color: isLight(rail) ? '#111827' : '#fff' }}>{brand.name}</span>
+          <span className="on" style={{ background: accent, color: inkOn(accent) }}>Dashboard</span>
+          <span>Salary sheet</span>
+          <span>Attendance</span>
+        </span>
+        <span className="rail-sample-btn" style={{ background: buttonDrawn }}>Save</span>
       </div>
       <p>
         <button className="primary" disabled={busy || !dirty} onClick={keep}>Save colours</button>{' '}
-        <button className="ghost" disabled={busy} onClick={() => choose(null, null)}>Back to the built-in navy</button>{' '}
+        <button className="ghost" disabled={busy}
+          onClick={() => set({ rail: null, topbar: null, accent: null, button: null })}>
+          Back to the built-in colours
+        </button>{' '}
         {dirty ? (
           <button className="ghost" disabled={busy}
-            onClick={() => { setRail(brand.rail || BUILT_IN_RAIL); setAccent(brand.accent || BUILT_IN_ACCENT); setDirty(false); paintRail(brand); }}>
+            onClick={() => { setPick(savedPick(brand)); setDirty(false); paintRail(brand); }}>
             Undo
           </button>
         ) : null}

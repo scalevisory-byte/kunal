@@ -23,15 +23,29 @@ setFallbackCompany(current.company);
  * follow them. Nothing chosen = the variables are taken off again and the
  * stylesheet's own navy and gold stand.
  */
-const RAIL_VARS = ['--navy', '--navy-2', '--navy-line', '--gold', '--gold-ink'];
 export function paintRail(brand) {
   try {
-    const style = document.documentElement.style;
+    const root = document.documentElement;
+    let tag = document.getElementById('brand-colours');
     const theme = railTheme(brand);
-    for (const k of RAIL_VARS) {
-      if (theme && theme[k]) style.setProperty(k, theme[k]);
-      else style.removeProperty(k);
+    root.classList.toggle('rail-light', Boolean(theme?.railLight));
+    root.classList.toggle('topbar-light', Boolean(theme?.topbarLight));
+    if (!theme) {
+      tag?.remove();
+      return;
     }
+    if (!tag) {
+      tag = document.createElement('style');
+      tag.id = 'brand-colours';
+    }
+    // Last in <head>, so it outranks the stylesheet's own :root at the same strength.
+    document.head.appendChild(tag);
+    const list = (vars) => Object.entries(vars).map(([k, v]) => `${k}: ${v};`).join(' ');
+    const dark = Object.keys(theme.dark).length
+      ? `@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { ${list(theme.dark)} } }
+:root[data-theme='dark'] { ${list(theme.dark)} }`
+      : '';
+    tag.textContent = `:root { ${list(theme.vars)} }\n${dark}`;
   } catch {
     /* no document while testing */
   }
