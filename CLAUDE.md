@@ -2253,6 +2253,23 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The punch card's time, five and a half hours early (v2.76.1)
+
+HR, off a phone punch at the Vesu office: *"time wrong kr rha hai"* - the card read "Punched
+in at 04:57" for a 10:27 punch. `PunchNow.jsx`'s `clock` sliced the stored ISO stamp, which is
+UTC - exactly what `localStamp`'s own comment says nothing may do. The roll-up onto `in_time`
+was always right (`minutesOf` reads through `getHours()`, local on the server), so only the
+card and its "Punches today" list were wrong. `clock` now goes through `localStamp`;
+`backend/test/punchCardTime.test.js` runs under `TZ=Asia/Kolkata` and sweeps `frontend/src`
+for any `.slice(11, 16|19)` not on a `localStamp(...)` line. **If the server's own Windows zone
+were UTC the stored in time would be wrong too** - checking the grid for that day settles it.
+Also: the rail reads `v… · updated <build stamp>` (HR read the build stamp as today's date),
+and the joining form starts on the company when there is only one.
+HR's "employee add nhi ho rha hai" was NOT reproduced: the form saves once Company is picked
+(Employment tab) and Mobile, Alternate mobile and Personal email are filled; Save draft needs
+only a name and a company. Their screenshot was the Employees page with the staff Excel import
+showing nothing to write - the file or the video is needed to say more.
+
 ### Leave from before the app (v2.76.0) — `shared/leaveCarriedIn.js`, `LeaveCarriedIn.jsx`
 
 Dinesh sent `leave.xlsx` ("Person" / "Leave till November", 66 people, figures like 8.29):

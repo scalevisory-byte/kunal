@@ -857,7 +857,7 @@ function Shell() {
               >
                 {hasNews(seenVersion, edition) ? <span className="pip" /> : null}
                 <span>
-                  v{VERSION} · {BUILT_ON}
+                  v{VERSION} · updated {BUILT_ON}
                 </span>
               </button>
               {/*

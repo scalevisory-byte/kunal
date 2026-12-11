@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
-const clock = (iso) => String(iso || '').slice(11, 16);
+import { localStamp } from '../../../shared/punchClock.js';
+
+/*
+ * THE TIME AS THE PHONE'S OWN CLOCK SHOWED IT.
+ *
+ * A punch's `at` is an ISO stamp, which is UTC. This used to cut the time
+ * straight out of the string, so a punch at 10:27 in India read "Punched in
+ * at 04:57" - five and a half hours early, on the one line somebody reads to
+ * check the punch went in. The attendance itself was right (the roll-up reads
+ * the stamp through getHours()); only this card was wrong. localStamp is the
+ * one converter, and it runs here in the browser's own zone.
+ */
+const clock = (iso) => localStamp(iso).slice(11, 16);
 
 /*
  * WHERE THEY ARE, AND IF NOT, WHY NOT.

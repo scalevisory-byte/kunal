@@ -62,7 +62,10 @@ export default function EmployeeForm({
   onClose,
 }) {
   const [form, setForm] = useState(() => ({
-    company_id: companyId || '',
+    /* An office with one company has only one answer, and making somebody
+       find it on the second tab after a refusal is how "employee add nahi
+       ho raha" gets reported. Several companies still start blank. */
+    company_id: companyId || (companies.length === 1 ? companies[0].id : ''),
     payment_mode: 'Bank',
     nationality: 'Indian',
     perm_same: true,

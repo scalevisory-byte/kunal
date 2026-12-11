@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.76.0';
+export const VERSION = '2.76.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.76.1',
+    date: '11 Dec 2026',
+    title: 'The punch card shows the right time',
+    items: [
+      'A punch from a phone read **5½ hours early** on its own card — a punch at 10:27 said "Punched in at 04:57". The card now shows the phone’s own time. **The attendance itself was always right**; only the card was wrong.',
+      'The date under the version in the side bar now reads **updated …**: it is when this copy of the app was installed, not today’s date and time.',
+      'Add employee starts on the company when the office has only one.',
+    ],
+  },
   {
     version: '2.76.0',
     date: '10 Dec 2026',

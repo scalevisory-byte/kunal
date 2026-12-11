@@ -179,7 +179,7 @@ test('the build stamp and the version are both on the rail', () => {
   const app = src('App.jsx');
   // The version says which release; the build stamp says which COPY of it -
   // the figure that settles "the update did not take".
-  assert.match(app, /v\{VERSION\} · \{BUILT_ON\}/);
+  assert.match(app, /v\{VERSION\} · updated \{BUILT_ON\}/);
   assert.match(app, /className="side-version"/);
   assert.match(app, /className="side-help"/);
   // A help dot must never take the app down in a private window.
