@@ -20,10 +20,23 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.76.1';
+export const VERSION = '2.77.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.0',
+    date: '12 Dec 2026',
+    title: 'A new look for the dashboard',
+    items: [
+      'The dashboard has a fresh look: frosted cards on a soft blue background, in your own brand colours, with a dark version.',
+      'Every tile now has a **small line** showing that figure over the last **7, 30 or 90 days**: pick the window at the top. A chip beside the number says whether the daily average went **up or down** against the same number of days before. It is green when that is good news and red when it is not.',
+      'The daily attendance chart shows the same window, with the window before it as a **dashed line** to compare against.',
+      'A new **What stands out** card picks out the best and lowest days, anything that moved, who was late most often this month and the overtime in the window. Tap a line to open the list behind it.',
+      'A day nothing was marked on is a **gap**, never a nought, and no figure anybody is paid has changed.',
+      'The "over their leave entitlement" warning no longer counts people who were never given an entitlement for that leave type.',
+    ],
+  },
   {
     version: '2.76.1',
     date: '11 Dec 2026',

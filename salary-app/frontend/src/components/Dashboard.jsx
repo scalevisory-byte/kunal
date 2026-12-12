@@ -23,6 +23,15 @@ import StarOfMonth from './StarOfMonth.jsx';
 import { appraisalKindLabel } from '../../../shared/appraisal.js';
 import { dayStats } from '../../../shared/frontOffice.js';
 import { hoursForEmployee, shiftTimesFor } from '../../../shared/lateEarly.js';
+import {
+  WINDOWS,
+  bestAndWorst,
+  changeOf,
+  chipTone,
+  cleanWindow,
+  totalOf,
+  windowDates,
+} from '../../../shared/dashWindow.js';
 
 /**
  * The month at a glance, on one screen.
@@ -120,6 +129,23 @@ export default function Dashboard({
   const [sort, setSort] = useState({ by: '', dir: 1 });
   /* Which way the attendance trend is read: by day, by month, or by company. */
   const [trendBy, setTrendBy] = useState('daily');
+  /* The window the tiles' sparklines and the daily chart cover. A desk's
+     own convenience, so it is remembered in this browser only - wrapped,
+     because a private window throws on even touching storage. */
+  const [win, setWin] = useState(() => {
+    try {
+      return cleanWindow(localStorage.getItem('dash.window'));
+    } catch {
+      return cleanWindow(null);
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('dash.window', String(win));
+    } catch {
+      /* nothing to do: the window simply is not remembered */
+    }
+  }, [win]);
   /* The register's own company and department narrowing, and its page. */
   const [regCompany, setRegCompany] = useState('');
   /*
@@ -374,181 +400,12 @@ export default function Dashboard({
    * usual start, so a day nobody clocked simply cannot answer it - and says so
    * rather than reporting nobody late.
    */
-  const roll = useMemo(() => {
-    if (!period) return null;
-    const standard = shiftOfMonth(period);
-    // The month's own grace, so the roll call calls somebody late exactly when
-    // the payroll would charge them for it.
-    const grace = standard.grace;
-
-    const out = {
-      present: [], absent: [], leave: [], halfDay: [], holiday: [], sunday: [],
-        unmarked: [], late: [], early: [], overtime: [], short: [], clocked: 0,
-        /* Clocked in and never clocked out: a day whose hours cannot be worked
-           out at all until somebody says when they left. */
-        noClockOut: [],
-        /* Clock hours actually worked on this day, across everybody. */
-        workedMinutes: 0,
-        /*
-         * The uniform check.
-         *
-         * `atWork` is who there is anything to check - present, a half day, or
-         * in on a Sunday or a holiday. There is no uniform to inspect on
-         * somebody who was not there, so an absence is never "not in uniform".
-         */
-        atWork: [], outOfUniform: [], uniformProper: 0, uniformChecked: 0,
-        // People judged against a shift of their own rather than the office day.
-        ownShift: 0,
-        /*
-         * WHO IS NOT ON THIS DAY'S ROLL, and why.
-         *
-         * Somebody who left mid-month stays on the month's payroll - they are
-         * owed for the part they worked - and so was listed here as absent
-         * every morning for the rest of it. Dinesh: *"isme left wale bhi aa
-         * rahe he absent me"*: seventeen under Absent, where HR's own message
-         * had ten.
-         *
-         * Kept, with the reason, rather than dropped: a list that silently
-         * got shorter reads as people going missing. Nothing here touches
-         * what their last month pays.
-         */
-        gone: [],
-      };
-
-      for (const row of rows) {
-        const staff = onStaffThatDay(row, { year: period.year, month: period.month, day: shownDay });
-        if (!staff.on) {
-          out.gone.push({ id: row.employee_id, employee_name: row.employee_name, why: staff.why });
-          continue;
-        }
-        const entry = row.attendance?.[shownDay];
-        const times = typeof entry === 'object' && entry ? entry : {};
-        const code = (typeof entry === 'object' ? entry?.code : entry) || '';
-        const minutes = Number(times.minutes) || 0;
-        const person = {
-          id: row.employee_id,
-          employee_name: row.employee_name,
-          company_name: row.company_name,
-          code,
-          minutes,
-          in_time: times.in_time || '',
-          out_time: times.out_time || '',
-          // Why they were not at work, and whether somebody allowed it. Both
-          // live on the attendance day itself. `approved` is three-state: null
-          // is "nobody has decided", which is not "not approved".
-          reason: times.reason || '',
-          approved: times.approved === undefined ? null : times.approved,
-          // Was this person in proper uniform. null is "nobody looked", which
-          // is not "turned up wrong".
-          uniform: times.uniform === undefined ? null : times.uniform,
-          employee_code: row.employee_code || '',
-          department: row.department || '',
-          /* What the clock says, or null for a day nobody clocked - which is
-             "not known", not "worked none of it". */
-          workedMinutes: readTimes(times, { deductLunch: !period.lunch_paid }).worked,
-        };
-
-        if (!code) out.unmarked.push(person);
-        else if (code === 'A' || code === 'AD' || code === 'UL') out.absent.push(person);
-        else if (code === 'CL' || code === 'SL' || code === 'PL') out.leave.push(person);
-        else if (code === 'HF') out.halfDay.push(person);
-        else if (code === 'PH') out.holiday.push(person);
-        else if (code === 'S') out.sunday.push(person);
-        else out.present.push(person);
-
-        if (parseTime(times.in_time) !== null) {
-          out.clocked++;
-          if (parseTime(times.out_time) === null) out.noClockOut.push(person);
-        }
-        /* THE MONTH'S OWN LUNCH SETTING. These two were the last pair left
-           reading the default - on a month with the break inside the paid day
-           the roll call reported every nine-hour day as 8h 20m, and the day's
-           total hours with it. Same miss as the Time tab in v2.0.0. */
-        const workedToday = readTimes(times, { deductLunch: !period.lunch_paid }).worked;
-        if (workedToday !== null && workedToday > 0) out.workedMinutes += workedToday;
-        if (judgedOnTime(code)) {
-          /*
-           * THEIR OWN SHIFT, not the office's.
-           *
-           * This judged everybody against the office day, so a shift typed on
-           * somebody's record moved their payslip and changed nothing here -
-           * which is what HR reported. On an evening shift it is worse than
-           * wrong: they read as hours late every day.
-           */
-          const shift = shiftTimesFor(row, standard);
-          /* How many are NOT on the office day, so the footnote below cannot
-             state one pair of times as though it applied to everybody. */
-          if (shift.in !== standard.in_time || shift.out !== standard.out_time) out.ownShift++;
-          if (isLateIn(times, { start: shift.in, grace })) {
-            out.late.push({ ...person, lateBy: lateByMinutes(times, { start: shift.in }) });
-          }
-          if (isEarlyOut(times, { end: shift.out, grace })) out.early.push(person);
-        }
-        // Overtime and short hours are the day's own minutes, whether they came
-        // off the clock or were typed straight onto the grid.
-        if (minutes > 0) out.overtime.push(person);
-        if (minutes < 0) out.short.push(person);
-
-        if (code && WORKED_MARKS.has(code)) {
-          out.atWork.push(person);
-          if (person.uniform === true) out.uniformProper++;
-          if (person.uniform !== null) out.uniformChecked++;
-          if (person.uniform === false) out.outOfUniform.push(person);
-        }
-      }
-
-      out.atWork.sort((a, b) =>
-        String(a.employee_name || '').localeCompare(String(b.employee_name || ''))
-      );
-      out.late.sort((a, b) => b.lateBy - a.lateBy);
-      out.overtime.sort((a, b) => b.minutes - a.minutes);
-      out.short.sort((a, b) => a.minutes - b.minutes);
-      /*
-       * The headcount, and the day accounted for.
-       *
-       * Every person on the visible payroll lands in exactly one of the seven
-       * buckets - the classification above is a single if/else chain - so these
-       * add up by construction rather than by hope. `accounted` is asserted in
-       * a test, because a bucket added later and not shown is precisely the
-       * fault this is here to stop.
-       */
-      /* On the staff THAT day - somebody who had left is in no bucket, so
-         counting them here would break the sum the test below asserts. */
-      out.people = rows.length - out.gone.length;
-      out.accounted =
-        out.present.length + out.absent.length + out.leave.length + out.halfDay.length +
-        out.holiday.length + out.sunday.length + out.unmarked.length;
-
-      /*
-       * Attendance for the DAY, by the report's own rule: out of the people who
-       * were expected, not out of the staff list. A weekly off and a paid
-       * holiday are in neither half - nobody failed to attend them - and a half
-       * day is half a day lost. A day nobody has marked is "not known", never
-       * 100%.
-       */
-      out.rate = (() => {
-        /*
-         * One day's marks, counted the way a month's are - each person keeps
-         * their own code, so CL/SL/PL land in paid-time-off and AD in absence,
-         * rather than being folded into a bucket the rule does not know.
-         */
-        const counts = {};
-        const add = (code) => { if (code) counts[code] = (counts[code] || 0) + 1; };
-        for (const group of [out.present, out.absent, out.leave, out.halfDay, out.holiday, out.sunday]) {
-          for (const p of group) add(p.code);
-        }
-        const pct = attendancePercent([{ mark_counts: counts }]);
-        return pct === null ? '—' : `${Math.round(pct)}%`;
-      })();
-
-      return {
-        ...out,
-        startsAt: standard.in_time,
-        endsAt: standard.out_time,
-        grace,
-        dayHours: Number(period.hours_per_day) || 9,
-      };
-    }, [rows, shownDay, period]);
+  /* One function decides what a day was, so the roll call, the tiles'
+     sparklines and the window chart cannot disagree about a day. */
+  const roll = useMemo(
+    () => (period ? classifyDay(rows, period, shownDay) : null),
+    [rows, shownDay, period]
+  );
 
     /*
      * The month, day by day.
@@ -869,7 +726,15 @@ export default function Dashboard({
     // The register sends quotas and days taken; the balance is the difference,
     // worked out the same way the Leave tab does.
     const overLeave = useMemo(
-      () => leave.filter((r) => LEAVE_TYPES.some((t) => (r.taken?.[t.code] || 0) > (r.quotas?.[t.code] || 0))),
+      () =>
+        leave.filter((r) =>
+          /* A type nobody was given an entitlement for is not "over" it -
+             measured against nil, anybody who took one day was flagged. The
+             leave register learnt this in v1.79; this list had not. */
+          LEAVE_TYPES.some(
+            (t) => (r.quotas?.[t.code] || 0) > 0 && (r.taken?.[t.code] || 0) > (r.quotas?.[t.code] || 0)
+          )
+        ),
       [leave]
     );
 
@@ -1192,6 +1057,61 @@ export default function Dashboard({
    * The trend, in whichever of the three readings is asked for. One figure,
    * three ways of cutting it - never three different figures.
    */
+  /*
+   * THE WINDOW, DAY BY DAY: the last 7, 30 or 90 days and the same number
+   * before them. Each day is `classifyDay` - the roll call's own rule - over
+   * the people on screen in that day's own month, so it can reach back into
+   * the months the trend already loaded. A month that is not loaded, or a day
+   * nothing is marked on, is NOT KNOWN: a gap, never a nought.
+   */
+  const series = useMemo(() => {
+    if (!period || !payroll) return null;
+    const narrow = (list) =>
+      (list || [])
+        .filter((row) => !companyId || row.company_id === companyId)
+        .filter((row) => !dept || ((row.department || '').trim() || 'Not set') === dept);
+    const months = new Map();
+    for (const h of history) {
+      if (h?.period) months.set(`${h.period.year}-${h.period.month}`, { period: h.period, rows: narrow(h.rows) });
+    }
+    months.set(`${period.year}-${period.month}`, { period, rows });
+    /* Ends on the day the roll call shows - but never after today, so a
+       window does not count days that have not happened. */
+    let end = new Date(period.year, period.month - 1, shownDay);
+    const today = new Date();
+    const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const monthStart = new Date(period.year, period.month - 1, 1);
+    if (end > todayDate && todayDate >= monthStart) end = todayDate;
+    const points = windowDates(end, win).map((d) => {
+      const m = months.get(`${d.year}-${d.month}`);
+      const base = {
+        ...d,
+        label: `${d.day} ${MONTHS[d.month - 1].slice(0, 3)}`,
+        current: d.year === period.year && d.month === period.month,
+        known: false,
+      };
+      if (!m || !m.rows.length) return base;
+      const r = classifyDay(m.rows, m.period, d.day);
+      if (!r.people || r.unmarked.length === r.people) return base;
+      return {
+        ...base,
+        known: true,
+        rate: r.rateValue,
+        present: r.present.length,
+        absent: r.absent.length,
+        leave: r.leave.length,
+        late: r.late.length,
+        early: r.early.length,
+        overtime: r.overtime.length,
+        short: r.short.length,
+        unmarked: r.unmarked.length,
+        overtimeMinutes: r.overtime.reduce((n, p) => n + (p.minutes || 0), 0),
+        note: `${r.present.length} in, ${r.absent.length} absent`,
+      };
+    });
+    return { current: points.slice(win), before: points.slice(0, win) };
+  }, [period, payroll, history, rows, shownDay, win, companyId, dept]);
+
   const trendPoints = useMemo(() => {
     if (trendBy === 'monthly') {
       return history.map((h) => {
@@ -1213,13 +1133,23 @@ export default function Dashboard({
     }
     /* Daily: this month, day by day. A day nobody marked is null, which the
        chart draws as a gap rather than as a zero. */
+    if (series) {
+      /* Only a day of the month on screen can move the roll call to it. */
+      return series.current.map((p, i) => ({
+        label: p.label,
+        value: p.known ? p.rate : null,
+        day: p.current ? p.day : null,
+        note: p.known ? p.note : 'nothing marked',
+        compare: series.before[i]?.known ? series.before[i].rate : null,
+      }));
+    }
     return daily.map((d) => ({
       label: String(d.day),
       value: d.rate,
       day: d.day,
       note: d.marked ? `${d.present} in, ${d.absent} absent` : 'nothing marked',
     }));
-  }, [trendBy, daily, history, companies, companyId]);
+  }, [trendBy, daily, history, companies, companyId, series]);
 
 
     /*
@@ -1503,6 +1433,89 @@ export default function Dashboard({
     { key: 'unmarked', icon: 'calendar', tile: 't3', label: 'Not marked', value: roll.unmarked.length, caption: pct(roll.unmarked.length), roll: 'unmarked' },
   ];
 
+  /*
+   * Each tile's line over the window, and how far its daily average moved
+   * against the window before. The staff tile keeps its headcount against last
+   * month instead - a headcount does not have a "per day".
+   */
+  for (const k of kpis) {
+    if (!k.roll || !series) continue;
+    k.spark = series.current.map((p) => (p.known ? p[k.key] : null));
+    const change = changeOf(series.current, series.before, k.key);
+    k.chip = change === null ? null : { change, tone: chipTone(k.key, change) };
+  }
+
+  /*
+   * WHAT STANDS OUT - a few lines picked out of figures already on this page,
+   * each one saying where it came from. It assembles; it works nothing out
+   * that a tile or a list below does not already show.
+   */
+  const standsOut = (() => {
+    const out = [];
+    if (!series) return out;
+    const { best, worst } = bestAndWorst(series.current);
+    const windowWords = `the last ${win} days`;
+    if (best) {
+      out.push({
+        key: 'best',
+        tone: 'good',
+        icon: 'attendance',
+        text: `Best day: ${best.label}, ${Math.round(best.rate)}% attendance`,
+        day: best.current ? best.day : null,
+      });
+    }
+    if (worst && best && worst.label !== best.label) {
+      out.push({
+        key: 'worst',
+        tone: 'bad',
+        icon: 'alert',
+        text: `Lowest day: ${worst.label}, ${Math.round(worst.rate)}% attendance`,
+        day: worst.current ? worst.day : null,
+      });
+    }
+    for (const [key, word] of [['late', 'Late arrivals'], ['absent', 'Absences']]) {
+      const change = changeOf(series.current, series.before, key);
+      if (change === null || Math.abs(change) < 5) continue;
+      out.push({
+        key: `chg-${key}`,
+        tone: chipTone(key, change),
+        icon: key === 'late' ? 'clock' : 'people',
+        text: `${word} ${change > 0 ? 'up' : 'down'} ${Math.abs(change)}% a day against the ${win} days before`,
+        roll: key,
+      });
+    }
+    const mostLate = [...monthly].sort((a, b) => b.late - a.late)[0];
+    if (mostLate && mostLate.late >= 3) {
+      out.push({
+        key: 'most-late',
+        tone: 'bad',
+        icon: 'clock',
+        text: `${mostLate.employee_name} late ${mostLate.late} times this month`,
+        roll: 'late',
+      });
+    }
+    if (overLeave.length > 0) {
+      out.push({
+        key: 'leave',
+        tone: 'bad',
+        icon: 'calendar',
+        text: `${overLeave.length} over their leave entitlement`,
+        go: 'leave',
+      });
+    }
+    const otMinutes = totalOf(series.current, 'overtimeMinutes');
+    if (otMinutes > 0) {
+      out.push({
+        key: 'ot',
+        tone: 'flat',
+        icon: 'clock',
+        text: `${formatDuration(otMinutes)} of overtime across ${windowWords}`,
+        roll: 'overtime',
+      });
+    }
+    return out;
+  })();
+
   const actionGroups = actionCenter(alerts, queues);
 
   /*
@@ -1545,6 +1558,18 @@ export default function Dashboard({
         {dept ? (
           <button className="ghost tiny" onClick={() => setDept('')}>clear</button>
         ) : null}
+        <span className="time-seg dash-window" role="group" aria-label="Window">
+          {WINDOWS.map((n) => (
+            <button
+              key={n}
+              className={win === n ? 'on' : undefined}
+              onClick={() => setWin(n)}
+              title={`The tiles' lines and the daily chart cover the last ${n} days`}
+            >
+              {n}D
+            </button>
+          ))}
+        </span>
         <span className="muted small">
           {rows.length} staff{dept ? ` in ${dept}` : ''}
           {companyName ? ` · ${companyName}` : ''} — every figure below follows these filters
@@ -1566,7 +1591,17 @@ export default function Dashboard({
               <span className="kpi-label">{k.label}</span>
             </span>
             <span className="kpi-body">
-              <span className="kpi-value">{k.value}</span>
+              <span className="kpi-valrow">
+                <span className="kpi-value">{k.value}</span>
+                {k.chip ? (
+                  <span
+                    className={`kpi-chip ${k.chip.tone}`}
+                    title={`Average a day over the last ${win} days, against the ${win} days before`}
+                  >
+                    {k.chip.change > 0 ? '↗' : k.chip.change < 0 ? '↘' : '→'} {Math.abs(k.chip.change)}%
+                  </span>
+                ) : null}
+              </span>
               <span className="kpi-caption">
                 {k.caption}
                 {/* Only when there IS a month before to compare against -
@@ -1582,14 +1617,15 @@ export default function Dashboard({
                 ) : null}
               </span>
             </span>
+            {k.spark ? <Sparkline values={k.spark} /> : null}
           </button>
         ))}
       </div>
 
-      <div className={`dash-3${departments.length > 1 ? '' : ' two'}`}>
+      <div className="dash-hero">
         <div className="pcard">
           <div className="pcard-head">
-            <Glyph name="chart" size={16} />
+            <Glyph name="bars" size={16} />
             Attendance trend
             <span className="spacer" />
             {[['daily', 'Daily'], ['monthly', 'Monthly'], ['company', 'Company']].map(([key, label]) => (
@@ -1611,13 +1647,59 @@ export default function Dashboard({
               */}
             <LineChart
               points={trendPoints}
+              compare={trendBy === 'daily' && series}
               onPoint={(p) => {
                 if (trendBy === 'daily' && p.day) setDay(p.day);
                 if (trendBy === 'monthly' && p.periodId && onPeriod) onPeriod(p.periodId);
               }}
             />
+            {trendBy === 'daily' && series ? (
+              <p className="chart-key muted small">
+                <span className="key-now" /> the last {win} days
+                <span className="key-was" /> the {win} days before
+                <span> · a gap is a day nothing was marked</span>
+              </p>
+            ) : null}
           </div>
         </div>
+
+        <div className="pcard stands-out">
+          <div className="pcard-head">
+            <Glyph name="alert" size={16} />
+            What stands out
+          </div>
+          <div className="pcard-body">
+            {standsOut.length ? (
+              <ul className="so-list">
+                {standsOut.map((item) => (
+                  <li key={item.key}>
+                    <button
+                      className={`so-item ${item.tone}`}
+                      onClick={() => {
+                        if (item.day) setDay(item.day);
+                        if (item.roll) openRoll(item.roll);
+                        else if (item.go) onGo(item.go);
+                      }}
+                    >
+                      <span className="so-icon">
+                        <Glyph name={item.icon} size={14} />
+                      </span>
+                      <span>{item.text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">
+                Nothing stands out yet. Once a few days are marked, the best and lowest days and
+                anything that has moved show here.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className={`dash-3${departments.length > 1 ? ' two' : ' one'}`}>
 
         <div className="pcard">
           <div className="pcard-head">
@@ -3374,6 +3456,237 @@ function exportRegister(listed, period, day) {
 }
 
 /**
+ * WHAT ONE DAY WAS, for the people on screen.
+ *
+ * The roll call reads it for the day it is showing, and the tiles' sparklines
+ * and the window chart read it for every day of the window, so a tile, the
+ * line under it and the table below cannot give three answers about one day.
+ */
+function classifyDay(rows, period, shownDay) {
+    const standard = shiftOfMonth(period);
+    // The month's own grace, so the roll call calls somebody late exactly when
+    // the payroll would charge them for it.
+    const grace = standard.grace;
+
+    const out = {
+      present: [], absent: [], leave: [], halfDay: [], holiday: [], sunday: [],
+        unmarked: [], late: [], early: [], overtime: [], short: [], clocked: 0,
+        /* Clocked in and never clocked out: a day whose hours cannot be worked
+           out at all until somebody says when they left. */
+        noClockOut: [],
+        /* Clock hours actually worked on this day, across everybody. */
+        workedMinutes: 0,
+        /*
+         * The uniform check.
+         *
+         * `atWork` is who there is anything to check - present, a half day, or
+         * in on a Sunday or a holiday. There is no uniform to inspect on
+         * somebody who was not there, so an absence is never "not in uniform".
+         */
+        atWork: [], outOfUniform: [], uniformProper: 0, uniformChecked: 0,
+        // People judged against a shift of their own rather than the office day.
+        ownShift: 0,
+        /*
+         * WHO IS NOT ON THIS DAY'S ROLL, and why.
+         *
+         * Somebody who left mid-month stays on the month's payroll - they are
+         * owed for the part they worked - and so was listed here as absent
+         * every morning for the rest of it. Dinesh: *"isme left wale bhi aa
+         * rahe he absent me"*: seventeen under Absent, where HR's own message
+         * had ten.
+         *
+         * Kept, with the reason, rather than dropped: a list that silently
+         * got shorter reads as people going missing. Nothing here touches
+         * what their last month pays.
+         */
+        gone: [],
+      };
+
+      for (const row of rows) {
+        const staff = onStaffThatDay(row, { year: period.year, month: period.month, day: shownDay });
+        if (!staff.on) {
+          out.gone.push({ id: row.employee_id, employee_name: row.employee_name, why: staff.why });
+          continue;
+        }
+        const entry = row.attendance?.[shownDay];
+        const times = typeof entry === 'object' && entry ? entry : {};
+        const code = (typeof entry === 'object' ? entry?.code : entry) || '';
+        const minutes = Number(times.minutes) || 0;
+        const person = {
+          id: row.employee_id,
+          employee_name: row.employee_name,
+          company_name: row.company_name,
+          code,
+          minutes,
+          in_time: times.in_time || '',
+          out_time: times.out_time || '',
+          // Why they were not at work, and whether somebody allowed it. Both
+          // live on the attendance day itself. `approved` is three-state: null
+          // is "nobody has decided", which is not "not approved".
+          reason: times.reason || '',
+          approved: times.approved === undefined ? null : times.approved,
+          // Was this person in proper uniform. null is "nobody looked", which
+          // is not "turned up wrong".
+          uniform: times.uniform === undefined ? null : times.uniform,
+          employee_code: row.employee_code || '',
+          department: row.department || '',
+          /* What the clock says, or null for a day nobody clocked - which is
+             "not known", not "worked none of it". */
+          workedMinutes: readTimes(times, { deductLunch: !period.lunch_paid }).worked,
+        };
+
+        if (!code) out.unmarked.push(person);
+        else if (code === 'A' || code === 'AD' || code === 'UL') out.absent.push(person);
+        else if (code === 'CL' || code === 'SL' || code === 'PL') out.leave.push(person);
+        else if (code === 'HF') out.halfDay.push(person);
+        else if (code === 'PH') out.holiday.push(person);
+        else if (code === 'S') out.sunday.push(person);
+        else out.present.push(person);
+
+        if (parseTime(times.in_time) !== null) {
+          out.clocked++;
+          if (parseTime(times.out_time) === null) out.noClockOut.push(person);
+        }
+        /* THE MONTH'S OWN LUNCH SETTING. These two were the last pair left
+           reading the default - on a month with the break inside the paid day
+           the roll call reported every nine-hour day as 8h 20m, and the day's
+           total hours with it. Same miss as the Time tab in v2.0.0. */
+        const workedToday = readTimes(times, { deductLunch: !period.lunch_paid }).worked;
+        if (workedToday !== null && workedToday > 0) out.workedMinutes += workedToday;
+        if (judgedOnTime(code)) {
+          /*
+           * THEIR OWN SHIFT, not the office's.
+           *
+           * This judged everybody against the office day, so a shift typed on
+           * somebody's record moved their payslip and changed nothing here -
+           * which is what HR reported. On an evening shift it is worse than
+           * wrong: they read as hours late every day.
+           */
+          const shift = shiftTimesFor(row, standard);
+          /* How many are NOT on the office day, so the footnote below cannot
+             state one pair of times as though it applied to everybody. */
+          if (shift.in !== standard.in_time || shift.out !== standard.out_time) out.ownShift++;
+          if (isLateIn(times, { start: shift.in, grace })) {
+            out.late.push({ ...person, lateBy: lateByMinutes(times, { start: shift.in }) });
+          }
+          if (isEarlyOut(times, { end: shift.out, grace })) out.early.push(person);
+        }
+        // Overtime and short hours are the day's own minutes, whether they came
+        // off the clock or were typed straight onto the grid.
+        if (minutes > 0) out.overtime.push(person);
+        if (minutes < 0) out.short.push(person);
+
+        if (code && WORKED_MARKS.has(code)) {
+          out.atWork.push(person);
+          if (person.uniform === true) out.uniformProper++;
+          if (person.uniform !== null) out.uniformChecked++;
+          if (person.uniform === false) out.outOfUniform.push(person);
+        }
+      }
+
+      out.atWork.sort((a, b) =>
+        String(a.employee_name || '').localeCompare(String(b.employee_name || ''))
+      );
+      out.late.sort((a, b) => b.lateBy - a.lateBy);
+      out.overtime.sort((a, b) => b.minutes - a.minutes);
+      out.short.sort((a, b) => a.minutes - b.minutes);
+      /*
+       * The headcount, and the day accounted for.
+       *
+       * Every person on the visible payroll lands in exactly one of the seven
+       * buckets - the classification above is a single if/else chain - so these
+       * add up by construction rather than by hope. `accounted` is asserted in
+       * a test, because a bucket added later and not shown is precisely the
+       * fault this is here to stop.
+       */
+      /* On the staff THAT day - somebody who had left is in no bucket, so
+         counting them here would break the sum the test below asserts. */
+      out.people = rows.length - out.gone.length;
+      out.accounted =
+        out.present.length + out.absent.length + out.leave.length + out.halfDay.length +
+        out.holiday.length + out.sunday.length + out.unmarked.length;
+
+      /*
+       * Attendance for the DAY, by the report's own rule: out of the people who
+       * were expected, not out of the staff list. A weekly off and a paid
+       * holiday are in neither half - nobody failed to attend them - and a half
+       * day is half a day lost. A day nobody has marked is "not known", never
+       * 100%.
+       */
+      out.rate = (() => {
+        /*
+         * One day's marks, counted the way a month's are - each person keeps
+         * their own code, so CL/SL/PL land in paid-time-off and AD in absence,
+         * rather than being folded into a bucket the rule does not know.
+         */
+        const counts = {};
+        const add = (code) => { if (code) counts[code] = (counts[code] || 0) + 1; };
+        for (const group of [out.present, out.absent, out.leave, out.halfDay, out.holiday, out.sunday]) {
+          for (const p of group) add(p.code);
+        }
+        const pct = attendancePercent([{ mark_counts: counts }]);
+        /* The number as well as the words, for the window chart - which must
+           not parse "96%" back out of a string. */
+        out.rateValue = pct;
+        return pct === null ? '—' : `${Math.round(pct)}%`;
+      })();
+
+      return {
+        ...out,
+        startsAt: standard.in_time,
+        endsAt: standard.out_time,
+        grace,
+        dayHours: Number(period.hours_per_day) || 9,
+      };
+}
+
+/**
+ * A tile's line over the window. A day nothing was marked on is a gap - the
+ * line stops and starts again - never a drop to nought. Drawn in the tile's
+ * own colour (`currentColor`), so a brand's colours reach it.
+ */
+function Sparkline({ values }) {
+  const real = values.filter((v) => v !== null && v !== undefined);
+  if (real.length < 2) return <span className="kpi-spark empty" aria-hidden="true" />;
+  const W = 120;
+  const H = 30;
+  const hi = Math.max(...real, 1);
+  const x = (i) => (i * W) / Math.max(1, values.length - 1);
+  const y = (v) => H - 2 - (v / hi) * (H - 4);
+  const runs = [];
+  let run = [];
+  values.forEach((v, i) => {
+    if (v === null || v === undefined) {
+      if (run.length > 1) runs.push(run);
+      run = [];
+    } else run.push([x(i), y(v)]);
+  });
+  if (run.length > 1) runs.push(run);
+  return (
+    <svg className="kpi-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      {runs.map((r, i) => (
+        <g key={i}>
+          <path
+            d={`M${r[0][0]},${H} L${r.map(([a, b]) => `${a},${b}`).join(' L')} L${r[r.length - 1][0]},${H} Z`}
+            fill="currentColor"
+            fillOpacity="0.14"
+          />
+          <polyline
+            points={r.map(([a, b]) => `${a},${b}`).join(' ')}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/**
  * A line of attendance over time.
  *
  * Inline SVG, no charting library - the whole of what this needs is a
@@ -3386,12 +3699,15 @@ function exportRegister(listed, period, day) {
  * nobody reads a half-height point as 50%. And a point with nothing marked
  * is a GAP in the line, not a zero - zero would read as "nobody came in".
  */
-function LineChart({ points, onPoint, height = 190 }) {
+function LineChart({ points, onPoint, compare = false, height = 190 }) {
   const real = points.filter((p) => p.value !== null);
+  /* The window before, dashed, day for day - drawn only on the daily view. */
+  const before = compare ? points.map((p) => (p.compare === undefined ? null : p.compare)) : [];
   if (real.length < 2) {
     return <p className="muted small">Not enough marked days yet to draw a line.</p>;
   }
-  const lo = Math.max(0, Math.floor(Math.min(...real.map((p) => p.value)) / 5) * 5 - 5);
+  const floorOf = [...real.map((p) => p.value), ...before.filter((v) => v !== null)];
+  const lo = Math.max(0, Math.floor(Math.min(...floorOf) / 5) * 5 - 5);
   const hi = 100;
   const W = 760;
   const H = height;
@@ -3415,6 +3731,17 @@ function LineChart({ points, onPoint, height = 190 }) {
     }
   });
   if (run.length > 1) runs.push(run);
+  const beforeRuns = [];
+  let brun = [];
+  before.forEach((v, i) => {
+    if (v === null) {
+      if (brun.length > 1) beforeRuns.push(brun);
+      brun = [];
+    } else {
+      brun.push([x(i), y(v)]);
+    }
+  });
+  if (brun.length > 1) beforeRuns.push(brun);
 
   const ticks = [lo, Math.round((lo + hi) / 2), hi];
   return (
@@ -3426,6 +3753,18 @@ function LineChart({ points, onPoint, height = 190 }) {
             {t}%
           </text>
         </g>
+      ))}
+      {beforeRuns.map((r, i) => (
+        <polyline
+          key={`b${i}`}
+          points={r.map(([px, py]) => `${px},${py}`).join(' ')}
+          fill="none"
+          stroke="var(--muted)"
+          strokeOpacity="0.7"
+          strokeWidth="1.6"
+          strokeDasharray="5 5"
+          strokeLinejoin="round"
+        />
       ))}
       {runs.map((r, i) => (
         <polyline

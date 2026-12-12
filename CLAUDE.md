@@ -2253,6 +2253,35 @@ releases I had just shipped.
   two topics share an id or a title**. Second time for this exact drift (the onboarding topic in
   v1.81), which is why it is a test now rather than a note.
 
+### The dashboard's glass look, a window and What stands out (v2.77.0)
+
+Dinesh sent an Instagram "Admin Dashboard" design (frosted cards, sparklines, % chips, 7D/30D/90D,
+this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow.js`, `classifyDay`
++ `Sparkline` in `Dashboard.jsx`, the scoped CSS block at the end of `styles.css`.
+
+- **`classifyDay(rows, period, day)` is the roll call's own body moved to module level**, so the
+  roll call, every tile's sparkline and the window chart read ONE rule about what a day was. It
+  also returns `rateValue` (the number) so nothing parses "96%" back out of a string.
+- **The window** (`win`, 7/30/90, default 30, localStorage wrapped) ends on the roll call's day,
+  never after today, and reaches into earlier months through `history` (already loaded, `sync=false`
+  except the current month), narrowed by company AND department like `rows`. A month not loaded, or
+  a day with nothing marked, is `known: false` - a gap, left out of every average.
+- **A chip is stated only when the window before has a marked day and a non-zero average**
+  (`changeOf`); `chipTone` says whether up is good (present), bad (absent/late/early/short/unmarked)
+  or neither (leave/overtime). The staff tile keeps its headcount-vs-last-month instead.
+- The daily trend uses the window, with the window before dashed (`compare` prop on `LineChart`);
+  only a day of the month on screen carries `day`, so only those move the roll call.
+- **What stands out** assembles: best/lowest day, late/absence change (|change| >= 5%), most often
+  late this month (`monthly`, >= 3), over-leave, overtime in the window. Nothing on it moves pay.
+- **Fixed on the way:** `Glyph name="chart"` never existed, so the trend card's head icon had
+  always been blank (a test now checks every icon the dashboard names exists in `icons.jsx`); and
+  the dashboard's `overLeave` measured against an unset quota of 0 - the v1.79 lesson - so every
+  leave-taker was "over". It now ignores a type with no entitlement.
+- **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
+  span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
+  Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
+  The `const lo = Math.max(0, Math.floor` line is pinned by a test; keep it on one line.
+
 ### The punch card's time, five and a half hours early (v2.76.1)
 
 HR, off a phone punch at the Vesu office: *"time wrong kr rha hai"* - the card read "Punched
