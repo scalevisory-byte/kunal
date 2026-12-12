@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.1';
+export const VERSION = '2.79.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.2',
+    date: '12 Dec 2026',
+    title: 'Rejoin, from where you are already looking',
+    items: [
+      'Somebody who has left can now be rejoined from **three more places**: the **rejoin** button beside the *left* tag on the staff list (tick *Show people who have left*), the **Rejoin** button at the top of their own record, and the existing **rejoin** on their line under **Past employees**. Typing their name in **Add employee** still offers *Rejoin … instead*.',
+      'All of them open the same rejoin box, so nothing works differently whichever way in is used. No figure changed.',
+    ],
+  },
   {
     version: '2.79.1',
     date: '12 Dec 2026',

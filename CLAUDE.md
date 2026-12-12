@@ -6714,6 +6714,11 @@ code, no PAN/UAN/bank/documents, two payslips).
 - `/employees/:id/record` carries `stints`. Not yet drawn on the record itself (the history note says it).
 - Days before a mid-month rejoin are paid unless marked - same as any new joiner; the dialog says so.
 
+- **v2.79.2, *"rejoin ka option kaha he"*:** his rail still read v2.78.4, so the rejoin update
+  was simply not installed. Two more ways in anyway: a **rejoin** button beside the *left* pill on the
+  staff list row (when people who have left are shown), and **Rejoin** in the employee record's header
+  when `hasLeftNow`. Both open the same `RejoinDialog`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { todayIso } from '../../../shared/today.js';
+import { hasLeftNow } from '../../../shared/rejoin.js';
 import { STANDALONE, api } from '../api.js';
 import OnboardingChecklist from './OnboardingChecklist.jsx';
 import SalaryStructure from './SalaryStructure.jsx';
@@ -170,7 +172,7 @@ const JUMPS = [
   ['history', 'History'],
 ];
 
-export default function EmployeeProfile({ employee, companies, employees: allEmployees = [], onPatch, onClose }) {
+export default function EmployeeProfile({ employee, companies, employees: allEmployees = [], onPatch, onClose, onRejoin }) {
   const designations = useDesignations(allEmployees);
   const [draft, setDraft] = useState(employee);
   /*
@@ -374,6 +376,14 @@ export default function EmployeeProfile({ employee, companies, employees: allEmp
           </div>
           <div className="no-print">
             {saving && <span className="pill saving">Saving…</span>}
+            {/* Somebody who left is opened from Past employees or a search
+                for their name - which is where a person coming back is
+                looked for, so the way back in is on their record too. */}
+            {onRejoin && hasLeftNow(employee, todayIso()) ? (
+              <button className="primary" onClick={() => onRejoin(employee)}>
+                Rejoin
+              </button>
+            ) : null}{' '}
             <button onClick={onClose}>Close</button>
           </div>
         </div>
