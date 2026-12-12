@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.2';
+export const VERSION = '2.77.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.3',
+    date: '12 Dec 2026',
+    title: 'The top bar, as glass too',
+    items: [
+      'The bar across the top of every page now matches the side bar: a see-through pane in your own top bar colour, running into your highlight colour, with a soft shine, a thin light edge and rounded corners, floating beside the side bar.',
+      'On a phone it stays edge to edge. The staff portal\'s bar is frosted, so the page shows through it softly as it scrolls. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.2',
     date: '12 Dec 2026',

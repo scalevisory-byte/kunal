@@ -2288,6 +2288,10 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   both float 0.6rem off the edges with 20px corners (`@media (min-width: 821px)` / `761px`, the
   drawer breakpoints); on a phone they stay the full-height drawer. `html.rail-light` has its own
   lighter background and black-tinted edge/hover so dark writing stays readable.
+- **v2.77.3, *"top bar bhi glass jaisa banavo"*:** `.page > header` gets the same glass block
+  (gradient of `--topbar` into `--brand`, sheen, `--glass-edge`, blur), floating 0.6rem with 18px
+  corners from 821px up, edge to edge on a phone; `html.topbar-light` has its own lighter version.
+  The staff portal's white sticky `.my-top` is frosted (surface 78% + blur).
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
