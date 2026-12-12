@@ -2292,6 +2292,11 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   (gradient of `--topbar` into `--brand`, sheen, `--glass-edge`, blur), floating 0.6rem with 18px
   corners from 821px up, edge to edge on a phone; `html.topbar-light` has its own lighter version.
   The staff portal's white sticky `.my-top` is frosted (surface 78% + blur).
+- **v2.77.4, *"baki sab cards bhi glass jaisa banavo"*:** `body` gets a fixed brand/gold wash and
+  `.card`, `.pcard`, `.ao-kpi` become 74% surface with a light edge and soft shadow (dark: 72%,
+  white 10% edge). **Deliberately no backdrop-filter on these**: over a smooth wash a blur shows
+  nothing, and on a card holding a long table it only slows scrolling. The print block forces them
+  back to plain white. `.my-shell` is transparent so the staff portal gets the wash too.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

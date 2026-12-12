@@ -2140,6 +2140,7 @@ a.button-like:hover { color: var(--text); background: var(--line-soft); }
 
 @media print {
   body { background: #fff; }
+  .card, .pcard, .ao-kpi { background: #fff !important; box-shadow: none !important; }
 
   /* The privacy notice prints on its own: the page behind it stays off the paper. */
   body:has(.pn-backdrop) > #root { display: none !important; }
@@ -8269,4 +8270,59 @@ html.topbar-light .page > header {
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--navy, #16264a) 8%, transparent);
+}
+
+/* ---- every other card, as glass (v2.77.4) ----
+ * Glass needs something behind it, so the page itself gets a soft wash of
+ * the brand colour and the highlight, fixed while the page scrolls. Every
+ * card then becomes a see-through pane with a light edge and a soft shadow.
+ * No blur on these: over a smooth wash a blur shows nothing, and on a card
+ * holding a long table it would only slow the scroll on an office PC. The
+ * dashboard's own section keeps its stronger look (its rules are narrower).
+ */
+body {
+  background:
+    radial-gradient(60rem 40rem at 100% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 65%),
+    radial-gradient(50rem 36rem at 0% 100%, color-mix(in srgb, var(--gold, #f5a524) 8%, transparent), transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 5%, var(--bg)), var(--bg));
+  background-attachment: fixed;
+}
+.my-shell { background: transparent; }
+.card, .pcard, .ao-kpi {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  border-color: color-mix(in srgb, #ffffff 70%, var(--line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 80%, transparent),
+    0 8px 24px color-mix(in srgb, var(--navy, #16264a) 7%, transparent);
+}
+.card .card, .card .pcard { box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body {
+    background:
+      radial-gradient(60rem 40rem at 100% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%),
+      radial-gradient(50rem 36rem at 0% 100%, color-mix(in srgb, var(--gold, #f5a524) 6%, transparent), transparent 65%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  :root:not([data-theme='light']) .card,
+  :root:not([data-theme='light']) .pcard,
+  :root:not([data-theme='light']) .ao-kpi {
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    border-color: color-mix(in srgb, #ffffff 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+}
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(60rem 40rem at 100% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%),
+    radial-gradient(50rem 36rem at 0% 100%, color-mix(in srgb, var(--gold, #f5a524) 6%, transparent), transparent 65%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-theme='dark'] .card,
+:root[data-theme='dark'] .pcard,
+:root[data-theme='dark'] .ao-kpi {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-color: color-mix(in srgb, #ffffff 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
 }

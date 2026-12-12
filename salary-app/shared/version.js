@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.3';
+export const VERSION = '2.77.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.4',
+    date: '12 Dec 2026',
+    title: 'Every card, as glass',
+    items: [
+      'The page now sits on a soft wash of your brand colour, and every card on every tab is a see-through pane over it, with a light edge and a soft shadow, so the whole app matches the dashboard, side bar and top bar.',
+      'Works in light and dark mode. Printed pages still come out on plain white. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.3',
     date: '12 Dec 2026',
