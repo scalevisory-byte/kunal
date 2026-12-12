@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.5';
+export const VERSION = '2.77.6';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.6',
+    date: '12 Dec 2026',
+    title: 'Input boxes, as glass',
+    items: [
+      'Text boxes, dropdowns and note boxes are now see-through panes with a light edge, turning a shade more solid while you type in them.',
+      'Tick boxes, the salary sheet cells and other boxes with a look of their own keep it. Dropdown lists still open on a solid background. Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.5',
     date: '12 Dec 2026',

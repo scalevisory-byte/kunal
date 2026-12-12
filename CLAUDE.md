@@ -2304,6 +2304,11 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   `:where(...)`** so they keep `button`'s specificity: `:root:not([data-theme='light']) button` is
   (0,2,1) and beat `button.ghost` and `button.primary`. Base hover is `button:where(:hover...)` so it
   cannot override the primary's colour.
+- **v2.77.6, *"input box bhi glass jaisa banavo"*:** text boxes, selects and textareas are 62% surface
+  with a white-mixed edge, 88% while focused; checkbox/radio/range/color/file excluded inside `:where`.
+  Same rules as the buttons: everything at `input` specificity, no shadow, no blur. `select option` is
+  kept solid (the browser draws that list). Bare `textarea` gained the input's border/radius/padding
+  and focus ring - it had no global rule before.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

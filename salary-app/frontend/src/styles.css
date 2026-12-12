@@ -8390,3 +8390,63 @@ button.primary:hover:not(:disabled) {
     linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, transparent), transparent 62%),
     color-mix(in srgb, var(--surface) 80%, transparent);
 }
+
+/* ---- input boxes, as glass (v2.77.6) ----
+ * Text boxes, dropdowns and text areas become see-through panes with a light
+ * edge, turning a shade more solid while somebody types in them. A tick box,
+ * a radio button, a colour or file picker and a slider keep the browser's
+ * own look. Every selector keeps the specificity of `input` (the type list
+ * and the dark-mode switch sit inside :where), so a box with a look of its
+ * own - the salary sheet's cells, the inline pickers - keeps it. No blur and
+ * no shadow: a page can hold hundreds of boxes, and a shadow would land on
+ * every one that only sets its own background. Print still shows a box as
+ * the text it holds (the print block).
+ */
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])),
+select, textarea {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  border-color: color-mix(in srgb, #ffffff 55%, var(--line));
+}
+textarea {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, #ffffff 55%, var(--line));
+  border-radius: 7px;
+  padding: 0.35rem 0.5rem;
+  max-width: 100%;
+}
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])):where(:focus),
+select:where(:focus), textarea:where(:focus) {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+/* The list a dropdown opens is drawn by the browser; it must stay solid. */
+select option { background: var(--surface); color: var(--text); }
+textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])),
+  :where(:root:not([data-theme='light'])) select,
+  :where(:root:not([data-theme='light'])) textarea {
+    background: color-mix(in srgb, var(--surface) 58%, transparent);
+    border-color: color-mix(in srgb, #ffffff 12%, transparent);
+  }
+  :where(:root:not([data-theme='light'])) input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])):where(:focus),
+  :where(:root:not([data-theme='light'])) select:where(:focus),
+  :where(:root:not([data-theme='light'])) textarea:where(:focus) {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+  }
+}
+:where(:root[data-theme='dark']) input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])),
+:where(:root[data-theme='dark']) select,
+:where(:root[data-theme='dark']) textarea {
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  border-color: color-mix(in srgb, #ffffff 12%, transparent);
+}
+:where(:root[data-theme='dark']) input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])):where(:focus),
+:where(:root[data-theme='dark']) select:where(:focus),
+:where(:root[data-theme='dark']) textarea:where(:focus) {
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
