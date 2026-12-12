@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.9';
+export const VERSION = '2.78.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.78.0',
+    date: '12 Dec 2026',
+    title: 'Chips, badges and the rest, as glass',
+    items: [
+      'Status badges (pending, approved, rejected, paid and the rest) are now glass tinted in their own colour, so each still reads at a glance. Filter chips are see-through pills, with the chosen one in a pale brand glow.',
+      'Notices, the message in the corner, the staff portal\'s cards, the first-run setup screen and the sign-in card are glass too, so the whole app now has one look.',
+      'Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.9',
     date: '12 Dec 2026',

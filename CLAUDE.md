@@ -2325,6 +2325,13 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   which would otherwise win) is a glossy navy gradient with a glow. `.time-seg` gets a glass track and
   a glossy brand `.on`. The light hover rule is (0,4,1), so the dark hover needs its own `:where` rule or
   hovering in dark mode flashes the light sheen.
+- **v2.78.0, *"chips aur badges bhi glass jaisa banavo / ek sath sab banavo na"*:** `.pill`/`.tag`
+  are tinted from `color-mix(in srgb, currentColor 10%, transparent)` plus a sheen, so every status keeps
+  its own colour with nothing re-chosen; `.ad-role` keeps its colours and gains a sheen; `.chip` is the
+  button glass, `.chip.active/.on` a pale brand pane with a glow (`.chip.active.bad` stays plain).
+  `.banner`, `.my-card`, `.setup-card` are panes; `.notify-bar` and `.signin-card` are blurred (one each
+  on screen). The sign-in card keeps its own `--signin-card` token in dark mode. With this the whole
+  app is glass: rail, top bar, dashboard, cards, buttons, inputs, tables, dialogs, tabs, chips.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
