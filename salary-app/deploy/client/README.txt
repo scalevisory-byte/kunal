@@ -59,6 +59,25 @@ It copies the database first, keeps the previous version to roll back to,
 and restarts. Your data is not touched.
 
 
+A WEB ADDRESS (OPTIONAL)
+------------------------
+
+To open the HRMS from outside the office (phones, staff signing in from
+home) it can be put on an address such as  https://hrms.yourcompany.com
+through a Cloudflare tunnel. Nothing is opened on the office router.
+
+1. In Cloudflare (the account that holds your domain):
+   Zero Trust -> Networks -> Tunnels -> Create a tunnel -> Cloudflared.
+   Add a Public Hostname:  hrms / your domain / HTTP / localhost:3002
+   (use the port INSTALL.ps1 printed). Copy the token (starts eyJ).
+2. Right-click DOMAIN.ps1 -> "Run with PowerShell". Type the address,
+   paste the token. It starts its own tunnel and tells you when it is live.
+   It needs the setup zip that carries tunnel\cloudflared.exe.
+3. Once your own login works on the new address, run RETIRE-KEY.ps1.
+
+The office address (http://OFFICE-PC:3002) keeps working as before.
+
+
 YOUR DATA - BACK IT UP
 ----------------------
 

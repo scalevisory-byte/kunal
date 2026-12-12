@@ -8,6 +8,9 @@
 #
 #   ./deploy/make-bundle.sh            -> dist/BNFHRMS.zip            (BOOKNFLY's own)
 #   ./deploy/make-bundle.sh --client   -> dist/HRMS-setup-v<ver>.zip  (any other client)
+#   ./deploy/make-bundle.sh --client --domain
+#                                      -> dist/HRMS-setup-v<ver>-domain.zip  (also carries
+#                                         cloudflared.exe, for DOMAIN.ps1 to put it on a web address)
 #
 # The two differ only in EDITION.txt, which the Windows scripts read for the
 # service name, the port, whether there is a public address, and whether other
@@ -29,12 +32,17 @@
 set -euo pipefail
 
 EDITION="bnf"
+DOMAIN="no"
 for a in "$@"; do
   case "$a" in
     --client) EDITION="client" ;;
-    *) echo "unknown option: $a (only --client)"; exit 2 ;;
+    --domain) DOMAIN="yes" ;;
+    *) echo "unknown option: $a (only --client, --domain)"; exit 2 ;;
   esac
 done
+if [ "$DOMAIN" = "yes" ] && [ "$EDITION" != "client" ]; then
+  echo "--domain is for a client copy (BOOKNFLY's own uses TUNNEL.ps1)"; exit 2
+fi
 
 NODE_VER="v22.13.1"      # ABI 127, which is what the prebuilt binary below is for
 NODE_ABI="127"
@@ -70,7 +78,7 @@ if [ -n "$newest_src" ]; then
 fi
 
 VER="$(node -p "require('fs').readFileSync('$HERE/shared/version.js','utf8').match(/VERSION\\s*=\\s*'([^']+)'/)[1]")"
-if [ "$EDITION" = "client" ]; then TOP="HRMS"; ZIP="HRMS-setup-v${VER}.zip"; else TOP="BNFHRMS"; ZIP="BNFHRMS.zip"; fi
+if [ "$EDITION" = "client" ]; then TOP="HRMS"; ZIP="HRMS-setup-v${VER}.zip"; [ "$DOMAIN" = "yes" ] && ZIP="HRMS-setup-v${VER}-domain.zip"; else TOP="BNFHRMS"; ZIP="BNFHRMS.zip"; fi
 
 say "Staging the app"
 B="$WORK/$TOP"
@@ -108,7 +116,15 @@ file "$B/node/node.exe" | grep -q "MS Windows" || { echo "that is not a Windows 
 say "Scripts and the guide"
 if [ "$EDITION" = "client" ]; then
   for f in INSTALL START STOP UPDATE RETIRE-KEY; do cp "$HERE/deploy/windows-local/$f.ps1" "$B/"; done
+  cp "$HERE/deploy/client/DOMAIN.ps1" "$B/"
   cp "$HERE/deploy/client/README.txt" "$B/README.txt"
+  if [ "$DOMAIN" = "yes" ]; then
+    # cloudflared, so DOMAIN.ps1 needs nothing downloaded on the client's PC.
+    mkdir -p "$B/tunnel"
+    curl -fsSL -o "$B/tunnel/cloudflared.exe" \
+      "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+    file "$B/tunnel/cloudflared.exe" | grep -q "MS Windows" || { echo "that is not a Windows cloudflared.exe"; exit 1; }
+  fi
   printf 'Name=HRMS\r\nTaskName=HRMS\r\nPublicUrl=\r\nPort=3002\r\nLan=yes\r\n' > "$B/EDITION.txt"
   if grep -rli 'booknfly' "$B"/*.txt >/dev/null 2>&1; then echo "the client README names BOOKNFLY"; exit 1; fi
 else

@@ -6719,6 +6719,23 @@ code, no PAN/UAN/bank/documents, two payslips).
   staff list row (when people who have left are shown), and **Rejoin** in the employee record's header
   when `hasLeftNow`. Both open the same `RejoinDialog`.
 
+### Arrohan's HRMS, and a client's own web address (v2.79.3)
+
+Dinesh: *"ABHI ARROHA HRMS SETUP KARNA HE"*. Asked, he chose:
+- a **separate HRMS**, with its own database, brand and logins;
+- running on **Arrohan's own PC**;
+- **with a domain**.
+
+The client zip had no way onto the internet, so this release adds one:
+- `deploy/client/DOMAIN.ps1` ships in every client zip. It reads `TaskName` from EDITION.txt and the port from `.env`, then asks for the address and the token.
+- It runs its own `<TaskName>-Tunnel` task and writes only `PUBLIC_URL`.
+- It names nobody and touches no other tunnel. It is tested for ASCII, structure, and no service commands.
+- `make-bundle.sh --client --domain` also bundles `tunnel\cloudflared.exe`, fetched from Cloudflare's GitHub releases and checked as a Windows binary. The result is `HRMS-setup-v<ver>-domain.zip` (76 MB).
+
+**`setSessionCookie` now adds Secure when `res.req.secure`** (trust proxy reads cloudflared's X-Forwarded-Proto), not only under `SECURE_COOKIES`. One install then works on https AND on the office's http address. BOOKNFLY keeps `SECURE_COOKIES=true`, so nothing there moves.
+
+Arrohan is a fresh install, so it starts a **30-day trial**. Dinesh makes its key himself in Licence-Maker. The existing Arrohan ERP tunnel is `erp.arrohanliving.in`, so `hrms.arrohanliving.in` is the likely address. That domain's Cloudflare account must hold the new tunnel. **Not confirmed.**
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

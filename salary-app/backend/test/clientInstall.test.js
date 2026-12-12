@@ -214,7 +214,7 @@ function* shipped(dir) {
 }
 
 test('nothing that ships to a client names BOOKNFLY staff', () => {
-  const files = [...shipped('shared'), ...shipped('backend/src'), ...shipped('frontend/src'), 'deploy/client/README.txt',
+  const files = [...shipped('shared'), ...shipped('backend/src'), ...shipped('frontend/src'), 'deploy/client/README.txt', 'deploy/client/DOMAIN.ps1',
     ...['INSTALL', 'UPDATE', 'START', 'STOP', 'RETIRE-KEY'].map((f) => `deploy/windows-local/${f}.ps1`)];
   const found = [];
   for (const f of files) {
@@ -222,4 +222,50 @@ test('nothing that ships to a client names BOOKNFLY staff', () => {
     for (const w of words) if (STAFF_WORDS.has(hashOf(w))) found.push(`${f}: ${w}`);
   }
   assert.deepEqual(found, []);
+});
+
+/*
+ * A client's own web address (v2.79.3). Asked for setting up Arrohan's HRMS on
+ * its own PC with a domain: the client zip had no way onto the internet at all.
+ */
+test('DOMAIN.ps1 ships in every client zip; cloudflared only with --domain', () => {
+  const client = bundle.slice(bundle.indexOf('if [ "$EDITION" = "client" ]; then\n  for f in'), bundle.indexOf('\nelse\n  cp "$HERE/deploy/windows-local/"*.ps1'));
+  assert.match(client, /cp "\$HERE\/deploy\/client\/DOMAIN\.ps1" "\$B\/"/);
+  assert.match(client, /if \[ "\$DOMAIN" = "yes" \]; then[\s\S]*cloudflared\.exe[\s\S]*MS Windows/);
+  assert.match(bundle, /--domain is for a client copy/, 'BOOKNFLY\'s own zip keeps TUNNEL.ps1 and nothing else');
+  assert.match(bundle, /ZIP="HRMS-setup-v\$\{VER\}-domain\.zip"/);
+});
+
+test('DOMAIN.ps1 is the client\'s, touches only its own tunnel, and holds together', () => {
+  const s = read('deploy/client/DOMAIN.ps1');
+  assert.deepEqual(psProblems(s, 'DOMAIN.ps1'), []);
+  assert.ok(![...s].some((c) => c.charCodeAt(0) > 127), 'plain ASCII');
+  assert.ok(!/booknfly|bnf|dinesh|arrohan|scalevisory|senacanton/i.test(s), 'names nobody');
+  assert.match(s, /EDITION\.txt/, 'the app task comes from the edition');
+  assert.match(s, /\$TunnelTask = \$AppTask \+ '-Tunnel'/);
+  assert.match(s, /PORT\\s\*=/, 'the port comes from the install');
+  // Nothing belonging to another tunnel: no service commands, no config file.
+  assert.ok(!/Stop-Service|Start-Service|Restart-Service|service install|config\.yml'/.test(s));
+  // Only its own task is ever replaced.
+  assert.match(s, /Unregister-ScheduledTask -TaskName \$TunnelTask/);
+  assert.ok(!/Unregister-ScheduledTask -TaskName \$AppTask/.test(s));
+  // It sets PUBLIC_URL and leaves SECURE_COOKIES alone, so the office http address keeps signing in.
+  assert.match(s, /PUBLIC_URL=https:/);
+  assert.ok(!/SECURE_COOKIES=true/.test(s));
+});
+
+test('the sign-in cookie is Secure over https by itself, and not over plain http', async () => {
+  // auth.js opens the database, so it gets one of its own, removed after.
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'domain-cookie-'));
+  process.env.DATA_DIR = dir;
+  test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { setSessionCookie } = await import('../src/auth.js');
+  const cookieFor = (secure) => {
+    const out = [];
+    setSessionCookie({ req: { secure }, append: (_k, v) => out.push(v) }, 'tok');
+    return out[0];
+  };
+  assert.match(cookieFor(true), /; Secure$/);
+  assert.ok(!/Secure/.test(cookieFor(false)), 'the office http address must keep signing in');
 });

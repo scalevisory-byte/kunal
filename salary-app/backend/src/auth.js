@@ -149,7 +149,11 @@ export function setSessionCookie(res, token) {
   ];
   // Only over https, because a Secure cookie on a plain-http address is a
   // cookie the browser silently drops - which reads as "login does not work".
-  if (config.secureCookies) bits.push('Secure');
+  // SECURE_COOKIES forces it; otherwise a page that came in over https (a
+  // tunnel says so in X-Forwarded-Proto, and 'trust proxy' is on) gets it by
+  // itself, so one install can be reached on its web address AND on the
+  // office's plain http address without either sign-in breaking.
+  if (config.secureCookies || res.req?.secure) bits.push('Secure');
   res.append('set-cookie', bits.join('; '));
 }
 

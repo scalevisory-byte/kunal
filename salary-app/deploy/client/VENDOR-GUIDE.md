@@ -31,6 +31,19 @@ It carries no BOOKNFLY data (the build refuses to ship `backend/data`), no tunne
 
 The install starts on a **30-day trial**, with everything switched on.
 
+### A web address for a client
+
+`bash deploy/make-bundle.sh --client --domain` -> `dist/HRMS-setup-v<version>-domain.zip`. It is the same zip with `tunnel\cloudflared.exe` inside (~76 MB instead of ~20 MB). After installing:
+1. In the Cloudflare account that holds **their** domain, create a tunnel. Give it a Public Hostname `hrms / their domain / HTTP / localhost:<port INSTALL printed>`, then copy the token (`eyJ...`).
+2. On their PC, right-click `DOMAIN.ps1` -> *Run with PowerShell*. Type the address and paste the token. It then:
+   - makes a task `HRMS-Tunnel`;
+   - writes `PUBLIC_URL`;
+   - restarts the HRMS;
+   - tests the address.
+3. Once the owner's own login works on the address, run `RETIRE-KEY.ps1`.
+
+The office's `http://PC:port` keeps working. The sign-in cookie is marked Secure only on https requests, so `SECURE_COOKIES` stays off.
+
 ## 3. Give them a licence
 
 1. On their PC go to Admin → Licence → **Copy details for your supplier**. They can also do this themselves and WhatsApp it to you.

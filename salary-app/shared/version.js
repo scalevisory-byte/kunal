@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.2';
+export const VERSION = '2.79.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.3',
+    date: '12 Dec 2026',
+    title: 'Putting an install on its own web address',
+    items: [
+      'A copy installed on an office PC can now be opened from outside the office as well, on an address such as **https://hrms.yourcompany.com**, through a Cloudflare tunnel. **DOMAIN.ps1** in the install folder asks for the address and the tunnel token, starts a tunnel of its own and says when it is live. Nothing is opened on the office router.',
+      'The office address (**http://PC-name:port**) keeps working beside it: signing in is now marked secure only when the page arrives over https, so neither address breaks the other.',
+    ],
+  },
   {
     version: '2.79.2',
     date: '12 Dec 2026',
