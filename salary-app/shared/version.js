@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.78.1';
+export const VERSION = '2.78.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.78.2',
+    date: '12 Dec 2026',
+    title: 'A lighter staff portal',
+    items: [
+      'The staff portal\'s dashboard was on a deep navy background that read too dark. It is now a pale wash of your brand colour, with the cards a shade more solid so they still stand out. Dark mode is unchanged. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.78.1',
     date: '12 Dec 2026',

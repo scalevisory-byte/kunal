@@ -2339,6 +2339,9 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   `--text` (and its `.muted`) or the menu reads white on white. **Found on the way:** `.my-card header`
   took the global page `header` rule - sticky, a white strip, a rule and page padding - on every
   portal card since it was built; reset to a plain row.
+- **v2.78.2, *"ye colour bahut dark ho raha he"*** (about the portal screenshots): `.my-dash` is now a
+  pale brand wash (brand 42% → 4% into white) instead of the office dashboard's deep navy, cards 80%
+  surface. The OFFICE dashboard keeps its deep gradient (he approved that one) - offered, not changed.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

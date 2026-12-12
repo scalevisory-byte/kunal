@@ -8801,20 +8801,23 @@ table.sheet .row-no { background: color-mix(in srgb, var(--line-soft) 93%, var(-
  * bar colour chosen in Brand still gets dark writing here too.
  */
 .my-dash {
-  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
-  --glass-line: color-mix(in srgb, #ffffff 65%, transparent);
+  /* v2.78.2, "ye colour bahut dark ho raha he": the office dashboard's deep
+     navy was too heavy for the staff page, so it is a pale wash of the brand
+     colour instead, and the cards are a shade more solid to stand off it. */
+  --glass: color-mix(in srgb, var(--surface) 80%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 80%, transparent);
   display: flex; flex-direction: column; gap: 0.9rem;
   background:
-    radial-gradient(42rem 22rem at 85% 8%, color-mix(in srgb, #ffffff 22%, transparent), transparent 70%),
-    radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 70%),
+    radial-gradient(42rem 22rem at 85% 8%, color-mix(in srgb, #ffffff 55%, transparent), transparent 70%),
+    radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%),
     linear-gradient(135deg,
-      var(--navy, #16264a) 0%,
-      var(--brand) 32%,
-      color-mix(in srgb, var(--brand) 42%, #ffffff) 70%,
-      color-mix(in srgb, var(--brand) 12%, #ffffff) 100%);
+      color-mix(in srgb, var(--brand) 42%, #ffffff) 0%,
+      color-mix(in srgb, var(--brand) 24%, #ffffff) 40%,
+      color-mix(in srgb, var(--brand) 10%, #ffffff) 75%,
+      color-mix(in srgb, var(--brand) 4%, #ffffff) 100%);
   border-radius: 22px;
   padding: 1rem;
-  box-shadow: 0 20px 60px color-mix(in srgb, var(--navy, #16264a) 22%, transparent);
+  box-shadow: 0 16px 44px color-mix(in srgb, var(--navy, #16264a) 12%, transparent);
 }
 .my-dash .card, .my-dash .my-card {
   background: var(--glass);
