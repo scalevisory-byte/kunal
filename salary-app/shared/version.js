@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.6';
+export const VERSION = '2.77.7';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.7',
+    date: '12 Dec 2026',
+    title: 'Tables, as glass',
+    items: [
+      'The frame round each table and its rows are now see-through, so a table reads as part of the glass card it sits on, and the header and total rows carry a light sheen of your brand colour.',
+      'The parts that stay in place while you scroll (the header, the totals, the name column and the row numbers) are deliberately kept solid, so the rows never show through them. Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.6',
     date: '12 Dec 2026',
