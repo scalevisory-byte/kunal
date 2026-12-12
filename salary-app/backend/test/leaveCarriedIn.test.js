@@ -222,3 +222,11 @@ test('the Balances screen has the way in, beside the year', () => {
   const yearly = fs.readFileSync(new URL('../../frontend/src/components/LeaveYearly.jsx', import.meta.url), 'utf8');
   assert.match(yearly, /Before app/);
 });
+
+test('month by month: the months the old sheet covers are one cell, not a dash each (v2.79.1)', async () => {
+  const fsm = await import('node:fs');
+  const src = fsm.readFileSync(new URL('../../frontend/src/components/LeaveYearly.jsx', import.meta.url), 'utf8');
+  assert.match(src, /colSpan=\{coveredUpTo\(row\)\}/, 'one cell spans the covered months');
+  assert.match(src, /ALL_MONTHS\.filter\(\(m\) => m > coveredUpTo\(row\)\)/, 'and only the months after it get their own cell');
+  assert.match(src, /m <= coveredUpTo\(r\) \? '·'/, 'the print marks covered months instead of a dash');
+});

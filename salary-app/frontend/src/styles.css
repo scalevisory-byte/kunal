@@ -8961,3 +8961,14 @@ section.dashboard .kpi-band > .kpi {
 .rejoin-effect li { font-size: 0.8rem; color: var(--muted); }
 .rejoin-effect b { color: var(--text); font-weight: 600; }
 .ef-dup .rejoin-offer { margin-left: 0.5rem; }
+
+/* v2.79.1 - the months the old leave sheet covers are one cell, saying so,
+   instead of a dash per month that read as "no leave that month". */
+table.sheet.ly-months td.ly-covered {
+  text-align: center;
+  font-size: 0.74rem;
+  font-style: italic;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--line-soft) 70%, transparent);
+  white-space: nowrap;
+}

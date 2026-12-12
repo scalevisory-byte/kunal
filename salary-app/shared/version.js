@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.0';
+export const VERSION = '2.79.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.1',
+    date: '12 Dec 2026',
+    title: 'Leave month by month: the old sheet\'s months say what they are',
+    items: [
+      'On **Leave → Balances → Month by month**, the months covered by leave brought in from the old sheet are now **one cell** reading *"Jan–Nov: one total from the old sheet, no month split"*, instead of a dash in every month. The old sheet gave a single total per person with no month split, so there is no figure for each month to show; the total is in **Before app**. A dash used to read as "no leave that month".',
+      'Picking **one month** that the old sheet covers says how many people it applies to, and that their figure there is blank rather than nil. The print marks those months with · and says why. No figure changed.',
+    ],
+  },
   {
     version: '2.79.0',
     date: '12 Dec 2026',

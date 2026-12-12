@@ -119,6 +119,9 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
      for an office that never brought any in. */
   const anyBefore = rows.some((r) => r.yearly.before !== null && r.yearly.before !== undefined);
   const beforeOf = (r) => r.yearly.before;
+  /* The last month the old sheet's total covers for this person, 0 if none. */
+  const coveredUpTo = (r) =>
+    r.yearly.before === null || r.yearly.before === undefined ? 0 : Math.min(12, Number(r.yearly.before_up_to) || 0);
   const beforeTitle = (r) =>
     r.yearly.before === null || r.yearly.before === undefined
       ? 'nothing brought in'
@@ -189,14 +192,18 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           columns: [
             col('#', (_r, i) => i + 1, '4%'),
             col('Employee', (r) => r.name),
-            ...ALL_MONTHS.map((m) => num(MONTHS[m - 1], (r) => dash(usedOf(monthOf(r, m))))),
+            ...ALL_MONTHS.map((m) =>
+              num(MONTHS[m - 1], (r) => (m <= coveredUpTo(r) ? '·' : dash(usedOf(monthOf(r, m)))))
+            ),
             ...(anyBefore ? [num('Before app', (r) => dash(beforeOf(r)))] : []),
             num('Year', (r) => days(r.yearly.used)),
             num('Left', (r) => days(r.yearly.left)),
           ],
           rows: filtered,
           landscape: true,
-          footer: 'An absence without approval (AD) counts as two. Half days are not counted.',
+          footer:
+            'An absence without approval (AD) counts as two. Half days are not counted.' +
+            (anyBefore ? ' · = inside the Before app total, which the old sheet gave as one figure with no month split.' : ''),
         })
       : oneMonth
         ? printReport({
@@ -353,7 +360,23 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                   </td>
                   <td className="muted">{row.company_name || '-'}</td>
                   <td className="muted">{row.department || '-'}</td>
-                  {ALL_MONTHS.map((m) => {
+                  {/* THE MONTHS THE OLD SHEET COVERS ARE ONE CELL (v2.79.1).
+                      The old sheet gave a single "leave till November" total,
+                      with no month split, and the grid's own months in that
+                      span are not counted for this person. A dash in each of
+                      those squares read as "no leave that month", which is
+                      not what anybody knows. So the span is one cell that
+                      says what it is, and the figure stays in Before app. */}
+                  {coveredUpTo(row) ? (
+                    <td
+                      colSpan={coveredUpTo(row)}
+                      className="ly-covered"
+                      title={beforeTitle(row)}
+                    >
+                      {MONTHS[0]}{coveredUpTo(row) > 1 ? `–${MONTHS[coveredUpTo(row) - 1]}` : ''}: one total from the old sheet, no month split →
+                    </td>
+                  ) : null}
+                  {ALL_MONTHS.filter((m) => m > coveredUpTo(row)).map((m) => {
                     const line = monthOf(row, m);
                     const n = usedOf(line);
                     const parts = [
@@ -383,6 +406,14 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           {!monthsWithData.length && <p className="muted small">No month of {year} has any leave or absence counted yet.</p>}
         </div>
       ) : (
+      <>
+      {oneMonth && rows.some((r) => coveredUpTo(r) >= show) ? (
+        <p className="banner">
+          For {rows.filter((r) => coveredUpTo(r) >= show).length} people, {MONTH_LONG[show - 1]} is inside the one
+          total brought in from the old sheet, which has no month split — so their figure for this month is blank
+          here, not nil. The total is in <strong>Before app</strong> on the whole-year view.
+        </p>
+      ) : null}
       <div className="table-wrap unboxed">
         <table className="sheet leave-register leave-yearly">
           <thead>
@@ -519,6 +550,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
           </tbody>
         </table>
       </div>
+      </>
       )}
       {oneMonth && (
         <p className="muted small">

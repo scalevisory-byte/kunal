@@ -6684,6 +6684,16 @@ forgiven by that month's 15-minute grace, so a dash. **Recomputed before answeri
 than assumed.** Offered to put the date into the Time tab's table header so it survives a
 scroll; not built unasked.
 
+### Leave month by month: the old sheet's span is one cell (v2.79.1)
+
+Dinesh, off Leave → Balances → Month by month with dashes Jan–Nov: *"ye - kyu aa raha he / month wise
+leave kyu nahi dikha rahi he"*. **Not a bug:** `leave.xlsx` (v2.76.0) gave ONE "leave till November"
+figure per person, so there is no month split to show, and the grid's months in that span are not
+counted for them (and the app holds no months before Oct/Nov anyway). The dash read as "nil that month".
+`coveredUpTo(row)` in `LeaveYearly.jsx`: those months render as one `td.ly-covered` (colSpan) saying
+*"Jan–Nov: one total from the old sheet, no month split →"*; the figure stays in Before app. The
+one-month view names how many people that month is covered for; the print marks them `·`.
+
 ### Rejoining somebody who left (v2.79.0) — `backend/src/rejoin.js`, `shared/rejoin.js`, `RejoinDialog.jsx`
 
 Dinesh, off the Add employee form warning *"NEHA YADAV · left — the same name"*: *"allready left tha
