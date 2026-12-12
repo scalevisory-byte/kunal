@@ -2277,6 +2277,11 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   always been blank (a test now checks every icon the dashboard names exists in `icons.jsx`); and
   the dashboard's `overLeave` measured against an unset quota of 0 - the v1.79 lesson - so every
   leave-taker was "over". It now ignores a type with no entitlement.
+- **v2.77.1, *"glass wala nahi bnaa"*:** the first pass was a pale wash under white cards and
+  did not read as glass at all. The section now carries the approved mock-up's deep gradient
+  (`--navy` -> `--brand` -> pale, so a client's colours carry through) with cards at 72% surface +
+  `blur(18px) saturate(140%)`, tiles a shade more solid (`--glass-strong`). Every text node in the
+  section was checked to sit inside a card, so nothing is left on the dark blue.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

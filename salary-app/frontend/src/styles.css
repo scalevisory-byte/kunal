@@ -8013,14 +8013,23 @@ html.topbar-light .side-open { color: var(--topbar-ink); }
  * translucent card, which still reads.
  * ===================================================================== */
 section.stack.dashboard {
-  --glass: color-mix(in srgb, var(--surface) 74%, transparent);
-  --glass-line: color-mix(in srgb, #ffffff 70%, transparent);
+  /* The mock-up he approved: a deep blue that fades to pale, from the
+     brand's own colours so a client's rail colour carries through. */
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 86%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 65%, transparent);
   background:
-    radial-gradient(60rem 26rem at 0% 0%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%),
-    radial-gradient(50rem 30rem at 100% 10%, color-mix(in srgb, var(--tile-1-ink) 12%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--brand) 7%, var(--bg)), var(--bg));
-  border-radius: 18px;
-  padding: 1rem;
+    radial-gradient(42rem 22rem at 85% 8%, color-mix(in srgb, #ffffff 22%, transparent), transparent 70%),
+    radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 70%),
+    linear-gradient(135deg,
+      var(--navy, #16264a) 0%,
+      var(--brand) 32%,
+      color-mix(in srgb, var(--brand) 42%, #ffffff) 70%,
+      color-mix(in srgb, var(--brand) 12%, #ffffff) 100%);
+  background-attachment: local;
+  border-radius: 22px;
+  padding: 1.1rem;
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--navy, #16264a) 22%, transparent);
 }
 section.dashboard .card,
 section.dashboard .pcard,
@@ -8028,9 +8037,13 @@ section.dashboard .dash-filters,
 section.dashboard .kpi-band > .kpi {
   background: var(--glass);
   border: 1px solid var(--glass-line);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--brand) 9%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--navy, #16264a) 16%, transparent);
+}
+/* The tiles a shade more solid, like the mock: white fading to a cool tint. */
+section.dashboard .kpi-band > .kpi {
+  background: linear-gradient(160deg, var(--glass-strong), var(--glass));
 }
 section.dashboard .pcard { border-radius: 16px; }
 section.dashboard .card { border-radius: 16px; }
@@ -8117,13 +8130,21 @@ section.dashboard .dash-3.one { grid-template-columns: minmax(0, 30rem); }
 /* Dark: the wash goes deep blue and the glass goes smoked rather than milky. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) section.stack.dashboard {
-    --glass: color-mix(in srgb, var(--surface) 70%, transparent);
-    --glass-line: color-mix(in srgb, #ffffff 9%, transparent);
+    --glass: color-mix(in srgb, var(--surface) 62%, transparent);
+    --glass-strong: color-mix(in srgb, var(--surface) 78%, transparent);
+    --glass-line: color-mix(in srgb, #ffffff 12%, transparent);
+    background:
+      radial-gradient(40rem 24rem at 15% 10%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%),
+      linear-gradient(135deg, #0b1430 0%, color-mix(in srgb, var(--brand) 35%, #0b1430) 45%, #0e1116 100%);
   }
 }
 :root[data-theme='dark'] section.stack.dashboard {
-  --glass: color-mix(in srgb, var(--surface) 70%, transparent);
-  --glass-line: color-mix(in srgb, #ffffff 9%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 12%, transparent);
+  background:
+    radial-gradient(40rem 24rem at 15% 10%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%),
+    linear-gradient(135deg, #0b1430 0%, color-mix(in srgb, var(--brand) 35%, #0b1430) 45%, #0e1116 100%);
 }
 section.dashboard .kpi-valrow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 section.dashboard .kpi-valrow .kpi-chip { margin-left: 0; }

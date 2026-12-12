@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.0';
+export const VERSION = '2.77.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.1',
+    date: '12 Dec 2026',
+    title: 'The dashboard, properly glass',
+    items: [
+      'The dashboard now sits on a deep blue background that fades to pale, with frosted, see-through cards on top, as in the design it was made from. The colours come from your own brand, so a different rail colour carries through.',
+      'Dark mode gets a deep navy version of the same look. Nothing else on the page moved, and no figure changed.',
+    ],
+  },
   {
     version: '2.77.0',
     date: '12 Dec 2026',
