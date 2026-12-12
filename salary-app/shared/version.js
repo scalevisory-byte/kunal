@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.78.4';
+export const VERSION = '2.79.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.0',
+    date: '12 Dec 2026',
+    title: 'Rejoining somebody who left',
+    items: [
+      '**Employees → Past employees** has a **rejoin** button on every line. Somebody who left and is coming back goes back on the staff list **on the same record**: the employee code, PAN, Aadhaar, UAN, bank account, documents and every past payslip stay as they are, and no second record or second payslip is made.',
+      'Typing a leaver\'s name into **Add employee** now offers **Rejoin them instead** right in the "already on the list" warning, so the same person is not added twice by mistake.',
+      'You give the rejoining date, and can change the salary, company and designation if they come back on new terms. The **joining date becomes the rejoining date**, so leave, the yearly bonus and service count from the new start.',
+      'The stint that ended is kept: its joining and leaving dates go on the person\'s **History**, and their exit with its full and final moves with that stint, so they do not read as serving notice now. **If last time\'s full and final was never settled, the rejoin says so and asks before going ahead.**',
+      'A rejoin cannot be dated on or before the day they left, and somebody still working cannot be rejoined. No month already run changes.',
+    ],
+  },
   {
     version: '2.78.4',
     date: '12 Dec 2026',

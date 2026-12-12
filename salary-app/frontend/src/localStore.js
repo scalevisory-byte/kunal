@@ -89,6 +89,7 @@ import { todayIso } from '../../shared/today.js';
 import { PRESET_CODES, PT_RULES_CHECKED, PT_STATES, snapshotRules } from '../../shared/professionalTax.js';
 import { loanSettlement } from '../../shared/loanSettlement.js';
 import { CSV_COLUMNS as HIRING_CSV, toCsv as hiringCsv } from '../../shared/hiringCsv.js';
+import { rejoinProblem } from '../../shared/rejoin.js';
 
 /**
  * The standalone build's data layer.
@@ -1815,6 +1816,66 @@ export async function handle(method, path, body) {
         years: [...new Set(db.periods.map((p) => p.year))].sort((a, b) => b - a),
         year,
       };
+    }
+
+    /*
+     * Somebody who left, coming back - the same rule as backend/src/rejoin.js:
+     * the same record goes back on the list, the joining date becomes the
+     * rejoining date, and the stint that ended (with its exit) is kept apart.
+     */
+    if (parts[2] === 'rejoin') {
+      db.employee_stints ||= [];
+      const exit = db.employee_exits.find((x) => x.employee_id === employee.id) || null;
+      const stints = () =>
+        db.employee_stints
+          .filter((s) => s.employee_id === employee.id)
+          .sort((a, b) => String(b.rejoined_on).localeCompare(String(a.rejoined_on)));
+      if (method === 'GET') {
+        return {
+          employee: { ...employee },
+          exit: exit ? { type: exit.type, last_working_day: exit.last_working_day, settled_on: exit.settled_on, settled_amount: exit.settled_amount } : null,
+          stints: stints(),
+        };
+      }
+      if (method === 'POST') {
+        const joinedOn = String(body?.joined_on || '').slice(0, 10);
+        const problem = rejoinProblem(employee, { joined_on: joinedOn, today: dayNow() });
+        if (problem) throw new HttpError(400, problem);
+        if (exit && !exit.settled_on && !body?.confirm) {
+          const err = new HttpError(
+            409,
+            `${employee.name}'s full and final from the last time was never settled. It stays with that stint ` +
+              'on their record and can no longer be settled from Exits. Settle it first if money is still owed.'
+          );
+          throw err;
+        }
+        const note = String(body?.note || '').trim();
+        db.employee_stints.push({
+          id: (db.employee_stints.reduce((m, s) => Math.max(m, s.id), 0) || 0) + 1,
+          employee_id: employee.id,
+          joined_on: employee.joined_on || null,
+          left_on: employee.left_on || null,
+          company_id: employee.company_id || null,
+          designation: employee.designation || null,
+          monthly_salary: Number(employee.monthly_salary) || 0,
+          exit,
+          rejoined_on: joinedOn,
+          note: note || null,
+          by: 'office',
+        });
+        db.employee_exits = db.employee_exits.filter((x) => x.employee_id !== employee.id);
+        employee.active = 1;
+        employee.left_on = null;
+        employee.joined_on = joinedOn;
+        const salary = Number(body?.monthly_salary);
+        if (body?.monthly_salary !== undefined && body?.monthly_salary !== '' && Number.isFinite(salary) && salary >= 0) {
+          employee.monthly_salary = salary;
+        }
+        if (Number(body?.company_id)) employee.company_id = Number(body.company_id);
+        if (String(body?.designation || '').trim()) employee.designation = String(body.designation).trim();
+        save();
+        return { employee: { ...employee, company_name: companyOf(employee.company_id)?.name || '' }, stints: stints() };
+      }
     }
 
     if (method === 'PATCH') {

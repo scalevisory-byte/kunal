@@ -6684,6 +6684,26 @@ forgiven by that month's 15-minute grace, so a dash. **Recomputed before answeri
 than assumed.** Offered to put the date into the Time tab's table header so it survives a
 scroll; not built unasked.
 
+### Rejoining somebody who left (v2.79.0) — `backend/src/rejoin.js`, `shared/rejoin.js`, `RejoinDialog.jsx`
+
+Dinesh, off the Add employee form warning *"NEHA YADAV · left — the same name"*: *"allready left tha
+usko rejoin kese karna he"*. There was no way: the form warned and then made a SECOND record (new
+code, no PAN/UAN/bank/documents, two payslips).
+- **`POST /api/employees/:id/rejoin` puts the SAME record back**: `active 1`, `left_on` cleared (or
+  the payroll sweep takes them off again), `joined_on` = the rejoining date (leave, bonus, service count
+  from there), salary/company/designation optional. Through `updateEmployee`, so history lines land.
+- **The stint that ended goes into `employee_stints`** (dates, company, designation, salary, the exit
+  row as JSON). **The `employee_exits` row (UNIQUE per employee) is moved there and deleted**, or it
+  would read as notice for the new stint and a later exit would overwrite it.
+- **An unsettled full and final → 409, `confirm: true` to go ahead** (the maintenance-duplicate shape).
+- `rejoinProblem` (shared, also used by the dialog and `localStore`): must have left; date required and
+  strictly after `left_on`. Refused with 400.
+- Ways in: **rejoin** on every Past employees line, and **Rejoin X instead** inside the Add form's
+  duplicate band when the match is a leaver. Afterwards the record opens.
+- Per-field history lines carry "Rejoined on D"; the full sentence is one `note` line (not repeated).
+- `/employees/:id/record` carries `stints`. Not yet drawn on the record itself (the history note says it).
+- Days before a mid-month rejoin are paid unless marked - same as any new joiner; the dialog says so.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

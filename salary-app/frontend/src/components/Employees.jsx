@@ -17,6 +17,7 @@ import { rupees } from '../format.js';
 import ScrollFrame from './ScrollFrame.jsx';
 import ExitEmployee from './ExitEmployee.jsx';
 import PastEmployees from './PastEmployees.jsx';
+import RejoinDialog from './RejoinDialog.jsx';
 
 import BulkEmployees from './BulkEmployees.jsx';
 import PunchIdImport from './PunchIdImport.jsx';
@@ -204,6 +205,8 @@ export default function Employees({
    * is no exit record to fetch yet.
    */
   const [exitFor, setExitFor] = useState(null);
+  /* Somebody who left, coming back on their own record (v2.79.0). */
+  const [rejoinFor, setRejoinFor] = useState(null);
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [showTemplate, setShowTemplate] = useState(false);
   // Setting the reporting line one record at a time is the reason twenty-six
@@ -1340,6 +1343,7 @@ export default function Employees({
         onOpen={(id) => setProfileFor(id)}
         onExit={(emp) => setExitFor(emp)}
         onReport={(id) => setReportFor(id)}
+        onRejoin={(emp) => setRejoinFor(emp)}
         onError={(err) => setError(err.message)}
       />
 
@@ -1419,6 +1423,10 @@ export default function Employees({
               employees={employees}
               companyId={companyId || ''}
               onCreate={onCreate}
+              onRejoin={(match) => {
+                setAdding(false);
+                setRejoinFor(employees.find((e) => e.id === match.id) || match);
+              }}
               onClose={(made) => {
                 setAdding(false);
                 /* A document cannot be attached to somebody who does not
@@ -1526,6 +1534,21 @@ export default function Employees({
           onClose={() => setExitFor(null)}
           onError={(err) => setError(err.message)}
           onReload={onReload}
+        />
+      )}
+
+      {rejoinFor && (
+        <RejoinDialog
+          employee={rejoinFor}
+          companies={companies}
+          onClose={() => setRejoinFor(null)}
+          onDone={(emp) => {
+            setRejoinFor(null);
+            onReload?.();
+            /* Straight into their record: the joining date, the bank account
+               and the documents are what somebody checks next. */
+            if (emp?.id) setProfileFor(emp.id);
+          }}
         />
       )}
     </section>

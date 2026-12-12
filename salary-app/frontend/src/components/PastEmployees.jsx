@@ -21,7 +21,7 @@ import { EXIT_TYPES } from '../../../shared/settlement.js';
  * hidden** — that is the commonest state in a real office, and the one
  * worth acting on.
  */
-export default function PastEmployees({ employees, companies = [], onOpen, onExit, onReport, onError }) {
+export default function PastEmployees({ employees, companies = [], onOpen, onExit, onReport, onRejoin, onError }) {
   const [exits, setExits] = useState(null);
   const [open, setOpen] = useState(false);
 
@@ -152,6 +152,16 @@ export default function PastEmployees({ employees, companies = [], onOpen, onExi
                     )}
                   </td>
                   <td>
+                    {/* The way back in sits on the register of people who
+                        have gone, because that is where somebody looks for a
+                        person who is returning. */}
+                    {onRejoin ? (
+                      <>
+                        <button className="tiny" onClick={() => onRejoin(row)}>
+                          rejoin
+                        </button>{' '}
+                      </>
+                    ) : null}
                     <button className="ghost tiny" onClick={() => onExit?.(row)}>
                       exit
                     </button>{' '}

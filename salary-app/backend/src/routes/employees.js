@@ -41,6 +41,7 @@ import { branding, listCompanies, punchSwitch, upsertCompany } from '../db.js';
 import { linkBase } from '../publicAddress.js';
 import { nextEmployeeCode } from '../../../shared/employeeCode.js';
 import { duplicatesOf } from '../../../shared/employeeMaster.js';
+import { RejoinQuestion, listStints, rejoinCheck, rejoinEmployee } from '../rejoin.js';
 
 export const employeesRouter = Router();
 
@@ -367,6 +368,27 @@ employeesRouter.patch('/:id', (req, res) => {
   }
 });
 
+/* ---------------- somebody who left, coming back ---------------- */
+
+/** What a rejoin would find: the stint that ended, its exit, the stints before. */
+employeesRouter.get('/:id/rejoin', (req, res) => {
+  const check = rejoinCheck(Number(req.params.id));
+  if (!check) return res.status(404).json({ error: 'not found' });
+  res.json(check);
+});
+
+/** The same record back on the staff list. See backend/src/rejoin.js. */
+employeesRouter.post('/:id/rejoin', (req, res) => {
+  try {
+    const employee = rejoinEmployee(Number(req.params.id), req.body || {}, req.actor?.name || 'office');
+    if (!employee) return res.status(404).json({ error: 'not found' });
+    res.json({ employee, stints: listStints(employee.id) });
+  } catch (err) {
+    if (err instanceof RejoinQuestion) return res.status(409).json({ error: err.message, ask: err.ask });
+    res.status(400).json({ error: err.message });
+  }
+});
+
 /* ---------------- the record behind the record ---------------- */
 
 /** Everything the profile drawer needs beyond the employee row itself. */
@@ -380,6 +402,7 @@ employeesRouter.get('/:id/record', (req, res) => {
     document_status: documentStatus(documents),
     history: listEmployeeHistory(employee.id),
     reports: listDirectReports(employee.id),
+    stints: listStints(employee.id),
   });
 });
 

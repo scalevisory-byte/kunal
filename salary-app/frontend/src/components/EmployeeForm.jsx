@@ -60,6 +60,7 @@ export default function EmployeeForm({
   maySeePay = true,
   onCreate,
   onClose,
+  onRejoin,
 }) {
   const [form, setForm] = useState(() => ({
     /* An office with one company has only one answer, and making somebody
@@ -247,6 +248,14 @@ export default function EmployeeForm({
                 {d.company_name ? <span className="muted"> · {d.company_name}</span> : null}
                 {d.active === 0 ? <span className="muted"> · left</span> : null}
                 <span> — {d.why.join(', ')}</span>
+                {/* Somebody who left and is coming back already HAS a record,
+                    with their PAN, UAN, bank and documents on it. Offer to
+                    put that record back instead of making a second one. */}
+                {d.active === 0 && onRejoin ? (
+                  <button className="primary tiny rejoin-offer" onClick={() => onRejoin(d)}>
+                    Rejoin {d.name} instead
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

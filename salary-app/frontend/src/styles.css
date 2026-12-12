@@ -8953,3 +8953,11 @@ section.dashboard .kpi-band > .kpi {
 :root[data-theme='dark'] section.dashboard :is(.card, .pcard, .dash-filters, .kpi-band > .kpi) {
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
 }
+
+/* v2.79.0 - the rejoin dialog. What will happen is said before the button,
+   one line each; the grid is the shared vf-grid. */
+.rejoin-modal .vf-grid { margin-top: 0.6rem; }
+.rejoin-effect { margin: 0.9rem 0; }
+.rejoin-effect li { font-size: 0.8rem; color: var(--muted); }
+.rejoin-effect b { color: var(--text); font-weight: 600; }
+.ef-dup .rejoin-offer { margin-left: 0.5rem; }
