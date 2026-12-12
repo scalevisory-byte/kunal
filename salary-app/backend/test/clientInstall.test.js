@@ -269,3 +269,14 @@ test('the sign-in cookie is Secure over https by itself, and not over plain http
   assert.match(cookieFor(true), /; Secure$/);
   assert.ok(!/Secure/.test(cookieFor(false)), 'the office http address must keep signing in');
 });
+
+test('INSTALL holds its window open at the end, finished or failed', () => {
+  // Run with PowerShell relaunches it as Administrator in a window that
+  // closes when the script ends: without this the office password flashes
+  // past, and an error reads as the window blinking shut.
+  const s = fs.readFileSync(path.join(root, 'deploy/windows-local/INSTALL.ps1'), 'utf8');
+  const fin = s.slice(s.lastIndexOf('} finally {'));
+  assert.match(fin, /Read-Host 'Press Enter to close'/);
+  assert.match(s, /\} catch \{[\s\S]*It did not finish/);
+  assert.doesNotMatch(s, /throw "Missing:/);
+});

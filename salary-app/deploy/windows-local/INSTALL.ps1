@@ -63,7 +63,11 @@ $logs    = Join-Path $here 'logs'
 $envFile = Join-Path $backend '.env'
 
 foreach ($p in @($node, $entry)) {
-  if (-not (Test-Path $p)) { throw "Missing: $p  - is the zip fully extracted?" }
+  if (-not (Test-Path $p)) {
+    Write-Host "Missing: $p  - is the zip fully extracted?" -ForegroundColor Red
+    Read-Host 'Press Enter to close'
+    return
+  }
 }
 New-Item -ItemType Directory -Force -Path $data, $logs | Out-Null
 
@@ -239,4 +243,19 @@ Write-Host "   Settings:            $envFile"
 Write-Host "   Service (task):      $TaskName"
 Write-Host '================================================'
 
-} finally { Stop-Transcript | Out-Null }
+} catch {
+  # The window that ran this was opened by the Administrator relaunch and
+  # closes the moment the script ends - an error that is not held on screen
+  # reads as the window blinking shut with nothing done.
+  Write-Host ''
+  Write-Host 'It did not finish:' -ForegroundColor Red
+  Write-Host $_.Exception.Message -ForegroundColor Red
+  Write-Host "  The log is in: $logs"
+  Write-Host '  Send a photo of this window.'
+} finally {
+  Stop-Transcript | Out-Null
+  # Held open, success or not: the office password is printed above and
+  # this window is the only place it is shown.
+  Write-Host ''
+  Read-Host 'Press Enter to close'
+}
