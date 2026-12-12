@@ -2332,6 +2332,13 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   `.banner`, `.my-card`, `.setup-card` are panes; `.notify-bar` and `.signin-card` are blurred (one each
   on screen). The sign-in card keeps its own `--signin-card` token in dark mode. With this the whole
   app is glass: rail, top bar, dashboard, cards, buttons, inputs, tables, dialogs, tabs, chips.
+- **v2.78.1, *"staff portal bhi glass jaisa banavo"*:** `.my-dash` carries the office dashboard's deep
+  gradient (every word on it is inside a card - checked) with `.card`/`.my-card` blurred panes; `.my-top`
+  is the office's floating glass bar in `--topbar` with `--topbar-ink` writing (from 761px; edge to edge
+  on a phone). Its avatar menu sits INSIDE `.my-top`, so `.my-top .my-menu` resets the ink to
+  `--text` (and its `.muted`) or the menu reads white on white. **Found on the way:** `.my-card header`
+  took the global page `header` rule - sticky, a white strip, a rule and page padding - on every
+  portal card since it was built; reset to a plain row.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

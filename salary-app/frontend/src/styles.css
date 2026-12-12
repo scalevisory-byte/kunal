@@ -8789,3 +8789,100 @@ table.sheet .row-no { background: color-mix(in srgb, var(--line-soft) 93%, var(-
     color-mix(in srgb, var(--signin-card) 86%, transparent);
   border-color: color-mix(in srgb, #ffffff 10%, transparent);
 }
+
+/* ---- the staff portal, as glass (v2.78.1) ----
+ * The office already had it; the staff side now matches.
+ * The portal's dashboard sits on the same deep brand gradient as the
+ * office dashboard, with its cards as frosted panes (blur is fine here:
+ * a dozen cards on one page). Every word on that page is inside a card -
+ * checked - so nothing is left on the dark blue.
+ * The bar at the top becomes the office's floating glass bar, in the top
+ * bar colour, with its writing in the top bar's own ink - so a light top
+ * bar colour chosen in Brand still gets dark writing here too.
+ */
+.my-dash {
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 65%, transparent);
+  display: flex; flex-direction: column; gap: 0.9rem;
+  background:
+    radial-gradient(42rem 22rem at 85% 8%, color-mix(in srgb, #ffffff 22%, transparent), transparent 70%),
+    radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 70%),
+    linear-gradient(135deg,
+      var(--navy, #16264a) 0%,
+      var(--brand) 32%,
+      color-mix(in srgb, var(--brand) 42%, #ffffff) 70%,
+      color-mix(in srgb, var(--brand) 12%, #ffffff) 100%);
+  border-radius: 22px;
+  padding: 1rem;
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--navy, #16264a) 22%, transparent);
+}
+.my-dash .card, .my-dash .my-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--navy, #16264a) 16%, transparent);
+}
+.my-dash .card { margin: 0; }
+.my-ico {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 50%, transparent), transparent 70%),
+    color-mix(in srgb, var(--brand) 16%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent);
+}
+.my-top {
+  --glass-edge: color-mix(in srgb, #ffffff 16%, transparent);
+  color: var(--topbar-ink, #fff);
+  background:
+    radial-gradient(30rem 8rem at 0% 0%, color-mix(in srgb, #ffffff 14%, transparent), transparent 70%),
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--topbar, var(--navy)) 92%, transparent) 0%,
+      color-mix(in srgb, color-mix(in srgb, var(--topbar, var(--navy)) 70%, var(--brand)) 88%, transparent) 100%);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent),
+    0 10px 28px color-mix(in srgb, var(--navy, #16264a) 18%, transparent);
+}
+.my-top .muted, .my-top .my-hello p { color: color-mix(in srgb, var(--topbar-ink, #fff) 72%, transparent); }
+.my-top .my-avatar-btn, .my-top .my-burger { color: var(--topbar-ink, #fff); }
+.my-top .my-caret { color: color-mix(in srgb, var(--topbar-ink, #fff) 70%, transparent); }
+/* The menu that drops from the avatar is its own light pane: it keeps the page's ink. */
+.my-top .my-menu { color: var(--text); }
+.my-top .my-menu .muted { color: var(--muted); }
+.my-top .my-avatar-btn:hover { background: color-mix(in srgb, #ffffff 12%, transparent); }
+html.topbar-light .my-top { --glass-edge: color-mix(in srgb, #000000 10%, transparent); }
+html.topbar-light .my-top .my-avatar-btn:hover { background: color-mix(in srgb, #000000 6%, transparent); }
+@media (min-width: 761px) {
+  .my-top { margin: 0.6rem 0.6rem 0 0.6rem; top: 0.6rem; border-radius: 18px; }
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .my-dash {
+    background:
+      radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%),
+      linear-gradient(135deg, var(--navy, #16264a) 0%, color-mix(in srgb, var(--brand) 55%, var(--bg)) 55%, var(--bg) 100%);
+  }
+  :where(:root:not([data-theme='light'])) .my-dash :is(.card, .my-card) {
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    border-color: color-mix(in srgb, #ffffff 12%, transparent);
+  }
+}
+:where(:root[data-theme='dark']) .my-dash {
+  background:
+    radial-gradient(36rem 26rem at 10% 70%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--navy, #16264a) 0%, color-mix(in srgb, var(--brand) 55%, var(--bg)) 55%, var(--bg) 100%);
+}
+:where(:root[data-theme='dark']) .my-dash :is(.card, .my-card) {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-color: color-mix(in srgb, #ffffff 12%, transparent);
+}
+/* A card's own heading row is a `<header>`, so the page-header rule gave it
+ * a white sticky strip, a rule under it and the page's padding - a white bar
+ * across every glass card. It is just a row of the card. */
+.my-card header {
+  position: static; z-index: auto;
+  background: none; border: 0; padding: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
