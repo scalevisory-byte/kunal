@@ -8155,3 +8155,73 @@ section.dashboard .kpi .kpi-delta { text-transform: none; letter-spacing: 0; fon
 /* With no chip beside it the number is the last span in its row, and the
    same general rule shrank it to a caption. */
 section.dashboard .kpi .kpi-valrow .kpi-value { font-size: 1.85rem; text-transform: none; letter-spacing: 0; opacity: 1; color: var(--text); }
+
+/* ---- the rail, as glass (v2.77.2) ----
+ * Same idea as the dashboard: the rail's own colour, see-through, with a
+ * sheen from the top and a white hairline edge so it reads as a pane of
+ * glass rather than a flat strip. Everything is built from the rail
+ * variables, so a client's colours (and a light rail) carry through. On a
+ * computer the rail floats a little off the edges with rounded corners; on
+ * a phone it is still the full-height drawer.
+ */
+.sidebar, .my-rail {
+  --glass-edge: color-mix(in srgb, #ffffff 16%, transparent);
+  background:
+    radial-gradient(18rem 14rem at 0% 0%, color-mix(in srgb, #ffffff 16%, transparent), transparent 70%),
+    radial-gradient(16rem 20rem at 100% 100%, color-mix(in srgb, var(--gold, #f5a524) 10%, transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--rail, var(--navy)) 94%, transparent) 0%,
+      color-mix(in srgb, color-mix(in srgb, var(--rail, var(--navy)) 68%, var(--brand)) 92%, transparent) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+    0 18px 45px color-mix(in srgb, var(--rail, var(--navy)) 30%, transparent);
+}
+@media (min-width: 821px) {
+  .sidebar {
+    margin: 0.6rem 0 0.6rem 0.6rem;
+    top: 0.6rem;
+    height: calc(100vh - 1.2rem);
+    border-radius: 20px;
+  }
+}
+@media (min-width: 761px) {
+  .my-rail {
+    margin: 0.6rem 0 0.6rem 0.6rem;
+    top: 0.6rem;
+    height: calc(100vh - 1.2rem);
+    border-radius: 20px;
+  }
+}
+.side-brand, .side-foot, .my-rail-foot { border-color: var(--glass-edge); }
+.side-nav button:hover:not(:disabled), .my-rail button:hover {
+  background: color-mix(in srgb, #ffffff 12%, transparent);
+}
+/* Where you are: the accent as a lit pill, glowing a little. */
+.side-nav button.active, .my-rail button.on {
+  background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 78%, #ffffff));
+  color: var(--gold-ink, #2a1c00);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--gold) 45%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent);
+}
+.side-nav button.active:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 78%, #ffffff));
+}
+.my-rail button.on .my-nav-ico { opacity: 1; }
+/* A light rail keeps dark writing: the sheen and edge go grey, not white. */
+html.rail-light .sidebar, html.rail-light .my-rail {
+  --glass-edge: color-mix(in srgb, #000000 10%, transparent);
+  background:
+    radial-gradient(18rem 14rem at 0% 0%, color-mix(in srgb, #ffffff 60%, transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--rail) 92%, transparent) 0%,
+      color-mix(in srgb, color-mix(in srgb, var(--rail) 90%, var(--brand)) 88%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent),
+    0 14px 36px color-mix(in srgb, #000000 10%, transparent);
+}
+html.rail-light .side-nav button:hover:not(:disabled), html.rail-light .my-rail button:hover {
+  background: color-mix(in srgb, #000000 6%, transparent);
+}

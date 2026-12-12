@@ -2282,6 +2282,12 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   (`--navy` -> `--brand` -> pale, so a client's colours carry through) with cards at 72% surface +
   `blur(18px) saturate(140%)`, tiles a shade more solid (`--glass-strong`). Every text node in the
   section was checked to sit inside a card, so nothing is left on the dark blue.
+- **v2.77.2, *"sidebar bhi glass jaisa banavo"*:** `.sidebar` and `.my-rail` get one glass block
+  at the end of `styles.css` - a gradient of `--rail` (94% → mixed with `--brand` at 92%), a white
+  sheen, `--glass-edge` hairline, blur, and the active item a glowing `--gold` pill. On a computer
+  both float 0.6rem off the edges with 20px corners (`@media (min-width: 821px)` / `761px`, the
+  drawer breakpoints); on a phone they stay the full-height drawer. `html.rail-light` has its own
+  lighter background and black-tinted edge/hover so dark writing stays readable.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
