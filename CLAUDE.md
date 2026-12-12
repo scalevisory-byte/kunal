@@ -2320,6 +2320,11 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   behind). Backdrops get blur(4px); `.toast` is a translucent dark pill. Dark variants via
   `:where(root) :is(...)`. **Print**: the single print block now forces `.modal, .picker, .panel` to
   `#fff` and `backdrop-filter: none` (payslips print from a modal).
+- **v2.77.9, *"tabs bhi glass jaisa banavo"*:** `.sub-tabs button` (nearly every tab strip) is the
+  button glass; `.active` (plus the stronger `.sub-tabs.toolbar button.active` and the asset-filter one,
+  which would otherwise win) is a glossy navy gradient with a glow. `.time-seg` gets a glass track and
+  a glossy brand `.on`. The light hover rule is (0,4,1), so the dark hover needs its own `:where` rule or
+  hovering in dark mode flashes the light sheen.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

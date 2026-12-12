@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.8';
+export const VERSION = '2.77.9';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.9',
+    date: '12 Dec 2026',
+    title: 'Tabs, as glass',
+    items: [
+      'The tabs inside every screen (such as Balances, Calendar and Year end on Leave, or the asset sections) are now see-through panes with a light sheen, and the tab you are on is a glossy navy pane with a soft glow. The Time screen\'s switches get a glass track too.',
+      'Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.8',
     date: '12 Dec 2026',
