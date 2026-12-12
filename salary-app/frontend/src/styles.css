@@ -8909,3 +8909,47 @@ html.topbar-light .my-top .my-avatar-btn:hover { background: color-mix(in srgb, 
   :where(:root:not([data-theme='light'])) .my-dash { background: none; }
 }
 :where(:root[data-theme='dark']) .my-dash { background: none; }
+
+/* v2.78.4, "office dashboard bhi white karo": the deep blue panel behind the
+ * office dashboard is gone too, matching the staff portal. Its cards and tiles
+ * sit on the white page as white glass with a light edge and a soft shadow;
+ * the sparklines, chips and the trend chart keep their colours. */
+section.stack.dashboard {
+  --glass: color-mix(in srgb, var(--surface) 92%, transparent);
+  --glass-strong: var(--surface);
+  --glass-line: color-mix(in srgb, #ffffff 70%, var(--line));
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+section.dashboard .card,
+section.dashboard .pcard,
+section.dashboard .dash-filters,
+section.dashboard .kpi-band > .kpi {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 85%, transparent),
+    0 8px 24px color-mix(in srgb, var(--navy, #16264a) 8%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) section.stack.dashboard {
+    --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+    --glass-strong: color-mix(in srgb, var(--surface) 84%, transparent);
+    --glass-line: color-mix(in srgb, #ffffff 10%, transparent);
+    background: none;
+  }
+  :root:not([data-theme='light']) section.dashboard :is(.card, .pcard, .dash-filters, .kpi-band > .kpi) {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+}
+:root[data-theme='dark'] section.stack.dashboard {
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 10%, transparent);
+  background: none;
+}
+:root[data-theme='dark'] section.dashboard :is(.card, .pcard, .dash-filters, .kpi-band > .kpi) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
+}

@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.78.3';
+export const VERSION = '2.78.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.78.4',
+    date: '12 Dec 2026',
+    title: 'A white office dashboard',
+    items: [
+      'The deep blue panel behind the office dashboard is gone, matching the staff portal: the tiles and cards now sit on the white page as white glass with a light edge and a soft shadow. The small charts and coloured chips keep their colours. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.78.3',
     date: '12 Dec 2026',

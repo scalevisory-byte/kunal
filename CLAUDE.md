@@ -2344,6 +2344,11 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   surface. The OFFICE dashboard keeps its deep gradient (he approved that one) - offered, not changed.
 - **v2.78.3, *"white hi rakho"*:** the `.my-dash` panel is gone (no background, padding or shadow);
   portal cards sit on the page as 92% white glass with a light edge and soft shadow.
+- **v2.78.4, *"office dashboard bhi white karo"*:** `section.stack.dashboard` lost its deep gradient
+  (background none, no padding), glass vars at 92% white, cards and tiles unblurred with the soft
+  white-glass shadow. The dark override must repeat `:root:not([data-theme='light'])
+  section.stack.dashboard` - that selector is (0,4,1) and would otherwise keep the dark gradient.
+  So both dashboards are now white; the rail and top bar stay navy glass.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
