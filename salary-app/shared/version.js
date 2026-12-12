@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.7';
+export const VERSION = '2.77.8';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.8',
+    date: '12 Dec 2026',
+    title: 'Popups and dialog boxes, as glass',
+    items: [
+      'Every dialog box, the attendance day menu, the drop-down menus (your profile, the bell, a row menu, More actions) and the small notices now open as frosted glass: the page behind them is blurred and softly dimmed, and what is written inside stays easy to read.',
+      'Printing from a dialog, such as a payslip, still comes out on plain white. Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.7',
     date: '12 Dec 2026',

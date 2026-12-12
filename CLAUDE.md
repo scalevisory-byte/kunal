@@ -2314,6 +2314,12 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   STICKY cell stays opaque** - header, tfoot, `.sticky-name`, `.row-no` - mixed from two solid colours
   (surface/line-soft with `--brand`), never into transparent, or the rows scroll through them (v1.97.0).
   Measured by scrolling: no sticky cell see-through except the pre-existing company-row tint.
+- **v2.77.8, *"popup aur dialog box bhi glass jaisa banavo"*:** `.modal`, `.picker.card` (the day
+  menus also carry `card`), `.my-menu`, `.who-pop`, `.ad-menu`, `.menu-more-list` are 84% surface + a
+  white top sheen + **blur(22px)** - the one place blur is worth it (one open at a time, busy page
+  behind). Backdrops get blur(4px); `.toast` is a translucent dark pill. Dark variants via
+  `:where(root) :is(...)`. **Print**: the single print block now forces `.modal, .picker, .panel` to
+  `#fff` and `backdrop-filter: none` (payslips print from a modal).
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.
