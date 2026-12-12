@@ -8326,3 +8326,67 @@ body {
   border-color: color-mix(in srgb, #ffffff 10%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 10px 28px rgba(0, 0, 0, 0.28);
 }
+
+/* ---- buttons, as glass (v2.77.5) ----
+ * The ordinary button becomes a see-through pane with a light sheen across
+ * its top half; the main (primary) button a glossy pane of the brand colour
+ * with a soft glow. Both selectors keep the specificity of the rules they
+ * restyle (the dark and hover ones are wrapped in :where for that), so every button with a look of its own (ghost, link, tabs, chips,
+ * the grid's marks, the rail) keeps it. Only the primary button is blurred:
+ * there are few of them, while a page can carry hundreds of plain buttons.
+ * Print still hides every button (the print block).
+ */
+button {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 60%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 66%, transparent);
+  border-color: color-mix(in srgb, #ffffff 55%, var(--line));
+}
+button:where(:hover:not(:disabled)) {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 75%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+}
+button.primary {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 26%, transparent), transparent 55%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--brand) 92%, transparent),
+      color-mix(in srgb, color-mix(in srgb, var(--brand) 72%, var(--navy, #16264a)) 92%, transparent));
+  border-color: color-mix(in srgb, #ffffff 28%, var(--brand));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 38%, transparent),
+    0 4px 14px color-mix(in srgb, var(--brand) 26%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent),
+    0 6px 18px color-mix(in srgb, var(--brand) 34%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) button {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, #ffffff 9%, transparent), transparent 62%),
+      color-mix(in srgb, var(--surface) 62%, transparent);
+    border-color: color-mix(in srgb, #ffffff 12%, transparent);
+  }
+  :where(:root:not([data-theme='light'])) button:where(:hover:not(:disabled)) {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, transparent), transparent 62%),
+      color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+}
+:where(:root[data-theme='dark']) button {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 9%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 62%, transparent);
+  border-color: color-mix(in srgb, #ffffff 12%, transparent);
+}
+:where(:root[data-theme='dark']) button:where(:hover:not(:disabled)) {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 80%, transparent);
+}

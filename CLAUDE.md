@@ -2297,6 +2297,13 @@ this-vs-before chart) and said *"haan bana do dashboard me"*. `shared/dashWindow
   white 10% edge). **Deliberately no backdrop-filter on these**: over a smooth wash a blur shows
   nothing, and on a card holding a long table it only slows scrolling. The print block forces them
   back to plain white. `.my-shell` is transparent so the staff portal gets the wash too.
+- **v2.77.5, *"buttons bhi glass jaisa banavo"*:** the base `button` is a 66% surface with a white
+  top sheen (in the background gradient, NOT a box-shadow - a shadow on `button` would leak onto every
+  tab, chip and nav button that only overrides background); `button.primary` a 92% brand gradient with
+  gloss, glow and blur (only primary is blurred - few of them). **Dark and hover rules are wrapped in
+  `:where(...)`** so they keep `button`'s specificity: `:root:not([data-theme='light']) button` is
+  (0,2,1) and beat `button.ghost` and `button.primary`. Base hover is `button:where(:hover...)` so it
+  cannot override the primary's colour.
 - **CSS traps:** the old general `.kpi span:last-child` rule (uppercase, 0.7rem) catches whatever
   span ends a row - the "vs last month" note, and the tile's number when no chip sits beside it.
   Both are overridden under `section.dashboard`. There must still be ONE `@media print` block.

@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.77.4';
+export const VERSION = '2.77.5';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.77.5',
+    date: '12 Dec 2026',
+    title: 'Buttons, as glass',
+    items: [
+      'Ordinary buttons are now see-through panes with a light sheen across the top, and the main button on each screen is a glossy pane of your brand colour with a soft glow.',
+      'Buttons with a look of their own (tabs, chips, plain-text links, the attendance marks) keep it. Works in light and dark mode. Nothing moved and no figure changed.',
+    ],
+  },
   {
     version: '2.77.4',
     date: '12 Dec 2026',
