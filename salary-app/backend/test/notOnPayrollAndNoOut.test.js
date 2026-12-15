@@ -77,7 +77,10 @@ test('only finished, undecided P days with an arrival and no departure are offer
 
 test('a grid save never carries the rule’s flag back; only the sweep sets it', () => {
   const src = fs.readFileSync(path.join(here, '../../frontend/src/components/Attendance.jsx'), 'utf8');
-  assert.match(src, /const \{ missing_out: _flag, marked_by_hand: _hand, rule_half_day: rule, \.\.\.rest \} = entry;/);
+  // The stored flags are taken OFF the entry before it is sent (more may join
+  // the list - times_by_hand did in v2.79.4); only the sweep's own flag is
+  // turned back into missing_out.
+  assert.match(src, /const \{ missing_out: _flag, marked_by_hand: _hand,[^}]*rule_half_day: rule, \.\.\.rest \} = entry;/);
   assert.match(src, /\.\.\.\(rule \? \{ missing_out: 1 \} : \{\}\)/);
   assert.match(src, /rule_half_day: true/);
 });

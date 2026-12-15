@@ -333,7 +333,7 @@ reportsRouter.post('/periods/:id/punches', upload.single('file'), async (req, re
     });
 
     const dryRun = req.body.dry_run === 'true' || req.body.dry_run === true;
-    if (!dryRun && result.entries.length) setAttendance(payroll.period.id, result.entries);
+    if (!dryRun && result.entries.length) setAttendance(payroll.period.id, result.entries.map((e) => ({ ...e, from_machine: true })));
 
     res.json({ ...result, dryRun, written: dryRun ? 0 : result.entries.length });
   } catch (err) {
@@ -398,7 +398,7 @@ reportsRouter.post('/periods/:id/monthly-status', upload.single('file'), async (
     });
 
     const dryRun = req.body.dry_run === 'true' || req.body.dry_run === true;
-    if (!dryRun && result.entries.length) setAttendance(payroll.period.id, result.entries);
+    if (!dryRun && result.entries.length) setAttendance(payroll.period.id, result.entries.map((e) => ({ ...e, from_machine: true })));
 
     res.json({
       ...result,

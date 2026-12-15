@@ -6736,6 +6736,28 @@ The client zip had no way onto the internet, so this release adds one:
 
 Arrohan is a fresh install, so it starts a **30-day trial**. Dinesh makes its key himself in Licence-Maker. The existing Arrohan ERP tunnel is `erp.arrohanliving.in`, so `hrms.arrohanliving.in` is the likely address. That domain's Cloudflare account must hold the new tunnel. **Not confirmed.**
 
+### A time typed by hand survives the punch import (v2.79.4)
+
+HR, about a man who forgot to punch: *"hmne add kiya toh wo 1min k liye show hua, phir show nhi ho
+rha hai"*. The automatic pull re-applied the reader's one punch (in, departure sent as `''` on
+purpose) over the out time HR had just typed.
+- `attendance.times_by_hand` (nullable): set to 1 by `writeAttendance` when a write that is NOT an
+  import CHANGES a time column (a grid save resending the same times does not count); null when
+  the day is left with no times at all, so clearing them hands the day back to the machine.
+- Imports name themselves `from_machine: true`: `applyPunches` (spool, our readers, timers) and
+  the two Reports imports (punch spreadsheet, eSSL report/pull). On a hand day writeAttendance
+  drops the import's times, minutes and missing_out, and its code if a mark is stored.
+  `applyPunches` returns `handKept`. The office's own grid round-trip import is NOT flagged.
+- Phone punches (`rollUpDay`) are not flagged, so they can still write, and they mark the day as
+  a person's - a reader cannot then wipe a phone punch.
+- Rows from before the column are null: a correction already wiped must be typed once more.
+- Day menu says "typed by hand"; `Attendance.jsx` strips `times_by_hand` before saving.
+  Tests: `backend/test/typedTimesKept.test.js`.
+- Arrohan's HRMS runs on the BNF server too (task `HRMS`, port 3003, `E:\ARROHAN\HRMS\HRMS`,
+  `hrms.arrohanliving.in` via tunnel `arrohan-hrms`). Updates there: `UPDATE.ps1 -TaskName HRMS`
+  with the `HRMS-update` zip; BOOKNFLY: `-TaskName BNFHRMS` with the `BNFHRMS-update` zip.
+  INSTALL.ps1 now holds its window open at the end (the Admin relaunch closed it).
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

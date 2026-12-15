@@ -356,7 +356,7 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
          * punch import could overwrite it. Only the missing-out sweep below
          * says so, on purpose, with `rule_half_day`.
          */
-        const { missing_out: _flag, marked_by_hand: _hand, rule_half_day: rule, ...rest } = entry;
+        const { missing_out: _flag, marked_by_hand: _hand, times_by_hand: _typed, rule_half_day: rule, ...rest } = entry;
         return {
           employee_id: Number(employee_id),
           day: Number(day),
@@ -1486,6 +1486,13 @@ function DayPicker({
               </span>
             ))}
           </div>
+
+          {Number(entry.times_by_hand) === 1 ? (
+            <p className="muted small">
+              These times were typed by hand, so the punch import will not change them. Clear them
+              to let the machine fill the day again.
+            </p>
+          ) : null}
 
           {/*
             * A half day the no-out-punch rule wrote (shared/missingOut.js).

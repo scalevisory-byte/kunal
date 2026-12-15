@@ -371,6 +371,18 @@ if (!attendanceColumns.has('missing_out')) {
   log.info('Migrated attendance table: added missing_out, for the no-out-punch half day.');
 }
 
+if (!attendanceColumns.has('times_by_hand')) {
+  /*
+   * 1 where a person typed or changed this day's clock times (v2.79.4). The
+   * punch import then leaves those times - and the mark beside them - alone.
+   * Without it the next automatic pull wrote the machine's one punch back over
+   * an out time HR had just typed, and the correction lasted a minute. NULL on
+   * every existing row, so nothing already on the grid changes.
+   */
+  db.exec(`ALTER TABLE attendance ADD COLUMN times_by_hand INTEGER`);
+  log.info('Migrated attendance table: added times_by_hand, so a typed time survives the punch import.');
+}
+
 // ot_minutes was NOT NULL DEFAULT 0 and named without the _override suffix. It
 // is now ot_minutes_override, nullable, where null means "use the minutes marked
 // on the days" - the same shape as every other override column. SQLite cannot
@@ -3723,7 +3735,7 @@ export function listAttendance(periodId, { company_id } = {}) {
     .prepare(
       `SELECT a.employee_id, a.day, a.code, a.minutes,
               a.in_time, a.lunch_out, a.lunch_in, a.out_time,
-              a.reason, a.approved, a.uniform, a.doubled_from, a.missing_out
+              a.reason, a.approved, a.uniform, a.doubled_from, a.missing_out, a.times_by_hand
        FROM attendance a JOIN employees e ON e.id = a.employee_id
        WHERE a.period_id = ? ${filter}`
     )
@@ -3755,6 +3767,8 @@ export function attendanceByEmployee(periodId, opts) {
       // it never offers a day somebody already decided; not a column, so a
       // write that carries it back changes nothing.
       ...(row.missing_out === 0 ? { marked_by_hand: 1 } : {}),
+      // The clock times were typed by a person; the punch import leaves them.
+      ...(row.times_by_hand === 1 ? { times_by_hand: 1 } : {}),
     };
   }
   return map;
@@ -3764,20 +3778,21 @@ const writeAttendance = db.transaction((periodId, entries) => {
   const upsert = db.prepare(
     `INSERT INTO attendance
        (period_id, employee_id, day, code, minutes, in_time, lunch_out, lunch_in, out_time,
-        reason, approved, uniform, missing_out)
+        reason, approved, uniform, missing_out, times_by_hand)
      VALUES (@period_id, @employee_id, @day, @code, @minutes,
              @in_time, @lunch_out, @lunch_in, @out_time, @reason, @approved, @uniform,
-             @missing_out)
+             @missing_out, @times_by_hand)
      ON CONFLICT(period_id, employee_id, day)
      DO UPDATE SET code = excluded.code, minutes = excluded.minutes,
                    in_time = excluded.in_time, lunch_out = excluded.lunch_out,
                    lunch_in = excluded.lunch_in, out_time = excluded.out_time,
                    reason = excluded.reason, approved = excluded.approved,
-                   uniform = excluded.uniform, missing_out = excluded.missing_out`
+                   uniform = excluded.uniform, missing_out = excluded.missing_out,
+                   times_by_hand = excluded.times_by_hand`
   );
   const existing = db.prepare(
     `SELECT code, minutes, in_time, lunch_out, lunch_in, out_time, reason, approved, uniform,
-            missing_out
+            missing_out, times_by_hand
      FROM attendance
      WHERE period_id = ? AND employee_id = ? AND day = ?`
   );
@@ -3864,10 +3879,30 @@ const writeAttendance = db.transaction((periodId, entries) => {
   const remove = db.prepare(
     `DELETE FROM attendance WHERE period_id = ? AND employee_id = ? AND day = ?`
   );
-  for (const entry of entries) {
-    const employeeId = Number(entry.employee_id);
-    const day = Number(entry.day);
+  for (const raw of entries) {
+    const employeeId = Number(raw.employee_id);
+    const day = Number(raw.day);
     if (!employeeId || !day) continue;
+    const stored = existing.get(periodId, employeeId, day);
+
+    /*
+     * A TIME A PERSON TYPED IS NOT OVERWRITTEN BY A PUNCH IMPORT (v2.79.4).
+     *
+     * HR typed the out time somebody forgot to punch, and the next automatic
+     * pull wrote the machine's answer (one punch, no departure) straight back
+     * over it - "1 min ke liye show hua, phir nahi". An import names itself
+     * with `from_machine`; on a day whose times a person set, it may not touch
+     * the times, the minutes worked out from them, or a mark already there.
+     * A blank mark may still be filled. Clearing the times by hand gives the
+     * day back to the machine.
+     */
+    const fromMachine = raw.from_machine === true;
+    let entry = raw;
+    if (fromMachine && stored?.times_by_hand === 1) {
+      entry = { ...raw };
+      for (const column of [...TIME_COLUMNS, 'minutes', 'missing_out']) delete entry[column];
+      if (stored.code) delete entry.code;
+    }
 
     /*
      * The grid saves marks, the Time tab saves clock times and the punch import
@@ -3881,7 +3916,6 @@ const writeAttendance = db.transaction((periodId, entries) => {
      * punch on a day marked Paid Holiday or Casual Leave silently cleared the
      * mark, taking the leave off the register with it.
      */
-    const stored = existing.get(periodId, employeeId, day);
     const times = {};
     for (const column of TIME_COLUMNS) {
       const value = column in entry ? entry[column] : stored?.[column];
@@ -4030,6 +4064,23 @@ const writeAttendance = db.transaction((periodId, entries) => {
     else if ('code' in entry) missingOut = 0;
     else missingOut = stored?.missing_out === 1 ? 1 : stored?.missing_out === 0 ? 0 : null;
 
+    /*
+     * Whose times these are. A person CHANGING a time makes the day theirs; a
+     * write that only sends the same times back (the grid saves the whole day
+     * when a mark changes) changes nothing; an import never claims a day; and
+     * a day left with no times at all belongs to nobody, which is how clearing
+     * them hands the day back to the machine.
+     */
+    const blank = (v) => (v === undefined || v === null ? '' : String(v));
+    const changedTime = TIME_COLUMNS.some((c) => c in entry && blank(entry[c]) !== blank(stored?.[c]));
+    const timesByHand = !anyTime
+      ? null
+      : !fromMachine && changedTime
+        ? 1
+        : stored?.times_by_hand === 1
+          ? 1
+          : null;
+
     // A day with no mark, no minutes and no times has nothing left to record.
     const was = stored?.code || '';
     if (was && was !== code) {
@@ -4111,6 +4162,7 @@ const writeAttendance = db.transaction((periodId, entries) => {
         approved,
         uniform,
         missing_out: missingOut,
+        times_by_hand: timesByHand,
       });
     } else {
       remove.run(periodId, employeeId, day);

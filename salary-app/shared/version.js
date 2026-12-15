@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.3';
+export const VERSION = '2.79.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.4',
+    date: '15 Dec 2026',
+    title: 'A time typed by hand stays',
+    items: [
+      'An in or out time typed for somebody who forgot to punch **is no longer wiped by the next punch import**. Until now the automatic pull wrote the machine\'s own record (one punch, no departure) straight back over it, so the correction showed for a minute and was gone.',
+      'A day whose times were typed by hand now keeps its times, its hours and its mark whatever the machine sends; the day menu says so. **Clear the times** on that day to let the machine fill it again. A day nobody typed on is filled by the punches exactly as before.',
+      'If a correction disappeared before this update, type it once more.',
+    ],
+  },
   {
     version: '2.79.3',
     date: '12 Dec 2026',

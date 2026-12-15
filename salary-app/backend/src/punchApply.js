@@ -58,6 +58,9 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
   // evidence, so the day is judged as the plain A it was and the rule's note
   // goes with it.
   const autoAbsent = new Set();
+  // Days whose clock times a person typed: the write leaves those times alone
+  // (see writeAttendance), and the result says how many.
+  const byHand = new Set();
   for (const row of listAttendance(period.id)) {
     /*
      * An AD the double-deduction rule made out of an A is, to a punch, still
@@ -67,6 +70,7 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
     const code = row.code === 'AD' && row.doubled_from ? row.doubled_from : row.code;
     if (code) had.set(`${row.employee_id}:${row.day}`, code);
     if (row.reason === AUTO_ABSENT_REASON) autoAbsent.add(`${row.employee_id}:${row.day}`);
+    if (row.times_by_hand === 1) byHand.add(`${row.employee_id}:${row.day}`);
     hadMinutes.set(`${row.employee_id}:${row.day}`, Number(row.minutes) || 0);
     if (row.lunch_out || row.lunch_in) hadLunch.add(`${row.employee_id}:${row.day}`);
     if (wroteByRule(row)) byRule.add(`${row.employee_id}:${row.day}`);
@@ -158,6 +162,10 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
     }
   }
 
+  // Named as an import, so a time a person typed is not written over.
+  guarded.entries = guarded.entries.map((entry) => ({ ...entry, from_machine: true }));
+  const handKept = guarded.entries.filter((e) => byHand.has(`${e.employee_id}:${e.day}`)).length;
+
   if (!dryRun && guarded.entries.length) setAttendance(period.id, guarded.entries);
 
   return {
@@ -175,6 +183,8 @@ export function applyPunches(period, punches, { dryRun = true } = {}) {
     offDays: offDays.summary,
     sundayHours: sundayHoursFor(period),
     lunchKept,
+    // Days whose times a person typed: the punches did not replace them.
+    handKept,
     period: { month: period.month, year: period.year },
     dryRun,
     written: dryRun ? 0 : guarded.entries.length,
