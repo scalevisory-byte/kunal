@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { localStamp } from '../../../shared/punchClock.js';
+import { locate } from '../../../shared/locate.js';
 
 /*
  * THE TIME AS THE PHONE'S OWN CLOCK SHOWED IT.
@@ -32,40 +33,7 @@ const clock = (iso) => localStamp(iso).slice(11, 16);
  * one place; a copy would have kept it in the other.
  */
 export const where = () =>
-  new Promise((resolve) => {
-    if (!navigator.geolocation) {
-      resolve({ point: null, problem: 'This browser cannot give a location at all.' });
-      return;
-    }
-    if (window.isSecureContext === false) {
-      resolve({
-        point: null,
-        problem:
-          'This page is open over plain http, and a browser will only give a location over https. ' +
-          'Open the link the office sent you — it starts with https:// — rather than an address with ' +
-          'numbers in it.',
-      });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        resolve({
-          point: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy },
-          problem: '',
-        }),
-      (err) =>
-        resolve({
-          point: null,
-          problem:
-            err && err.code === 1
-              ? 'Location is blocked for this page. Allow it in the browser and tap again.'
-              : err && err.code === 3
-                ? 'Finding your location took too long. Step outside or near a window and tap again.'
-                : 'Your phone could not find a location just now. Try again in a moment.',
-        }),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
-  });
+  locate(navigator.geolocation, { secure: window.isSecureContext !== false });
 
 /*
  * THE CAMERA, for a punch that needs a photograph (v2.58.0).

@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.4';
+export const VERSION = '2.79.5';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.5',
+    date: '16 Dec 2026',
+    title: 'Punching from a phone indoors',
+    items: [
+      'A phone punch no longer stops at **"Finding your location took too long"** when somebody is inside the building. The phone first asks for its precise GPS position; if that does not come in time it now asks for its ordinary position from Wi-Fi and the mobile tower, which answers indoors in a second or two.',
+      'A rough position is recorded with how rough it is. Where it is too vague to say whether somebody is at the office, the punch is kept and marked "not known" for the office to look at - never "outside".',
+      'If even that fails, the message now says to check that Location is switched on in the phone settings.',
+    ],
+  },
   {
     version: '2.79.4',
     date: '15 Dec 2026',

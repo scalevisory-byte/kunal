@@ -4387,11 +4387,19 @@ test('A PUNCH THAT CANNOT FIND A LOCATION SAYS WHY, NOT JUST "ALLOW IT"', () => 
    * longer "the link page explains itself", it is the stronger one below.
    */
   const shared = src('components/PunchNow.jsx');
-  assert.match(shared, /window\.isSecureContext === false/);
-  assert.match(shared, /only give a location over https/);
-  /* The three browser reasons, told apart. */
-  assert.match(shared, /err\.code === 1/);
-  assert.match(shared, /err\.code === 3/);
+  assert.match(shared, /window\.isSecureContext !== false/);
+  /*
+   * v2.79.5 moved the asking into shared/locate.js, so it could try the
+   * precise fix and then the rough one, and be tested with a fake phone. The
+   * reasons live there now; PunchNow only hands it the browser and whether
+   * the page is secure.
+   */
+  assert.match(shared, /locate\(navigator\.geolocation/);
+  const locator = fs.readFileSync(path.join(here, '../../shared/locate.js'), 'utf8');
+  assert.match(locator, /only give a location over https/);
+  /* The browser reasons, told apart: blocked is never retried, a timeout is. */
+  assert.match(locator, /BLOCKED = 1/);
+  assert.match(locator, /TIMED_OUT = 3/);
   /* The server still decides; the phone only explains a location refusal. */
   assert.match(shared, /problem && \/location\/i\.test\(message\)/);
   /* And the point still travels under its own names, or the fence is blind. */

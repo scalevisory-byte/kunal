@@ -6758,6 +6758,19 @@ purpose) over the out time HR had just typed.
   with the `HRMS-update` zip; BOOKNFLY: `-TaskName BNFHRMS` with the `BNFHRMS-update` zip.
   INSTALL.ps1 now holds its window open at the end (the Admin relaunch closed it).
 
+### A phone punch indoors: precise fix, then the rough one (v2.79.5)
+
+HR, off a staff phone at the Ring Road office: *"Finding your location took too long"*.
+One `getCurrentPosition` with `enableHighAccuracy: true`, 12 s, `maximumAge: 0` - GPS indoors
+never answers. `shared/locate.js` (`locate(geo, { secure })`, `FIX_TRIES`) asks the precise fix
+(10 s, a reading up to 30 s old), then on a timeout or "unavailable" the ordinary Wi-Fi/tower fix
+(20 s, up to 2 min old). **Blocked (code 1) is never retried.** The rough fix is sent with its
+accuracy; the server already judges a fix vaguer than 500 m as `inside_fence: null` ("not known"),
+so nothing new decides anything. `PunchNow.where` just calls it. Tests:
+`backend/test/locateFallback.test.js` (fake phone); the interface test now reads the reasons
+out of `shared/locate.js`. If an office (e.g. Ring Road) has no location under Attendance ->
+Punching setup, its punches are flagged as away (or refused if `PUNCH_ALLOW_OUTSIDE=false`).
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and
