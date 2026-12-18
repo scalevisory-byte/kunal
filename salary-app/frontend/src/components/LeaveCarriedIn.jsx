@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STANDALONE, api } from '../api.js';
 import { days } from '../format.js';
 
@@ -17,8 +17,9 @@ const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'Jul
  * with how close it is and left for somebody to tick, because a wrong pair
  * puts one person's leave on another's limit.
  */
-export default function LeaveCarriedIn({ year, onSaved, onClose }) {
+export default function LeaveCarriedIn({ year, onSaved, onClose, employees = [], editFor = null }) {
   const [stored, setStored] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [file, setFile] = useState(null);
   const [upTo, setUpTo] = useState('');
   const [plan, setPlan] = useState(null);
@@ -28,11 +29,20 @@ export default function LeaveCarriedIn({ year, onSaved, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  /*
+   * BY HAND (v2.79.6). HR: "yaha pe manually leave dalne ka option bhi do".
+   * One person at a time, through the same POST the sheet uses, so the same
+   * rules hold (one figure per person per year, replaced not added, audited).
+   */
+  const [hand, setHand] = useState({ employee_id: '', days: '', up_to: '' });
 
   const loadStored = () =>
     api
       .get(`/leave/carried-in?year=${year}`)
-      .then((r) => setStored(r.rows || []))
+      .then((r) => {
+        setStored(r.rows || []);
+        setLoaded(true);
+      })
       .catch((err) => setError(err.message));
 
   useEffect(() => {
@@ -40,6 +50,77 @@ export default function LeaveCarriedIn({ year, onSaved, onClose }) {
     setPlan(null);
     setDone('');
   }, [year]);
+
+  // The month most figures already run to - a new one usually runs to the same.
+  const usualUpTo = useMemo(() => {
+    const count = new Map();
+    for (const r of stored) count.set(r.up_to_month, (count.get(r.up_to_month) || 0) + 1);
+    let best = '';
+    let most = 0;
+    for (const [m, n] of count) if (n > most) [best, most] = [m, n];
+    return best ? String(best) : '';
+  }, [stored]);
+
+  const handFor = (row) => {
+    const mine = stored.find((r) => r.employee_id === Number(row.employee_id));
+    setHand({
+      employee_id: String(row.employee_id),
+      days: mine ? String(mine.days) : '',
+      up_to: mine ? String(mine.up_to_month) : usualUpTo,
+    });
+    setDone('');
+    setError('');
+  };
+
+  // Opened from a figure on the register: that person is already chosen -
+  // once per click, and only after the stored figures have arrived, so a
+  // later save for somebody else does not snap the form back to them.
+  const applied = useRef(null);
+  useEffect(() => {
+    if (!editFor || !loaded || applied.current === editFor) return;
+    applied.current = editFor;
+    handFor(editFor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editFor, loaded]);
+
+  const staffList = useMemo(
+    () => employees.filter((e) => e.active !== 0 && !e.is_draft).sort((a, b) => String(a.name).localeCompare(String(b.name))),
+    [employees]
+  );
+  const handPerson = staffList.find((e) => String(e.id) === hand.employee_id) || null;
+  const handStored = stored.find((r) => String(r.employee_id) === hand.employee_id) || null;
+
+  const saveHand = async () => {
+    const n = Number(hand.days);
+    if (!hand.employee_id || !hand.up_to || hand.days === '' || !Number.isFinite(n) || n < 0) return;
+    const who = handPerson?.name || handStored?.employee_name || 'them';
+    const month = MONTH_LONG[Number(hand.up_to) - 1];
+    const ok = window.confirm(
+      `${handStored ? `Change ${who}'s figure from ${handStored.days} to ${n}` : `Put ${n} days on ${who}`} ` +
+        `for January to ${month} ${year}?\n\n` +
+        `The grid's own months from January to ${month} stop counting for them, so nothing is counted twice. ` +
+        `Nobody's pay changes.`
+    );
+    if (!ok) return;
+    setBusy(true);
+    setError('');
+    try {
+      const got = await api.post('/leave/carried-in', {
+        year,
+        up_to_month: Number(hand.up_to),
+        lines: [{ employee_id: Number(hand.employee_id), days: n }],
+        note: 'typed by hand',
+      });
+      setStored(got.rows || []);
+      setDone(`${who}: ${days(n)} days saved, January to ${month}.`);
+      setHand({ employee_id: '', days: '', up_to: hand.up_to });
+      onSaved?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const read = async (chosenFile = file, month = upTo) => {
     if (!chosenFile) return;
@@ -190,6 +271,62 @@ export default function LeaveCarriedIn({ year, onSaved, onClose }) {
         </label>
       </div>
 
+      <div className="carried-hand">
+        <p className="small strong">Or type one person's figure</p>
+        <div className="toolbar">
+          <label className="inline-num">
+            Employee
+            <select
+              value={hand.employee_id}
+              onChange={(e) => handFor({ employee_id: e.target.value })}
+              aria-label="whose leave"
+            >
+              <option value="">choose…</option>
+              {staffList.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}{e.code ? ` (${e.code})` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inline-num">
+            Days
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              value={hand.days}
+              onChange={(e) => setHand({ ...hand, days: e.target.value })}
+              aria-label="days of leave before the app"
+              style={{ width: '6rem' }}
+            />
+          </label>
+          <label className="inline-num">
+            January to
+            <select value={hand.up_to} onChange={(e) => setHand({ ...hand, up_to: e.target.value })} aria-label="up to which month">
+              <option value="">choose…</option>
+              {MONTH_LONG.map((m, i) => (
+                <option key={m} value={i + 1}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || !hand.employee_id || !hand.up_to || hand.days === '' || Number(hand.days) < 0}
+            onClick={saveHand}
+          >
+            {handStored ? 'Change it' : 'Save'}
+          </button>
+        </div>
+        {handStored ? (
+          <p className="muted small">
+            Now on record: {days(handStored.days)} days, January to {MONTH_LONG[handStored.up_to_month - 1]}
+            {handStored.by_whom ? ` (by ${handStored.by_whom})` : ''}. Saving replaces it.
+          </p>
+        ) : null}
+      </div>
+
       {busy && <p className="muted small">Working…</p>}
       {error && <p className="error">{error}</p>}
       {done && <p className="banner good">{done}</p>}
@@ -317,6 +454,9 @@ export default function LeaveCarriedIn({ year, onSaved, onClose }) {
                     <td>January to {MONTH_LONG[r.up_to_month - 1]}</td>
                     <td className="muted">{r.by_whom || ''}</td>
                     <td>
+                      <button type="button" className="ghost small" disabled={busy} onClick={() => handFor(r)}>
+                        Change
+                      </button>{' '}
                       <button type="button" className="ghost small" disabled={busy} onClick={() => remove(r)}>
                         Remove
                       </button>

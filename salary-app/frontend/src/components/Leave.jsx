@@ -49,6 +49,8 @@ export default function Leave({
   const [policy, setPolicy] = useState(null);
   const [leftOff, setLeftOff] = useState([]);
   const [carriedOpen, setCarriedOpen] = useState(false);
+  // A Before app figure clicked on the register: open the panel on that person.
+  const [carriedFor, setCarriedFor] = useState(null);
 
   const years = useMemo(() => {
     const set = new Set(periods.map((p) => p.year));
@@ -361,7 +363,16 @@ export default function Leave({
         </div>
         {error && <p className="error">{error}</p>}
         {carriedOpen && !STANDALONE ? (
-          <LeaveCarriedIn year={year} onSaved={() => load(year)} onClose={() => setCarriedOpen(false)} />
+          <LeaveCarriedIn
+            year={year}
+            employees={employees}
+            editFor={carriedFor}
+            onSaved={() => load(year)}
+            onClose={() => {
+              setCarriedOpen(false);
+              setCarriedFor(null);
+            }}
+          />
         ) : null}
         <LeaveYearly
           rows={rows}
@@ -371,6 +382,17 @@ export default function Leave({
           loading={loading}
           canChange={!STANDALONE}
           onOpen={setLedgerFor}
+          onBefore={
+            STANDALONE
+              ? null
+              : (row) => {
+                  setCarriedFor({ employee_id: row.employee_id, at: Date.now() });
+                  setCarriedOpen(true);
+                  requestAnimationFrame(() =>
+                    document.querySelector('.carried-in')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  );
+                }
+          }
           onPolicy={(p) => {
             setPolicy(p);
             load(year);

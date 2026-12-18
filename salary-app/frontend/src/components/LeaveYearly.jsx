@@ -42,7 +42,7 @@ export function LeftOffNote({ people }) {
   );
 }
 
-export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPolicy, canChange, leftOff }) {
+export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPolicy, canChange, leftOff, onBefore = null }) {
   const [query, setQuery] = useState('');
   const [onlyNear, setOnlyNear] = useState(false);
   const [onlyAway, setOnlyAway] = useState(false);
@@ -117,6 +117,17 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
   /* v2.76.0: leave taken before the app - already inside Used; its own
      column only appears once somebody has one, so the register is unchanged
      for an office that never brought any in. */
+  /* v2.79.6: the figure is a way in - clicking it opens the panel on that person. */
+  const beforeCell = (row, extra = '') =>
+    onBefore ? (
+      <td className={`num${extra}`} title={`${beforeTitle(row)} - click to change it`}>
+        <button type="button" className="link" onClick={() => onBefore(row)}>
+          {beforeOf(row) === null || beforeOf(row) === undefined ? 'add' : days(beforeOf(row))}
+        </button>
+      </td>
+    ) : (
+      <td className={`num${extra}`} title={beforeTitle(row)}>{dash(beforeOf(row))}</td>
+    );
   const anyBefore = rows.some((r) => r.yearly.before !== null && r.yearly.before !== undefined);
   const beforeOf = (r) => r.yearly.before;
   /* The last month the old sheet's total covers for this person, 0 if none. */
@@ -391,7 +402,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                       </td>
                     );
                   })}
-                  {anyBefore ? <td className="num" title={beforeTitle(row)}>{dash(beforeOf(row))}</td> : null}
+                  {anyBefore ? beforeCell(row) : null}
                   <td className="num strong">{days(row.yearly.used)}</td>
                   <td className={`num strong${row.yearly.left <= 0 ? ' deduct' : ''}`}>{days(row.yearly.left)}</td>
                 </tr>
@@ -466,9 +477,7 @@ export default function LeaveYearly({ rows, year, policy, loading, onOpen, onPol
                   <td className="num" title={leaveSplit(src)}>{dash(leaveOf(src))}</td>
                   <td className={`num${src.A ? ' deduct' : ''}`}>{dash(src.A)}</td>
                   <td className={`num${src.AD ? ' deduct' : ''}`}>{dash(src.AD)}</td>
-                  {anyBefore && !oneMonth ? (
-                    <td className="num" title={beforeTitle(row)}>{dash(beforeOf(row))}</td>
-                  ) : null}
+                  {anyBefore && !oneMonth ? beforeCell(row) : null}
                   <td className="num strong">{days(oneMonth ? usedOf(src) : y.used)}</td>
                   <td className={`num strong${y.left <= 0 ? ' deduct' : ''}`}>{days(y.left)}</td>
                   <td className="leave-bar-col">

@@ -6771,6 +6771,17 @@ so nothing new decides anything. `PunchNow.where` just calls it. Tests:
 out of `shared/locate.js`. If an office (e.g. Ring Road) has no location under Attendance ->
 Punching setup, its punches are flagged as away (or refused if `PUNCH_ALLOW_OUTSIDE=false`).
 
+### Typing the Before app figure by hand (v2.79.6)
+
+HR: *"yaha pe manually leave dalne ka option bhi do"* on Leave -> Balances. No server change:
+`POST /leave/carried-in` already took any list of lines. `LeaveCarriedIn.jsx` gained a one-person
+form (employee / days / January to month, defaulting to the month most stored figures run to),
+a **Change** button on each stored line, and takes `employees` + `editFor` from `Leave.jsx`.
+`LeaveYearly.jsx`'s **Before app** cell is a button (`beforeCell`, `onBefore`) on both register
+views - "add" where there is none - opening the panel on that person. `editFor` is applied once
+per click and only after the stored figures load (a ref), or a later save snapped the form back.
+Saving replaces, never adds; audited as before. Tests: `backend/test/carriedInByHand.test.js`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

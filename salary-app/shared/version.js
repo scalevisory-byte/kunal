@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.5';
+export const VERSION = '2.79.6';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.6',
+    date: '18 Dec 2026',
+    title: 'Typing leave from before the app by hand',
+    items: [
+      '**Leave → Balances → Leave from before the app** now has a box to type one person\'s figure: choose the employee, the days and the month it runs to, and save. No spreadsheet needed.',
+      'The **Before app** figure on the register can be clicked: it opens that box on that person, ready to change. Somebody with no figure yet shows **add**.',
+      'Every figure already brought in has a **Change** button beside Remove. Saving replaces the person\'s figure; it is never added on top. Nobody\'s pay changes.',
+    ],
+  },
   {
     version: '2.79.5',
     date: '16 Dec 2026',

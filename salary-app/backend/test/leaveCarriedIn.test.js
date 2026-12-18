@@ -218,7 +218,7 @@ test('the bonus year adds the figure and leaves the months it covers blank', () 
 test('the Balances screen has the way in, beside the year', () => {
   const leave = fs.readFileSync(new URL('../../frontend/src/components/Leave.jsx', import.meta.url), 'utf8');
   assert.match(leave, /Leave from before the app/);
-  assert.match(leave, /<LeaveCarriedIn /);
+  assert.match(leave, /<LeaveCarriedIn\s/);
   const yearly = fs.readFileSync(new URL('../../frontend/src/components/LeaveYearly.jsx', import.meta.url), 'utf8');
   assert.match(yearly, /Before app/);
 });

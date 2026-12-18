@@ -8004,6 +8004,8 @@ html.topbar-light .side-open { color: var(--topbar-ink); }
 .carried-in table.sheet.carried-stored td { white-space: normal; }
 .carried-in table.sheet.carried-plan tr.muted td { color: var(--muted, #6b7280); }
 .carried-in details > summary { cursor: pointer; margin: 0.4rem 0; }
+.carried-in .carried-hand { border-top: 1px solid var(--line-soft, #e5e7eb); margin-top: 0.6rem; padding-top: 0.5rem; }
+.carried-in .carried-hand p { margin: 0 0 0.3rem; }
 
 /* =====================================================================
  * THE DASHBOARD'S GLASS LOOK (v2.77.0).
