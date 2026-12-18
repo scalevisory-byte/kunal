@@ -6811,6 +6811,20 @@ then the entry stays as `waived` with `waived_note = "Removed: <reason>"`. With 
 entry is deleted. A waived/deleted entry is never re-posted by `postPenaltyRecoveries` (it reads
 `status = 'open'` only). Audited with the reason. Tests: `backend/test/penaltyRemove.test.js`.
 
+### A fine or a loan never reaches back into an earlier month (v2.79.9)
+
+Dinesh: *"saalery me effect a rahi he chek karo"*. Reproduced: `postPenaltyRecoveries` and
+`postRepayments` posted into WHICHEVER unlocked month was read first, so a fine recorded on
+18 Dec came off October (opened first, never locked) and never reached December. Now
+`mayRecoverIn(period, created_at)` (`shared/recoveryStart.js`) refuses any month before the
+**local month the record was made** (`created_at`, UTC in SQLite, converted). Not `happened_on` /
+`given_on`: an October incident written up in December must not reach a month already paid.
+Server and `localStore.js` both. An unreadable stamp holds nothing back. The by-hand
+`recoverPenalty` (a named month) is untouched, so cutting a fine from an earlier open month on
+purpose still works. **Rows already posted into a wrong month are not moved** - remove and record
+again. Three API test files backdate their fixtures' `created_at` (they open 2026-04 etc.).
+Test: `backend/test/recoveryStart.test.js` (proved: without the rule 1 of 3 fails).
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

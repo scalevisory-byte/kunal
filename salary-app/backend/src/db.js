@@ -14,6 +14,7 @@ import { OFF_DAY_MAY_BECOME, offDayVerdict, ownWeeklyOff, sundayHoursFor } from 
 import { config } from './config.js';
 import { log } from './logger.js';
 import { isoOf, todayIso } from '../../shared/today.js';
+import { mayRecoverIn } from '../../shared/recoveryStart.js';
 import { setFallbackCompany } from '../../shared/fallbackCompany.js';
 import { buildNotice, cleanNotice } from '../../shared/privacyNotice.js';
 import { PT_STATES, cleanCustomRule, nextCustomCode, snapshotRules } from '../../shared/professionalTax.js';
@@ -2472,9 +2473,12 @@ export const postRepayments = db.transaction((periodId) => {
   const insert = db.prepare(
     `INSERT INTO loan_repayments (loan_id, period_id, amount) VALUES (?, ?, ?)`
   );
+  const period = db.prepare(`SELECT year, month FROM periods WHERE id = ?`).get(periodId);
   let added = 0;
   for (const loan of loans) {
     if (existing.has(loan.id)) continue;
+    // Never into a month before the loan was put on the system (v2.79.9).
+    if (!mayRecoverIn(period, loan.created_at)) continue;
     const outstanding = loan.amount - (loan.repaid || 0);
     if (outstanding <= 0) continue;
     const amount = Math.min(Number(loan.instalment) || 0, outstanding);
@@ -2557,9 +2561,17 @@ export const postPenaltyRecoveries = (periodId) => {
       `INSERT INTO penalty_recoveries (penalty_id, period_id, amount, by_whom, in_deduction)
        VALUES (?, ?, ?, 'automatic', 0)`
     );
+    const period = db.prepare(`SELECT year, month FROM periods WHERE id = ?`).get(pid);
     let added = 0;
     for (const penalty of penalties) {
       if (existing.has(penalty.id)) continue;
+      /*
+       * Never into a month before the one it was recorded in. Until v2.79.9 a
+       * fine recorded in December came off whichever open month was READ
+       * first - October, if somebody looked at October - and never reached
+       * December. shared/recoveryStart.js.
+       */
+      if (!mayRecoverIn(period, penalty.created_at)) continue;
       const outstanding = Number(penalty.amount) - (Number(penalty.taken) || 0);
       if (outstanding <= 0) continue;
       const months = Math.max(1, Number(penalty.months) || 1);

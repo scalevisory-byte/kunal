@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.8';
+export const VERSION = '2.79.9';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.9',
+    date: '18 Dec 2026',
+    title: 'A fine or a loan comes off the right month',
+    items: [
+      'A penalty or a loan instalment was taken from **whichever open month was opened first**. A fine recorded in December could come off October\'s salary because October had not been closed, and then never reach December.',
+      'Now nothing is taken from a month **before the one it was recorded in**. To take a fine from an earlier month on purpose, pick that month at the top and press **take it now** on the penalty line.',
+      'Anything already taken from the wrong month stays where it is. To move it: **remove** the penalty (the money goes back on that month\'s sheet) and record it again.',
+    ],
+  },
   {
     version: '2.79.8',
     date: '18 Dec 2026',

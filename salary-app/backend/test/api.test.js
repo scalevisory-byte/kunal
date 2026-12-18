@@ -23,6 +23,17 @@ const api = async (method, url, body) => {
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
+  /*
+   * These fixtures open months in the past (2026-04, 2026-11...). A penalty or
+   * loan recorded "now" is correctly never taken from a month before the one
+   * it was recorded in (shared/recoveryStart.js, v2.79.9), so each one made
+   * here is dated as recorded long ago - which is what the fixture means.
+   */
+  if (method === 'POST' && /\/api\/(people\/penalties|loans)$/.test(url) && res.ok) {
+    const { db } = await import('../src/db.js');
+    db.exec(`UPDATE penalties SET created_at = '2020-01-01 00:00:00';
+             UPDATE loans SET created_at = '2020-01-01 00:00:00';`);
+  }
   return { status: res.status, body: text ? JSON.parse(text) : null };
 };
 

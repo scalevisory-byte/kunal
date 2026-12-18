@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { BOOKNFLY_BRAND } from '../../shared/branding.js';
+import { mayRecoverIn } from '../../shared/recoveryStart.js';
 import { buildNotice } from '../../shared/privacyNotice.js';
 import {
   MONTH_NAMES,
@@ -413,8 +414,10 @@ function loanOutstanding(loan) {
 function postRepayments(periodId) {
   const db = load();
   let added = 0;
+  const period = periodOf(periodId);
   for (const loan of db.loans) {
     if (loan.status !== 'active') continue;
+    if (!mayRecoverIn(period, loan.created_at)) continue;
     if (db.repayments.some((r) => r.loan_id === loan.id && r.period_id === periodId)) continue;
     const { outstanding } = loanOutstanding(loan);
     if (outstanding <= 0) continue;
@@ -437,8 +440,11 @@ function postRepayments(periodId) {
 function postPenaltyRecoveries(periodId) {
   const db = load();
   let added = 0;
+  const period = periodOf(periodId);
   for (const pen of db.penalties) {
     if (pen.status !== 'open') continue;
+    // Never into a month before it was recorded - the server's rule.
+    if (!mayRecoverIn(period, pen.created_at)) continue;
     if (db.penalty_recoveries.some((r) => r.penalty_id === pen.id && r.period_id === periodId)) continue;
     const taken = db.penalty_recoveries
       .filter((r) => r.penalty_id === pen.id)
