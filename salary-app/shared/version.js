@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.7';
+export const VERSION = '2.79.8';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.8',
+    date: '18 Dec 2026',
+    title: 'Removing a penalty, the whole entry',
+    items: [
+      '**People → Penalties → remove** takes a penalty off in one go, even after money has come out. It first says exactly what will happen, then asks why.',
+      'Whatever was taken in a month that is still **open** goes back on that payslip by itself.',
+      'Whatever was taken in a **closed** month has already been paid, so it stays taken and is named with its amount; give it back as an **Add** on this month\'s sheet. The entry then stays on the list as waived, with your reason. With nothing like that, the entry is deleted entirely.',
+    ],
+  },
   {
     version: '2.79.7',
     date: '18 Dec 2026',

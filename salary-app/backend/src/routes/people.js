@@ -210,6 +210,7 @@ import {
   payClaim,
   createPenalty,
   deletePenalty,
+  removePenalty,
   getPenalty,
   listPenalties,
   listRecoveries,
@@ -1877,6 +1878,18 @@ peopleRouter.post('/penalties/:id/recover', (req, res) => {
 peopleRouter.post('/penalties/:id/waive', (req, res) => {
   try {
     res.json(waivePenalty(Number(req.params.id), { ...req.body, by: who(req) }));
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+/**
+ * Take the whole entry off, handing back whatever came out of an open month.
+ * `dry_run: true` says what would happen and writes nothing.
+ */
+peopleRouter.post('/penalties/:id/remove', (req, res) => {
+  try {
+    res.json(removePenalty(Number(req.params.id), { ...req.body, by: who(req) }));
   } catch (err) {
     bad(res, err);
   }

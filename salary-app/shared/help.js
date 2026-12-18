@@ -1089,11 +1089,12 @@ export const HELP = [
     id: 'penalties',
     title: 'Penalties, fines and recovering damage',
     tab: 'people',
-    keywords: ['penalty', 'fine', 'damage', 'loss', 'breakage', 'recover', 'jurmana'],
+    keywords: ['penalty', 'fine', 'damage', 'loss', 'breakage', 'recover', 'jurmana', 'remove penalty', 'penalty hatana'],
     lines: [
       'Record what happened, what it is for, and over how many months to take it. A note is **required** — that is the whole point of the module, since the Deduct box could already deduct, it just could not say what for.',
       'Recording one deducts nothing. Recovery is a separate step naming the month it comes out of.',
       'The note rides onto the payslip.',
+      'To take one off — given by mistake, or forgiven — press **remove** on its line. It is the whole entry in one go: whatever came out of a month still open goes back on that payslip by itself. Money taken in a **closed** month has already been paid, so it stays taken and is named; give it back as an **Add** on this month\'s sheet, and the entry stays on the list as waived with your reason.',
     ],
     note: 'The Payment of Wages Act limits are REPORTED, not enforced: the preview names the 50%-of-wages cap and still lets you proceed. Refusing would only push the figure into the Deduct box, where nothing checks anything at all.',
   },

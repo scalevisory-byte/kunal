@@ -142,11 +142,41 @@ export default function Penalties({ employees, period, onError, onReload }) {
     }
   };
 
+  /*
+   * The whole entry comes off in one go (Dinesh: "month wise nahi entry
+   * wise"). The server is asked first what it would do - what goes back from
+   * an open month, and what stays taken because that month is closed - and
+   * the question names both before anything is written.
+   */
   const remove = async (penalty) => {
-    if (!window.confirm(`Delete this ${penalty.kind_label.toLowerCase()} entirely?`)) return;
     try {
-      await api.del(`/people/penalties/${penalty.id}`);
+      const plan = await api.post(`/people/penalties/${penalty.id}/remove`, { dry_run: true });
+      const lines = [`Remove this ${penalty.kind_label.toLowerCase()} for ${penalty.employee_name} (${rupees(penalty.amount)})?`, ''];
+      if (plan.handed_back.length) {
+        lines.push(
+          `${rupees(plan.handed_back_total)} goes back - it comes off the deduction on ` +
+            plan.handed_back.map((r) => `${r.period} (${rupees(r.amount)})`).join(', ') + '.'
+        );
+      } else {
+        lines.push('Nothing has been taken yet, so nobody\'s pay changes.');
+      }
+      if (plan.kept.length) {
+        lines.push(
+          '',
+          `${rupees(plan.kept_total)} stays taken: ` +
+            plan.kept.map((r) => `${r.period} ${rupees(r.amount)} (${r.why})`).join(', ') +
+            '. To give it back, type it as an Add on this month\'s salary sheet.',
+          'The entry stays on the list as waived, with your reason.'
+        );
+      } else {
+        lines.push('', 'The entry is deleted entirely.');
+      }
+      lines.push('', 'Why is it being removed?');
+      const note = window.prompt(lines.join('\n'));
+      if (!note || !note.trim()) return;
+      await api.post(`/people/penalties/${penalty.id}/remove`, { note: note.trim() });
       await load();
+      await onReload?.();
     } catch (err) {
       onError(err);
     }
@@ -500,9 +530,7 @@ export default function Penalties({ employees, period, onError, onReload }) {
                           <button className="ghost small" onClick={() => waive(r)}>waive</button>{' '}
                         </>
                       ) : null}
-                      {r.recovered > 0 ? null : (
-                        <button className="ghost small" onClick={() => remove(r)}>delete</button>
-                      )}
+                      <button className="ghost small" onClick={() => remove(r)}>remove</button>
                     </td>
                   </tr>
                 ))}

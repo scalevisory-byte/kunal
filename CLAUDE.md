@@ -6799,6 +6799,18 @@ has come out, **waive** (reason required) stops further recovery and keeps the r
 already taken is not handed back by waiving - it goes back as an **Add** on the month's sheet.
 There is no button to undo one month's recovery.
 
+### Removing a penalty entry, whole (v2.79.8)
+
+Asked whether to build undoing one month's recovery, Dinesh: *"month wise nahi entry wise"*.
+`removePenalty(id, {note, by, dry_run})` in `backend/src/people.js`, `POST /people/penalties/:id/remove`,
+mirrored in `localStore.js`; the line's **remove** button (People → Disciplinary) asks with a dry run
+first, then a required reason. A recovery in an OPEN month is handed back by deleting its ledger row
+(the sheet sums the ledger into `penalty_deduction`, so the payslip moves by itself). A recovery in a
+LOCKED month, or one with `in_deduction = 1` (inside the Deduct box, old rule), stays and is named;
+then the entry stays as `waived` with `waived_note = "Removed: <reason>"`. With nothing like that the
+entry is deleted. A waived/deleted entry is never re-posted by `postPenaltyRecoveries` (it reads
+`status = 'open'` only). Audited with the reason. Tests: `backend/test/penaltyRemove.test.js`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

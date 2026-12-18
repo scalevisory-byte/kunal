@@ -3290,6 +3290,54 @@ export async function handle(method, path, body) {
         return dress(pen);
       }
 
+      /*
+       * Take the whole entry off - the server's removePenalty, same rules:
+       * a recovery in an open month is handed back by removing its ledger
+       * row; one in a closed month (or one already inside the Deduct box)
+       * stays taken, is named, and the entry stays as a waived record.
+       */
+      if (parts[3] === 'remove' && method === 'POST') {
+        const reason = String(body?.note || '').trim();
+        if (!body?.dry_run && !reason) throw new HttpError(400, 'say why it is being removed');
+        const handBack = [];
+        const kept = [];
+        for (const r of db.penalty_recoveries.filter((x) => x.penalty_id === pen.id)) {
+          const amount = Number(r.amount) || 0;
+          if (amount <= 0) continue;
+          const period = periodOf(r.period_id);
+          const label = period?.label || null;
+          if (period?.locked) kept.push({ period: label, amount, why: 'closed month' });
+          else if (r.in_deduction) kept.push({ period: label, amount, why: 'inside the Deduct box' });
+          else handBack.push({ id: r.id, period: label, amount });
+        }
+        const sum = (list) => Math.round(list.reduce((t, r) => t + r.amount, 0) * 100) / 100;
+        const plan = {
+          handed_back: handBack.map(({ period, amount }) => ({ period, amount })),
+          handed_back_total: sum(handBack),
+          kept,
+          kept_total: sum(kept),
+          deleted: kept.length === 0,
+        };
+        if (body?.dry_run) return { ...plan, penalty: dress(pen) };
+        const gone = new Set(handBack.map((r) => r.id));
+        const label = `${penaltyKindLabel(pen.kind)} — ${nameOf(pen.employee_id)}`;
+        const was = pen.status;
+        if (plan.deleted) {
+          db.penalty_recoveries = db.penalty_recoveries.filter((r) => r.penalty_id !== pen.id);
+          db.penalties = db.penalties.filter((x) => x.id !== pen.id);
+        } else {
+          db.penalty_recoveries = db.penalty_recoveries.filter((r) => !gone.has(r.id));
+          pen.status = 'waived';
+          pen.waived_note = `Removed: ${reason}`;
+        }
+        auditLine({
+          who: by, action: plan.deleted ? 'deleted' : 'changed', entity: 'penalties', entity_id: pen.id,
+          label, from_value: was, to_value: plan.deleted ? null : 'waived', note: `removed: ${reason}`,
+        });
+        save();
+        return { ...plan, penalty: plan.deleted ? null : dress(pen) };
+      }
+
       if (parts[3] === 'waive' && method === 'POST') {
         if (pen.status === 'waived') throw new HttpError(400, 'this was already waived');
         if (!String(body?.note || '').trim()) throw new HttpError(400, 'say why it is being waived');

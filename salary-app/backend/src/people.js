@@ -4239,6 +4239,91 @@ export function deletePenalty(id, by) {
 }
 
 /**
+ * REMOVING A PENALTY ENTRY - the whole entry, in one go.
+ *
+ * Dinesh, asked whether to undo one month's recovery: *"month wise nahi
+ * entry wise"*. A penalty given by mistake has to come off as a whole, and
+ * until now the only door once money had come out was waive, which keeps
+ * what was taken.
+ *
+ * What it can hand back by itself is what is still in an OPEN month: those
+ * recoveries are ledger rows the salary sheet sums into its penalty column,
+ * so removing the row takes the money off that payslip with nothing else to
+ * touch. What it CANNOT is:
+ *   - a recovery in a CLOSED month - that salary has been paid; giving it
+ *     back is a payment in the month it is made, typed as an Add;
+ *   - a recovery taken under the old rule (in_deduction = 1), whose money
+ *     sits inside the Deduct box with whatever else was typed there.
+ * Those are named, with the amount, and the entry stays as a waived record
+ * carrying the reason - deleting it would leave money taken from somebody
+ * with nothing on file saying why. When there is nothing like that, the
+ * entry goes entirely.
+ *
+ * `dry_run` answers the same question without writing, so the screen can say
+ * exactly what will happen before the button.
+ */
+export function removePenalty(id, { note, by, dry_run } = {}) {
+  const penalty = getPenalty(id);
+  if (!penalty) throw new Error('not found');
+  const reason = String(note || '').trim();
+  if (!dry_run && !reason) throw new Error('say why it is being removed');
+
+  const recs = db
+    .prepare(
+      `SELECT r.*, pe.label AS period_label, pe.locked AS period_locked
+       FROM penalty_recoveries r JOIN periods pe ON pe.id = r.period_id
+       WHERE r.penalty_id = ? ORDER BY pe.year, pe.month, r.id`
+    )
+    .all(Number(id));
+  const handBack = [];
+  const kept = [];
+  for (const r of recs) {
+    const amount = Number(r.amount) || 0;
+    if (amount <= 0) continue;
+    if (r.period_locked) kept.push({ period: r.period_label, amount, why: 'closed month' });
+    else if (r.in_deduction) kept.push({ period: r.period_label, amount, why: 'inside the Deduct box' });
+    else handBack.push({ id: r.id, period: r.period_label, amount });
+  }
+  const sum = (list) => Math.round(list.reduce((t, r) => t + r.amount, 0) * 100) / 100;
+  const plan = {
+    handed_back: handBack.map(({ period, amount }) => ({ period, amount })),
+    handed_back_total: sum(handBack),
+    kept,
+    kept_total: sum(kept),
+    deleted: kept.length === 0,
+  };
+  if (dry_run) return { ...plan, penalty };
+
+  const label = `${penalty.kind_label} — ${penalty.employee_name}`;
+  db.transaction(() => {
+    const drop = db.prepare(`DELETE FROM penalty_recoveries WHERE id = ?`);
+    for (const r of handBack) drop.run(r.id);
+    if (plan.deleted) {
+      db.prepare(`DELETE FROM penalties WHERE id = ?`).run(Number(id));
+    } else {
+      db.prepare(`UPDATE penalties SET status = 'waived', waived_note = ? WHERE id = ?`).run(
+        `Removed: ${reason}`,
+        Number(id)
+      );
+    }
+    audit({
+      who: by,
+      action: plan.deleted ? 'deleted' : 'changed',
+      entity: 'penalties',
+      entity_id: Number(id),
+      label,
+      from_value: penalty.status,
+      to_value: plan.deleted ? null : 'waived',
+      note:
+        `removed: ${reason}` +
+        (handBack.length ? `; handed back ${plan.handed_back_total} from ${handBack.map((r) => r.period).join(', ')}` : '') +
+        (kept.length ? `; ${plan.kept_total} already taken in ${kept.map((r) => r.period).join(', ')} stays taken` : ''),
+    });
+  })();
+  return { ...plan, penalty: plan.deleted ? null : getPenalty(id) };
+}
+
+/**
  * What a recovery WOULD do, before anybody does it.
  *
  * The amount it would take, what is already coming out of that row, and what
