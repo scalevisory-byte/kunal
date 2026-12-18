@@ -6782,6 +6782,23 @@ views - "add" where there is none - opening the panel on that person. `editFor` 
 per click and only after the stored figures load (a ref), or a later save snapped the form back.
 Saving replaces, never adds; audited as before. Tests: `backend/test/carriedInByHand.test.js`.
 
+### Loans moved off the rail, into the Salary sheet (v2.79.7)
+
+Dinesh: *"loan ko front se hata k kahi or dal do"*. `OFF_RAIL = { loans: 'sheet' }` in `App.jsx`:
+the rail is `visibleTabs` = `allowedTabs` minus an off-rail tab whose parent the login can see
+(a login with Loans but not Salary sheet keeps it on the rail, or it has no way in). The Salary
+sheet's sub-tabs end with **Loans & advances** (`onLoans`, only when `canSee('loans')`); the
+Loans page draws the same four sub-tabs, and `sheetView`/`startView` open the sheet on the view
+pressed. The rail keeps Salary sheet lit while loans are open; the heading reads off
+`allowedTabs`. Tab key `'loans'`, area, help `Open it`, routes and every figure unchanged.
+**The new `useState` must sit above Shell's `if (!ready) return`** (hooks order, v2.38 lesson) -
+pinned by `backend/test/loansOffRail.test.js`.
+
+**Penalties, answered (no change):** a penalty with nothing recovered has **delete**; once money
+has come out, **waive** (reason required) stops further recovery and keeps the record; money
+already taken is not handed back by waiving - it goes back as an **Add** on the month's sheet.
+There is no button to undo one month's recovery.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

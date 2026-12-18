@@ -1077,8 +1077,9 @@ export const HELP = [
     id: 'loans',
     title: 'Loans and advances',
     tab: 'loans',
-    keywords: ['loan', 'advance', 'instalment', 'emi', 'karz', 'udhar', 'repayment'],
+    keywords: ['loan', 'advance', 'instalment', 'emi', 'karz', 'udhar', 'repayment', 'loan kaha'],
     lines: [
+      'Loans are under **Salary sheet → Loans & advances** (the last tab across the top of the sheet), not on the side bar.',
       'Record a loan with its instalment. Opening a month posts one repayment row per running loan, capped at what is still outstanding.',
       'That row is editable, so a month can be skipped without losing the debt.',
       'The instalment is deducted alongside PF and ESI.',

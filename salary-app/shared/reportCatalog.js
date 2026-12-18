@@ -197,7 +197,7 @@ export const REPORTS = [
       note: 'Every loan and advance: given, instalment, repaid, outstanding, closed.' }),
   R('advance-register', 'Salary advance register', 'loans', 'ready',
     { filters: ['company', 'employee'], at: 'panel:advance-register',
-      note: 'Salary advances only - set "Kind" to Salary advance when giving one on the Loans tab.' }),
+      note: 'Salary advances only - set "Kind" to Salary advance when giving one under Salary sheet → Loans & advances.' }),
   R('emi-deductions', 'EMI deduction report', 'loans', 'ready',
     { filters: ['month', 'company', 'employee'], at: 'panel:emi-deductions',
       note: 'What came off this month’s salaries towards each loan, and what is still owed.' }),

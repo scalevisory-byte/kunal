@@ -122,7 +122,7 @@ const VIEWS = [
 ];
 
 export default function SalarySheet({
-  period, rows, onPatchRow, onPatchPeriod, onPayslip, onCompany, saving, locked, me, onGo, onReload, companyId,
+  period, rows, onPatchRow, onPatchPeriod, onPayslip, onCompany, saving, locked, me, onGo, onLoans = null, startView = 'sheet', onReload, companyId,
 }) {
   const [query, setQuery] = useState('');
   const [dense, setDense] = useState(true);
@@ -155,7 +155,7 @@ export default function SalarySheet({
     }
   };
   const [sending, setSending] = useState(false);
-  const [view, setView] = useState('sheet');
+  const [view, setView] = useState(startView);
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(null);
 
@@ -515,6 +515,8 @@ export default function SalarySheet({
             {label}
           </button>
         ))}
+        {/* Loans moved here off the rail: an instalment is a deduction on this sheet. */}
+        {onLoans ? <button onClick={onLoans}>Loans &amp; advances</button> : null}
       </nav>
 
       {view === 'summary' ? <MonthlySummary period={period} rows={filtered} /> : null}
@@ -791,7 +793,7 @@ export default function SalarySheet({
               <th title="Professional tax">PT</th>
               <th>ESI</th>
               <th>PF</th>
-              <th title="This month's instalment against a loan or advance - set it on the Loans tab">Loan</th>
+              <th title="This month's instalment against a loan or advance - set it under Salary sheet → Loans & advances">Loan</th>
               <th title="This month's instalment against a fine, a loss or damage - recorded in People - Penalties, and taken every month until it is paid off, like a loan">
                 Penalty
               </th>

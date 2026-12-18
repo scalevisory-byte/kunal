@@ -775,7 +775,7 @@ export function loanRegister(settlement = {}, { kind } = {}) {
     columns: kind ? LOAN_COLUMNS.filter(([, k]) => k !== 'kind') : LOAN_COLUMNS,
     rows,
     notes: kind === 'advance' && !rows.length
-      ? ['Nothing is marked as an advance yet. On the Loans tab, set "Kind" to Salary advance when giving one.']
+      ? ['Nothing is marked as an advance yet. Under Salary sheet → Loans & advances, set "Kind" to Salary advance when giving one.']
       : [],
   };
 }

@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.6';
+export const VERSION = '2.79.7';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.79.7',
+    date: '18 Dec 2026',
+    title: 'Loans moved into the Salary sheet',
+    items: [
+      '**Loans are no longer on the side bar.** They are under **Salary sheet → Loans & advances**, the last tab across the top of the sheet, because an instalment is a deduction on that sheet.',
+      'While loans are open the side bar keeps **Salary sheet** lit, and the tabs across the top take you back to the sheet, the monthly summary or payment tracking.',
+      'A login allowed loans but not the salary sheet still sees **Loans** on its side bar, so nobody loses the way in. Nothing about loans or pay changes.',
+    ],
+  },
   {
     version: '2.79.6',
     date: '18 Dec 2026',

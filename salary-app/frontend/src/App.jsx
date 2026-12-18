@@ -60,6 +60,9 @@ import { logoOf, setBrand, setEdition, useBrand, useEdition } from './brand.js';
  * SETS one, so only it gets the settings (see PeriodBar's allowSettings) -
  * otherwise Reports carried a Delete month button two clicks from a report.
  */
+/* Tabs reached from inside another tab rather than from the rail: key -> the tab they sit under. */
+const OFF_RAIL = { loans: 'sheet' };
+
 const MONTHLY_TABS = new Set([
   'dashboard', 'sheet', 'attendance', 'time', 'leave', 'loans', 'reports',
 ]);
@@ -289,6 +292,8 @@ function Shell() {
 
 
   const [tab, setTab] = useState('dashboard');
+  /* Which view of the Salary sheet to open on when coming back from Loans. */
+  const [sheetView, setSheetView] = useState('sheet');
   /*
    * Which person a tab change is about, when it is about one.
    *
@@ -788,7 +793,7 @@ function Shell() {
    * says "this is not yours" is a tab worth not showing. The single-file build
    * has no server to sign in to, so it keeps it and explains itself inside.
    */
-  const visibleTabs = TABS.filter(([key, , , area]) => {
+const allowedTabs = TABS.filter(([key, , , area]) => {
     if (key === 'admin') return STANDALONE || me?.abilities?.includes('admin');
     /*
      * The areas this login was given. Absent means nobody narrowed it, which
@@ -799,6 +804,15 @@ function Shell() {
     const mine = me?.areas;
     return !Array.isArray(mine) || mine.length === 0 || mine.includes(area);
   });
+  /*
+   * LOANS ARE NOT ON THE RAIL. Dinesh: "loan ko front se hata k kahi or dal
+   * do". A loan is a deduction on the salary, so it lives as a tab inside the
+   * Salary sheet (Loans & advances) and the rail lights Salary sheet while it
+   * is open. A login that may see loans but NOT the salary sheet keeps it on
+   * the rail - otherwise it would have no way in at all.
+   */
+  const canSee = (key) => allowedTabs.some(([k]) => k === key);
+  const visibleTabs = allowedTabs.filter(([key]) => !(OFF_RAIL[key] && canSee(OFF_RAIL[key])));
 
   // A company that has been deleted must not keep filtering everything away.
   const activeCompany = companies.find((c) => c.id === companyId) || null;
@@ -910,8 +924,9 @@ function Shell() {
           {visibleTabs.map(([key, label, icon]) => (
             <button
               key={key}
-              className={tab === key ? 'active' : undefined}
+              className={tab === key || OFF_RAIL[tab] === key ? 'active' : undefined}
               onClick={() => {
+                if (key === 'sheet') setSheetView('sheet');
                 setTab(key);
                 setNavOpen(false);
               }}
@@ -996,7 +1011,7 @@ function Shell() {
         >
           <Glyph name="menu" size={18} />
         </button>
-        <h1 className="here">{visibleTabs.find(([k]) => k === tab)?.[1] || 'Dashboard'}</h1>
+        <h1 className="here">{allowedTabs.find(([k]) => k === tab)?.[1] || 'Dashboard'}</h1>
         {/* One search box for whatever is on this tab; it steps aside where the
             screen already has its own (PageSearch.jsx). */}
         <PageSearch scopeRef={mainRef} resetKey={tab} />
@@ -1300,6 +1315,8 @@ function Shell() {
             onCompany={pickCompany}
             me={me}
             onGo={setTab}
+            startView={sheetView}
+            onLoans={canSee('loans') ? () => setTab('loans') : null}
             onReload={() => loadPayroll(periodId)}
           />
         )}
@@ -1466,11 +1483,21 @@ function Shell() {
         )}
 
         {tab === 'loans' && (
+          <div className="stack">
+          {canSee('sheet') ? (
+            <nav className="tabs sub-tabs">
+              <button onClick={() => { setSheetView('sheet'); setTab('sheet'); }}>Salary sheet</button>
+              <button onClick={() => { setSheetView('summary'); setTab('sheet'); }}>Monthly summary</button>
+              <button onClick={() => { setSheetView('payments'); setTab('sheet'); }}>Payment tracking</button>
+              <button className="active">Loans &amp; advances</button>
+            </nav>
+          ) : null}
           <Loans
             period={period}
             employees={employees}
             onReload={() => loadPayroll(periodId)}
           />
+          </div>
         )}
 
         {tab === 'employees' && (
