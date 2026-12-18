@@ -6825,6 +6825,24 @@ purpose still works. **Rows already posted into a wrong month are not moved** - 
 again. Three API test files backdate their fixtures' `created_at` (they open 2026-04 etc.).
 Test: `backend/test/recoveryStart.test.js` (proved: without the rule 1 of 3 fails).
 
+### The number on the card and the number on the record (v2.80.0) — `shared/kycNumber.js`
+
+HR, via Dinesh, with a card reading 8591 2140 7805 and a record reading 6281 7859 7191: *"adar
+card add kiya isne aur hmne approved bhi kiya but number not matching"*. Both numbers pass the
+Aadhaar check digit, so it was a different number, not a typo. Two holes:
+- **Checking a document never looked at the number.** Now pressing **ok** on a PAN/Aadhaar
+  document (`NUMBER_ON_CARD`) asks for the number printed on the card; the verify route takes
+  `card_number`: same -> ticked (note "matches the record"); blank record -> written on; different
+  -> **409 `question: 'differs'`**, and `use_card: true` writes the card's number via
+  `updateEmployee` (history note names who). A number on somebody else's record -> 409 by name.
+  Without `card_number` the route behaves as before (old callers unchanged).
+- **A held self-service change said so once and vanished.** `listProfileChanges` marks `held` +
+  `on_record_now`; the row says in orange that Approve will not change it, with **put their
+  number on the record** (`replace: true` on decide). `idNumberProblem` (12 digits, not 0/1,
+  **Verhoeff**; PAN shape) refuses a bad number on any approval.
+- Not done: nothing reads the card image; the number is typed by the person checking.
+  Tests: `backend/test/kycNumber.test.js`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

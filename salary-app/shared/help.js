@@ -1130,9 +1130,10 @@ export const HELP = [
     id: 'document-check',
     title: 'Checking documents, and the register',
     tab: 'reports',
-    keywords: ['document', 'kyc', 'verify', 'check', 'pan card', 'aadhaar', 'register', 'dastavej', 'jaanch'],
+    keywords: ['document', 'kyc', 'verify', 'check', 'pan card', 'aadhaar', 'register', 'dastavej', 'jaanch', 'aadhaar number', 'number not matching', 'adhar number', 'number galat'],
     lines: [
       '**On a person\u2019s record**, each document has three buttons: **ok** (checked), **no** (rejected \u2014 it asks what is wrong, and the reason shows on the record), and **—** meaning nobody has looked.',
+      '**Checking a PAN or Aadhaar card asks for the number printed on it.** It is compared with the record: the same number is ticked; a blank record takes the card\u2019s number; a different one is put to you \u2014 OK puts the card\u2019s number on the record (on the history with your name), Cancel changes nothing. A mistyped Aadhaar is refused, because its last digit is a check digit.',
       '**Not checked is not rejected.** A document nobody has looked at is its own state and is counted apart.',
       '**Reports \u2192 Employee document status** is every person against every KYC paper on one page: on file, checked, rejected, expired or missing. Chips narrow it to whose file is short. Print or download it for an audit.',
       '**A new joiner can send their papers in with their joining form**, and they come across to the record when you approve it \u2014 **unchecked**, because approving the form is not the same as having read the Aadhaar.',
@@ -1528,7 +1529,7 @@ export const HELP = [
     tab: 'employees',
     keywords: [
       'profile approval', 'approve profile', 'self service', 'filled in', 'own record', 'waiting for hr',
-      'employee ne bhara', 'profile approve', 'hr approve', 'verify details', 'employee master approve',
+      'employee ne bhara', 'profile approve', 'hr approve', 'verify details', 'employee master approve', 'aadhaar not changing', 'number not matching',
     ],
     lines: [
       'An employee fills in their own record from their login — address, parents’ work, emergency contact, government numbers, bank. **It does not go onto the record until HR approves it.**',
@@ -1537,7 +1538,7 @@ export const HELP = [
       'The dashboard counts it too: “2 people filled in their own record — 7 changes waiting for HR”.',
       'Documents they upload are separate: they land **not checked**, and are checked on the employee’s record or in Reports → Employee document status.',
     ],
-    note: 'A GOVERNMENT NUMBER IS NEVER OVERWRITTEN BY AN APPROVAL. If the record already carries a different PAN, Aadhaar, UAN, PF or ESIC number than the one they typed, approving holds that line back and says so — two sources disagree, and that is settled with the card, not by whichever was approved last.\n\nNothing an employee can fill in is an input to the salary. Approving a record cannot move a rupee.',
+    note: 'A GOVERNMENT NUMBER IS NOT OVERWRITTEN BY A PLAIN APPROVAL. If the record already carries a different PAN, Aadhaar, UAN, PF or ESIC number than the one they typed, the line says so in orange and Approve leaves it waiting. Look at the card: if theirs is right, press **put their number on the record** on that line; if not, turn it down.\n\nNothing an employee can fill in is an input to the salary. Approving a record cannot move a rupee.',
   },
   {
     id: 'appraisal-sheet',

@@ -41,6 +41,7 @@ import { branding, listCompanies, punchSwitch, upsertCompany } from '../db.js';
 import { linkBase } from '../publicAddress.js';
 import { nextEmployeeCode } from '../../../shared/employeeCode.js';
 import { duplicatesOf } from '../../../shared/employeeMaster.js';
+import { NUMBER_LABEL, NUMBER_ON_CARD, cardAgainstRecord, cleanIdNumber, showIdNumber } from '../../../shared/kycNumber.js';
 import { RejoinQuestion, listStints, rejoinCheck, rejoinEmployee } from '../rejoin.js';
 
 export const employeesRouter = Router();
@@ -247,6 +248,7 @@ employeesRouter.post('/profile-changes/decide', (req, res) => {
         approve: Boolean(req.body?.approve),
         note: req.body?.note,
         by: req.actor?.name || 'office',
+        replace: Boolean(req.body?.replace),
       })
     );
   } catch (err) {
@@ -530,13 +532,59 @@ employeesRouter.post('/:id/documents', uploadDocument, (req, res) => {
  */
 employeesRouter.post('/:id/documents/:documentId/verify', (req, res) => {
   try {
-    const doc = verifyDocument(Number(req.params.documentId), {
-      verified: req.body?.verified === null || req.body?.verified === undefined
-        ? null
-        : Boolean(req.body.verified),
-      note: req.body?.note,
-      by: req.actor?.name || 'office',
-    });
+    const verified = req.body?.verified === null || req.body?.verified === undefined
+      ? null
+      : Boolean(req.body.verified);
+    const by = req.actor?.name || 'office';
+    let note = req.body?.note;
+    /*
+     * A PAN or Aadhaar card is checked against the NUMBER on the record
+     * (v2.80.0). The number is typed off the card; a different one on the
+     * record is asked about (409) rather than ticked beside, and with
+     * use_card the card's number goes on the record - the card is the
+     * evidence. shared/kycNumber.js.
+     */
+    const before = getDocument(Number(req.params.documentId));
+    if (!before || before.employee_id !== Number(req.params.id)) {
+      return res.status(404).json({ error: 'not found' });
+    }
+    const field = NUMBER_ON_CARD[before.kind];
+    if (verified === true && field && req.body?.card_number !== undefined) {
+      const employee = getEmployee(before.employee_id);
+      const check = cardAgainstRecord(field, req.body.card_number, employee?.[field]);
+      if (!check.ok) return res.status(400).json({ error: check.problem });
+      const label = NUMBER_LABEL[field];
+      if (check.action !== 'matches') {
+        const holder = listEmployees({}).find(
+          (e) => e.id !== employee.id && cleanIdNumber(field, e[field]) === check.card
+        );
+        if (holder) {
+          return res.status(409).json({
+            error: `${showIdNumber(field, check.card)} is already the ${label} on ${holder.name}'s record`,
+          });
+        }
+      }
+      if (check.action === 'differs' && !req.body?.use_card) {
+        return res.status(409).json({
+          question: 'differs',
+          field,
+          record: showIdNumber(field, check.record),
+          card: showIdNumber(field, check.card),
+          error: `the card says ${showIdNumber(field, check.card)} but the record says ${showIdNumber(field, check.record)}`,
+        });
+      }
+      if (check.action !== 'matches') {
+        updateEmployee(employee.id, {
+          [field]: check.card,
+          by,
+          history_note: `${label} read off the card when it was checked, by ${by}`,
+        });
+      }
+      note = note || (check.action === 'matches'
+        ? `${label} on the card matches the record`
+        : `${label} on the record set from the card (${showIdNumber(field, check.card)})`);
+    }
+    const doc = verifyDocument(Number(req.params.documentId), { verified, note, by });
     if (!doc) return res.status(404).json({ error: 'not found' });
     const { file_path, ...rest } = doc;
     res.json(rest);

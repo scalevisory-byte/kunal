@@ -20,10 +20,21 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.79.9';
+export const VERSION = '2.80.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.80.0',
+    date: '18 Dec 2026',
+    title: 'The number on the card and the number on the record',
+    items: [
+      'An Aadhaar card could be marked checked beside a different Aadhaar number on the record, and an employee\'s own number could be "approved" without reaching the record. Both are closed.',
+      '**Checking a PAN or Aadhaar card now asks for the number printed on it.** The same number: ticked. Nothing on the record: the card\'s number goes on. A different number: you are asked, and OK puts the card\'s number on the record (with your name on the history).',
+      '**A mistyped Aadhaar is refused** - the last digit is a check digit, so one wrong digit is caught at once. A number already on somebody else\'s record is refused by name.',
+      '**Employees → waiting changes:** a PAN or Aadhaar the employee typed that differs from the record now says so in orange on its own line - Approve does not change it. **Put their number on the record** does, once you have looked at the card.',
+    ],
+  },
   {
     version: '2.79.9',
     date: '18 Dec 2026',

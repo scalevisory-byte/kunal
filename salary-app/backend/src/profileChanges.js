@@ -27,6 +27,7 @@
  */
 import { db, getEmployee, updateEmployee } from './db.js';
 import { FILLABLE, ONCE_ONLY, applySelf } from '../../shared/selfRecord.js';
+import { idNumberProblem } from '../../shared/kycNumber.js';
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS profile_changes (
@@ -158,13 +159,23 @@ export function listProfileChanges({ company_id } = {}) {
           changes: [],
         })
         .get(row.employee_id);
+    const to = unpack(row.to_value);
+    const now = ONCE_ONLY.includes(row.field) ? getEmployee(row.employee_id)?.[row.field] : undefined;
     person.changes.push({
       id: row.id,
       field: row.field,
       label: labelOf(row.field),
       from: unpack(row.from_value),
-      to: unpack(row.to_value),
+      to,
       created_at: row.created_at,
+      /*
+       * Approving will NOT write this one: the record already carries a
+       * different statutory number. Said on the row itself, because the
+       * one-line note after pressing Approve vanished on the next reload and
+       * HR read "approved" (v2.80.0, the Aadhaar that did not change).
+       */
+      held: Boolean(now !== undefined && text(now) && !same(now, to)),
+      on_record_now: now !== undefined && text(now) ? now : null,
     });
   }
   return [...people.values()];
@@ -194,7 +205,7 @@ export function profileChangesWaiting() {
  * disagree about a PAN, and that is settled with the card, not by whichever
  * was approved last.
  */
-export function decideProfileChanges(ids = [], { approve, note, by } = {}) {
+export function decideProfileChanges(ids = [], { approve, note, by, replace = false } = {}) {
   const list = [...new Set((ids || []).map(Number).filter(Boolean))];
   if (!list.length) throw new Error('nothing was picked');
   const reason = text(note);
@@ -224,13 +235,20 @@ export function decideProfileChanges(ids = [], { approve, note, by } = {}) {
       const going = [];
       for (const row of theirs) {
         const value = unpack(row.to_value);
-        if (ONCE_ONLY.includes(row.field) && text(employee[row.field]) && !same(employee[row.field], value)) {
+        // `replace` is the office saying, with the card in front of them,
+        // that the number on the record is the wrong one.
+        if (!replace && ONCE_ONLY.includes(row.field) && text(employee[row.field]) && !same(employee[row.field], value)) {
           result.held.push({
             id: row.id,
             employee_name: employee.name,
             label: labelOf(row.field),
             why: `the record already says ${employee[row.field]} - correct it there, with the card, then turn this one down`,
           });
+          continue;
+        }
+        const problem = idNumberProblem(row.field, value);
+        if (problem) {
+          result.held.push({ id: row.id, employee_name: employee.name, label: labelOf(row.field), why: problem });
           continue;
         }
         patch[row.field] = value;
@@ -240,7 +258,9 @@ export function decideProfileChanges(ids = [], { approve, note, by } = {}) {
       updateEmployee(employeeId, {
         ...patch,
         by: employee.name,
-        history_note: `Filled in by the employee from their own login, approved by ${by || 'the office'}`,
+        history_note: replace
+          ? `Typed by the employee from their own login; the number already on the record replaced by ${by || 'the office'}`
+          : `Filled in by the employee from their own login, approved by ${by || 'the office'}`,
       });
       for (const row of going) close.run('approved', by || null, reason || null, row.id);
       result.approved += going.length;

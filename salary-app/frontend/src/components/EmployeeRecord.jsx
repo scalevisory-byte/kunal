@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, STANDALONE } from '../api.js';
 import { DOCUMENT_KINDS, kindLabel } from '../../../shared/documents.js';
+import { NUMBER_LABEL, NUMBER_ON_CARD, cardAgainstRecord, showIdNumber } from '../../../shared/kycNumber.js';
 
 const when = (value) => String(value || '').replace('T', ' ').slice(0, 16);
 
@@ -124,8 +125,42 @@ export default function EmployeeRecord({ employee, employees, onPatch, onError, 
       note = window.prompt('What is wrong with it?') || '';
       if (!note.trim()) return;
     }
+    const url = `/employees/${employee.id}/documents/${doc.id}/verify`;
+    /*
+     * A PAN or Aadhaar card is checked against the NUMBER (v2.80.0). The
+     * number is typed off the card and compared with the record, so a card
+     * cannot be ticked beside somebody else's number - which is how an
+     * "approved" Aadhaar came to read 6281... on a card printed 8591...
+     */
+    const field = verified === true ? NUMBER_ON_CARD[doc.kind] : null;
     try {
-      await api.post(`/employees/${employee.id}/documents/${doc.id}/verify`, { verified, note });
+      if (!field) {
+        await api.post(url, { verified, note });
+        await load();
+        return;
+      }
+      const label = NUMBER_LABEL[field];
+      const onRecord = employee[field];
+      const typed = window.prompt(
+        `Type the ${label} printed on the card${onRecord ? '' : ' - the record has none yet, so this will go on it'}.`
+      );
+      if (typed === null) return;
+      const check = cardAgainstRecord(field, typed, onRecord);
+      if (!check.ok) {
+        window.alert(`Not checked: ${check.problem}.`);
+        return;
+      }
+      let useCard = false;
+      if (check.action === 'differs') {
+        useCard = window.confirm(
+          `The card says ${showIdNumber(field, check.card)}, the record says ${showIdNumber(field, check.record)}.\n\n` +
+            `OK puts the card's number on the record (it goes on the history) and marks the card checked.\n` +
+            `Cancel leaves both as they are and the card unchecked.`
+        );
+        if (!useCard) return;
+      }
+      await api.post(url, { verified: true, card_number: check.card, use_card: useCard });
+      if (check.action !== 'matches') await onPatch(employee.id, { [field]: check.card });
       await load();
     } catch (err) {
       onError(err);
@@ -291,6 +326,9 @@ export default function EmployeeRecord({ employee, employees, onPatch, onError, 
                 </span>
                 {doc.verified === 0 && doc.verify_note ? (
                   <span className="muted small" style={{ color: 'var(--bad)' }}>{doc.verify_note}</span>
+                ) : null}
+                {doc.verified === 1 && doc.verify_note && NUMBER_ON_CARD[doc.kind] ? (
+                  <span className="muted small">{doc.verify_note}</span>
                 ) : null}
                 <button
                   className="tiny danger"

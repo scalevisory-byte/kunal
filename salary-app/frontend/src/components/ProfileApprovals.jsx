@@ -31,10 +31,10 @@ export default function ProfileApprovals({ companyId, onDone, onOpen }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
-  const decide = async (ids, approve, note) => {
+  const decide = async (ids, approve, note, replace = false) => {
     setBusy(true);
     try {
-      const done = await api.post('/employees/profile-changes/decide', { ids, approve, note });
+      const done = await api.post('/employees/profile-changes/decide', { ids, approve, note, replace });
       setSaid(
         done.held?.length
           ? done.held.map((h) => `${h.employee_name} — ${h.label}: ${h.why}`).join(' · ')
@@ -89,6 +89,27 @@ export default function ProfileApprovals({ companyId, onDone, onOpen }) {
                   <td className="muted">{show(c.from)}</td>
                   <td>
                     <strong>{show(c.to)}</strong>
+                    {c.held ? (
+                      <div className="warn-text small">
+                        Approving will NOT change it: the record already says {show(c.on_record_now)}. Check the
+                        card, then{' '}
+                        <button
+                          className="link"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Put ${show(c.to)} on ${person.employee_name}'s record in place of ${show(c.on_record_now)}?\n\nOnly if the card says ${show(c.to)}. It goes on their history with your name.`
+                              )
+                            )
+                              decide([c.id], true, '', true);
+                          }}
+                        >
+                          put their number on the record
+                        </button>{' '}
+                        or turn this down.
+                      </div>
+                    ) : null}
                   </td>
                   <td className="pa-decide">
                     <input
