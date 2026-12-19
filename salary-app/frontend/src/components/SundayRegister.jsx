@@ -18,6 +18,7 @@ import { LeftOffNote } from './LeaveYearly.jsx';
 import { formatDuration } from '../../../shared/timesheet.js';
 import { days, daysInMonth, isSunday, rupees, rupees2, weekday } from '../format.js';
 import { STANDALONE, api } from '../api.js';
+import SundayDayDetail from './SundayDayDetail.jsx';
 
 /**
  * The Sunday register - the "May Sunday" / "June sunday" tabs of the workbook.
@@ -258,6 +259,8 @@ export default function SundayRegister({
     [computed, period, punchRecord]
   );
   const [showCatchUp, setShowCatchUp] = useState(false);
+  // The day opened by clicking its tick (v2.80.2): every time and every punch.
+  const [openDay, setOpenDay] = useState(null);
   const rowOf = (line) => computed.find((r) => r.id === line.row_id);
   const priceOf = (lines, code) => {
     const byRow = new Map();
@@ -638,6 +641,15 @@ export default function SundayRegister({
         </div>
       )}
 
+      {openDay ? (
+        <SundayDayDetail
+          row={openDay.row}
+          day={openDay.day}
+          period={period}
+          punches={punchRecord ? (punchRecord.known ? punchRecord.punches : null) : {}}
+          onClose={() => setOpenDay(null)}
+        />
+      ) : null}
       <div className="table-wrap">
         <table className="sheet">
           <thead>
@@ -682,14 +694,13 @@ export default function SundayRegister({
                   return (
                     <td
                       key={d}
-                      className={`num${isSunday(period.year, period.month, d) ? ' sunday' : ''}`}
+                      className={`num${isSunday(period.year, period.month, d) ? ' sunday' : ''}${on ? ' sun-open' : ''}`}
                       title={
-                        seen && seen.worked !== null
-                          ? `${seen.in_time || '?'}–${seen.out_time || '?'} · ${formatDuration(seen.worked)}`
-                          : on
-                            ? 'no clock times on this day'
-                            : undefined
+                        on
+                          ? `${seen && seen.worked !== null ? `${seen.in_time || '?'}–${seen.out_time || '?'} · ${formatDuration(seen.worked)}` : 'no clock times on this day'} - click for every punch`
+                          : undefined
                       }
+                      onClick={on ? () => setOpenDay({ row, day: d }) : undefined}
                     >
                       {on ? (seen && seen.full === false ? '✓!' : '✓') : ''}
                       {/* The hours that Sunday, under its tick (Dinesh: "how

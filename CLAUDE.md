@@ -6855,6 +6855,15 @@ no `onPatchRow` (tested); amounts are still typed/approved/paid on the Sunday ta
 `calculateRow`, `sundayDutyFor` and `sundayLeavers`, the same as the tab. The header Download still
 hands over the server's flat `sunday.csv`. Test: `backend/test/sundayReportLayout.test.js`.
 
+### Clicking a Sunday tick opens the whole day (v2.80.2)
+
+Dinesh: *"need to chek by click oin put all time"*. `SundayDayDetail.jsx` (portalled modal, shared by
+`SundayRegister.jsx` and `SundayReport.jsx`): the four clock times, `readTimes` with the month's
+`lunch_paid`, worked against `sundayHoursFor` (full / short), and every punch of that day from
+`GET /punches/month` (the tab already fetched it; the report now fetches it once), each marked reader
+or phone with the existing `PunchPhotoButton`. `td.sun-open` cells only. Reads, never writes (tested
+in `sundayReportLayout.test.js`). Offline: says the punch record needs the server.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

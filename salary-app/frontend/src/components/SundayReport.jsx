@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { calculateRow, sundayDaysFromAttendance, sundayInSalary } from '../../../shared/calc.js';
 import { sundayDutyFor, sundayHoursFor, sundayLeavers } from '../../../shared/sundayDuty.js';
 import { formatDuration } from '../../../shared/timesheet.js';
@@ -7,7 +7,8 @@ import { printFooter } from '../brand.js';
 import { col, num, printReport } from '../printReport.js';
 import { saveCsv } from '../saveCsv.js';
 import { daysInMonth, isSunday, rupees, rupees2, weekday } from '../format.js';
-import { STANDALONE } from '../api.js';
+import { STANDALONE, api } from '../api.js';
+import SundayDayDetail from './SundayDayDetail.jsx';
 import ScrollFrame from './ScrollFrame.jsx';
 
 /**
@@ -38,6 +39,22 @@ export default function SundayReport({ payroll, title = 'Sunday working register
   const needsApproval = !STANDALONE && separate;
   const sundayHours = sundayHoursFor(period);
   const [q, setQ] = useState('');
+  const [openDay, setOpenDay] = useState(null);
+  /* Every punch of the month, once, so a clicked day can show them all
+     (v2.80.2). The offline file has no punch record and says so. */
+  const [punchRecord, setPunchRecord] = useState(STANDALONE ? null : {});
+  useEffect(() => {
+    if (STANDALONE) return undefined;
+    let alive = true;
+    const month = `${period.year}-${String(period.month).padStart(2, '0')}`;
+    api
+      .get(`/punches/month?month=${month}`)
+      .then((got) => alive && setPunchRecord(got?.punches || {}))
+      .catch(() => alive && setPunchRecord(null));
+    return () => {
+      alive = false;
+    };
+  }, [period.id, period.year, period.month]);
 
   const computed = useMemo(
     () =>
@@ -202,8 +219,12 @@ export default function SundayReport({ payroll, title = 'Sunday working register
         {notes.map((line) => (
           <li key={line}>{line}</li>
         ))}
+        <li>Click a tick to see every time and every punch of that day.</li>
         <li>To change an amount, approve it or tick it paid, open the Sunday tab - this report only shows it.</li>
       </ul>
+      {openDay ? (
+        <SundayDayDetail row={openDay.row} day={openDay.day} period={period} punches={punchRecord} onClose={() => setOpenDay(null)} />
+      ) : null}
       <ScrollFrame>
         <table className="sheet numbered sunday-report">
           <thead>
@@ -246,8 +267,9 @@ export default function SundayReport({ payroll, title = 'Sunday working register
                   return (
                     <td
                       key={d}
-                      className={`num${isSunday(period.year, period.month, d) ? ' sunday' : ''}`}
-                      title={c ? (c.times ? `${c.times} · ${formatDuration(c.worked)}` : 'no clock times on this day') : undefined}
+                      className={`num${isSunday(period.year, period.month, d) ? ' sunday' : ''}${c ? ' sun-open' : ''}`}
+                      title={c ? `${c.times ? `${c.times} · ${formatDuration(c.worked)}` : 'no clock times on this day'} - click for every punch` : undefined}
+                      onClick={c ? () => setOpenDay({ row: l.row, day: d }) : undefined}
                     >
                       {c ? (c.short ? '✓!' : '✓') : ''}
                       {c ? (

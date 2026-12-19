@@ -21,3 +21,15 @@ test('the report reads the same figures as the Sunday tab and changes nothing', 
   assert.match(src, /dates\.map\(\(d\) =>/);
   assert.match(src, /sun-hrs/);
 });
+
+test('a Sunday tick opens the whole day - every time and every punch - on both screens', () => {
+  const detail = strip(read('../../frontend/src/components/SundayDayDetail.jsx'));
+  assert.match(detail, /readTimes\(times, \{ deductLunch: !period\.lunch_paid \}\)/);
+  assert.match(detail, /punchTimes\(list\)/);
+  assert.doesNotMatch(detail, /api\.(post|patch|put|delete)/);
+  for (const file of ['SundayRegister.jsx', 'SundayReport.jsx']) {
+    const src = read(`../../frontend/src/components/${file}`);
+    assert.match(src, /<SundayDayDetail/, file);
+    assert.match(src, /onClick=\{(on|c) \? \(\) => setOpenDay\(/, file);
+  }
+});

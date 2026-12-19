@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.80.1';
+export const VERSION = '2.80.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.80.2',
+    date: '19 Dec 2026',
+    title: 'Click a Sunday tick to see every punch of that day',
+    items: [
+      '**On the Sunday tab and in Reports → Sunday working register, click a tick** to open that day: In, Lunch out, Lunch in and Out, the hours worked against the Sunday line (full day done, or how short), and every punch the readers and phones recorded that day.',
+      'A phone punch carries its photo button in the list. A day with no punch on record says its times were typed or imported.',
+      'It only shows the day - nothing is changed from the box.',
+    ],
+  },
   {
     version: '2.80.1',
     date: '19 Dec 2026',

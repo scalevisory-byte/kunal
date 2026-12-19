@@ -8974,3 +8974,18 @@ table.sheet.ly-months td.ly-covered {
   background: color-mix(in srgb, var(--line-soft) 70%, transparent);
   white-space: nowrap;
 }
+
+/* One Sunday opened from its tick (v2.80.2): the four times, the sum, every punch. */
+td.sun-open { cursor: pointer; }
+td.sun-open:hover { outline: 2px solid var(--brand); outline-offset: -2px; }
+.modal.sunday-day { width: min(32rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: 0.75rem; }
+.sdd-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.sdd-time { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 8px; }
+.sdd-time b { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.sdd-sum { margin: 0; }
+.sdd-ok { color: var(--ok, #2f7d32); }
+.sdd-punches h4 { margin: 0 0 0.35rem; font-size: 0.85rem; }
+.sdd-line { margin: 0 0 0.4rem; font-variant-numeric: tabular-nums; }
+.sdd-list { list-style: none; margin: 0 0 0.4rem; padding: 0; max-height: 14rem; overflow-y: auto; }
+.sdd-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .sdd-times { grid-template-columns: repeat(2, 1fr); } }
