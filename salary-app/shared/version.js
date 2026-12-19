@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.80.0';
+export const VERSION = '2.80.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.80.1',
+    date: '19 Dec 2026',
+    title: 'The Sunday working register report looks like the Sunday tab',
+    items: [
+      '**Reports → Sunday working register** now has a column for every Sunday and paid holiday, with a tick and the hours worked under it, then Days, Hours, Day rate, Amount, Approved, Paid by and Status - the same layout as the Sunday tab, instead of one "6, 13" cell.',
+      'A ✓! marks a day under the Sunday hour line; "no times" means nobody clocked that day. Print and Download CSV carry the same layout.',
+      'It only shows the register. Amounts are still typed, approved and ticked paid on the Sunday tab.',
+    ],
+  },
   {
     version: '2.80.0',
     date: '18 Dec 2026',

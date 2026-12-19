@@ -6843,6 +6843,18 @@ Aadhaar check digit, so it was a different number, not a typo. Two holes:
 - Not done: nothing reads the card image; the number is typed by the person checking.
   Tests: `backend/test/kycNumber.test.js`.
 
+### The Sunday working register report, in the Sunday tab's layout (v2.80.1)
+
+Dinesh, with the report and the Sunday tab side by side: *"report me sunday regsiter me bhi
+format change karo"*. Reports -> Sunday working register was the flat `sunday.csv` drawn by
+`CsvView` (one "6, 13" Dates cell). It is now `SundayReport.jsx` (`panel:sunday-register`): a
+column per Sunday and paid holiday with the tick and the hours under it, Days, Hours, Day rate,
+Amount, Approved, Paid by, Status, a search, a total row, and its own Print/CSV in that layout
+(the header Print is skipped for this report so there are not two). **Read only** - no api write,
+no `onPatchRow` (tested); amounts are still typed/approved/paid on the Sunday tab. It reads
+`calculateRow`, `sundayDutyFor` and `sundayLeavers`, the same as the tab. The header Download still
+hands over the server's flat `sunday.csv`. Test: `backend/test/sundayReportLayout.test.js`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

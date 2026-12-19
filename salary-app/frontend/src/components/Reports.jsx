@@ -1,4 +1,5 @@
 import SlipReport from './SlipReport.jsx';
+import SundayReport from './SundayReport.jsx';
 import { printFooter } from '../brand.js';
 import Leaving from './people/Leaving.jsx';
 import LeaveLedger from './LeaveLedger.jsx';
@@ -444,6 +445,9 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
     overtime: () => monthly((p) => <OvertimeReport payroll={p} />),
     'holiday-register': () => monthly((p) => <SundayHolidayReport payroll={p} only="holiday" />),
     'sunday-holiday-pay': () => monthly((p) => <SundayHolidayReport payroll={p} />),
+    /* The Sunday tab's own layout, read only (v2.80.1): a column per Sunday
+       and paid holiday with the tick and the hours, not the flat CSV. */
+    'sunday-register': () => monthly((p) => <SundayReport payroll={p} />),
     'bank-register': () => monthly((p) => <BankReport payroll={p} />),
     'cash-register': () => monthly((p) => <CashReport payroll={p} />),
     'salary-comparison': () => monthly((p) => <ComparisonReport payroll={p} filters={filters} />),
@@ -817,7 +821,7 @@ export default function Reports({ period, payroll, onReload, onGo, employees = [
                 * to print from it without a parser the standalone build
                 * cannot carry.
                 */}
-              {PANELS[open.id] && FILES[open.id] && (FILES[open.id][2] || FILES[open.id][0]).includes('.csv') && (
+              {PANELS[open.id] && FILES[open.id] && open.id !== 'sunday-register' && (FILES[open.id][2] || FILES[open.id][0]).includes('.csv') && (
                 <button
                   disabled={printing}
                   onClick={() => printOne(open)}

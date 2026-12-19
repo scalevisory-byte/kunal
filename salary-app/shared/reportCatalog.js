@@ -93,7 +93,7 @@ export const REPORTS = [
     { filters: ['month', 'company', 'department', 'employee'], at: 'panel:overtime',
       note: 'Hours over the month’s target and the overtime the payslip pays, person by person.' }),
   R('sunday-register', 'Sunday working register', 'attendance', 'ready',
-    { filters: ['month', 'company'], at: 'file:sunday' }),
+    { filters: ['month', 'company'], at: 'panel:sunday-register' }),
   R('holiday-register', 'Holiday working register', 'attendance', 'ready',
     { filters: ['month', 'company'], at: 'panel:holiday-register',
       note: 'Who worked a paid holiday, on which dates, at the day rate - paid on the Sunday register.' }),
