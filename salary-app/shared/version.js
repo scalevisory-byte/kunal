@@ -20,10 +20,20 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.81.0';
+export const VERSION = '2.81.1';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.81.1',
+    date: '24 Dec 2026',
+    title: 'Celebrations that move',
+    items: [
+      '**Each festival now has its own animation** on the dashboard card: diyas and sparkles float up at Diwali, snow and stars fall at Christmas, kites drift at Uttarayan, colours rain at Holi, the moon and stars at Eid. A birthday sends balloons up.',
+      '**On the festival day, the first look at the dashboard brings a shower across the whole screen** for a few seconds - once a day on each computer or phone. Staff logins get it too.',
+      'A phone or computer set to reduce motion gets it all standing still.',
+    ],
+  },
   {
     version: '2.81.0',
     date: '24 Dec 2026',

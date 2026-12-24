@@ -137,3 +137,19 @@ test('both dashboards carry the board, and neither writes anything', () => {
     assert.ok(!/api\.(post|put|patch|delete)\(/.test(read(f)), `${f} must not write`);
   }
 });
+
+test('each festival has its own moving pieces, and the motion stops for anybody who asked for less', async () => {
+  const { skyFor } = await import('../../shared/celebrations.js');
+  assert.equal(skyFor({ kind: 'festival', name: 'Deepavali' }).motion, 'rise');
+  assert.ok(skyFor({ kind: 'festival', name: 'Deepavali' }).pieces.includes('🪔'));
+  assert.ok(skyFor({ kind: 'festival', name: 'Xmas' }).pieces.includes('❄️'));
+  assert.ok(skyFor({ kind: 'festival', name: 'Uttarayan' }).pieces.includes('🪁'));
+  assert.ok(skyFor({ kind: 'birthday' }).pieces.includes('🎈'));
+  assert.ok(skyFor({ kind: 'festival', name: 'Office Day' }).pieces.length, 'an unknown one still gets confetti');
+  assert.match(read('frontend/src/components/CelebrationBoard.jsx'), /<FestiveSky /);
+  assert.match(read('frontend/src/components/my/MyCelebrations.jsx'), /<FestiveSky /);
+  const css = read('frontend/src/styles.css');
+  const at = css.indexOf('.fest-sky { display: none; }');
+  assert.ok(at > 0 && css.lastIndexOf('prefers-reduced-motion: reduce', at) > css.lastIndexOf('}\n}', at), 'hidden inside a reduce-motion block');
+  assert.ok(!/Math\.random/.test(read('frontend/src/components/FestiveSky.jsx').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'pieces must not jump on a re-render');
+});

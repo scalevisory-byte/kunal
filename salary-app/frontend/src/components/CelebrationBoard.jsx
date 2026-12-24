@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { companyOf, useBrand } from '../brand.js';
+import FestiveSky, { useBurst } from './FestiveSky.jsx';
 import { todayIso } from '../../../shared/today.js';
 import {
   LOOK_AHEAD_DAYS,
@@ -129,8 +130,11 @@ export default function CelebrationBoard({ periods = [], employees = [], company
   const festivalToday = [...board.today, ...board.coming].filter((ev) => ev.kind === 'festival' && ev.in_days <= 1);
   const peopleToday = board.today.filter((ev) => ev.kind !== 'festival');
 
+  const burst = useBurst(board.today.find((ev) => ev.kind === 'festival'), today);
+
   return (
     <section className="card fest-board">
+      {burst && <FestiveSky ev={burst} count={40} full />}
       <h2>
         <span aria-hidden="true">🎊</span> Festivals &amp; celebrations
         <span className="muted small"> today and the next {LOOK_AHEAD_DAYS} days</span>
@@ -140,6 +144,7 @@ export default function CelebrationBoard({ periods = [], employees = [], company
 
       {festivalToday.map((ev) => (
         <div key={`f${ev.name}${ev.date}`} className="fest-today festival">
+          <FestiveSky ev={ev} count={18} />
           <span className="fest-emoji" aria-hidden="true">{ev.emoji}</span>
           <div className="fest-body">
             <strong>{ev.in_days === 0 ? `${ev.greeting}!` : `${ev.greeting} - tomorrow`}</strong>
@@ -154,6 +159,7 @@ export default function CelebrationBoard({ periods = [], employees = [], company
         <div className="fest-people-today">
           {peopleToday.map((ev) => (
             <div key={`${ev.kind}${ev.id}`} className={`fest-today ${ev.kind}`}>
+              <FestiveSky ev={ev} count={10} />
               <span className="fest-emoji" aria-hidden="true">{eventTitle(ev).split(' ')[0]}</span>
               <div className="fest-body">
                 <strong>{eventTitle(ev).split(' ').slice(1).join(' ')}</strong>

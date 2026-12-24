@@ -6884,6 +6884,11 @@ under the office dashboard's filter strip; `my/MyCelebrations.jsx` on every staf
   (no dob, no age, no figure - tested); `self` off the login. Own birthday/anniversary → confetti
   popup once per day key per device (`salary-app-own-day-v1`).
 - Writes nothing. Tests: `backend/test/celebrationsBoard.test.js`.
+- **v2.81.1, *"halat chalta kuch banavo celebration"*:** `skyFor(ev)` (shared) gives each festival its
+  pieces and motion (fall / rise / drift); `FestiveSky.jsx` draws them CSS-only behind each today card
+  (positions by arithmetic, no Math.random). `useBurst` shows a full-window shower (portalled to body -
+  a card's filter would trap `fixed`) for ~7 s on the first look of a festival day, once per device
+  (`salary-app-fest-burst-v1`). `prefers-reduced-motion` hides it all.
 
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday

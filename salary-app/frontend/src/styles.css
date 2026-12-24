@@ -9022,3 +9022,46 @@ td.sun-open:hover { outline: 2px solid var(--brand); outline-offset: -2px; }
   .fest-today .fest-actions { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .fest-today.festival .fest-emoji { animation: none; } }
+
+/* v2.81.1 - things that move behind a celebration. */
+.fest-today { position: relative; overflow: hidden; isolation: isolate; }
+.fest-today > :not(.fest-sky) { position: relative; z-index: 1; }
+.fest-sky { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.fest-sky.full { position: fixed; z-index: 90; }
+.fest-sky i { position: absolute; font-style: normal; line-height: 1; opacity: 0;
+  animation-iteration-count: infinite; animation-timing-function: linear; will-change: transform, opacity; }
+.fest-sky.full i { animation-iteration-count: 2; }
+.fest-sky i.bit { width: 6px; height: 11px; border-radius: 2px; }
+.fest-sky.fall i { top: -2rem; animation-name: fest-fall; }
+.fest-sky.rise i { bottom: -2rem; animation-name: fest-rise; }
+.fest-sky.drift i { top: 30%; animation-name: fest-drift; }
+@keyframes fest-fall {
+  0% { transform: translateY(0) rotate(var(--tilt)); opacity: 0; }
+  10% { opacity: 0.85; }
+  90% { opacity: 0.85; }
+  100% { transform: translateY(var(--fest-h, 12rem)) translateX(1.5rem) rotate(calc(var(--tilt) + 300deg)); opacity: 0; }
+}
+@keyframes fest-rise {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translateY(calc(var(--fest-h, 12rem) * -0.5)) translateX(0.8rem) scale(1); }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(calc(var(--fest-h, 12rem) * -1)) translateX(-0.6rem) scale(1.05); opacity: 0; }
+}
+@keyframes fest-drift {
+  0% { transform: translate(-3rem, 0) rotate(-12deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translate(2rem, -1.2rem) rotate(10deg); }
+  85% { opacity: 0.9; }
+  100% { transform: translate(5rem, 0.6rem) rotate(-8deg); opacity: 0; }
+}
+.fest-sky.full { --fest-h: 110vh; }
+.fest-today.festival .fest-emoji { animation: celebrate-pop 0.6s ease-out both, fest-bob 2.4s ease-in-out 0.6s infinite; }
+.fest-today:not(.festival) .fest-emoji { animation: fest-bob 2.8s ease-in-out infinite; }
+@keyframes fest-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-6deg); } }
+.fest-today.festival { background-size: 200% 200%; animation: fest-glow 8s ease-in-out infinite; }
+@keyframes fest-glow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .fest-sky { display: none; }
+  .fest-today.festival, .fest-today .fest-emoji { animation: none !important; }
+}

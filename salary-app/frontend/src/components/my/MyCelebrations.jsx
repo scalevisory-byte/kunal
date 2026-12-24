@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { eventTitle, whenWords } from '../../../../shared/celebrations.js';
+import FestiveSky, { useBurst } from '../FestiveSky.jsx';
 
 /*
  * FESTIVALS AND CELEBRATIONS on a staff login's dashboard.
@@ -70,6 +71,7 @@ export default function MyCelebrations({ name }) {
     };
   }, []);
 
+  const burst = useBurst(board?.today?.find((ev) => ev.kind === 'festival'), board?.from);
   if (!board) return null;
   const festivals = [...board.today, ...board.coming].filter((ev) => ev.kind === 'festival' && ev.in_days <= 1);
   const people = [...board.today, ...board.coming].filter((ev) => ev.kind !== 'festival' && ev.in_days <= COLLEAGUE_DAYS);
@@ -86,6 +88,7 @@ export default function MyCelebrations({ name }) {
 
   return (
     <>
+      {burst && !party && <FestiveSky ev={burst} count={40} full />}
       {party && (
         <div className="modal-backdrop celebrate-backdrop" onClick={close}>
           <div className="confetti" aria-hidden="true">
@@ -118,6 +121,7 @@ export default function MyCelebrations({ name }) {
 
       {festivals.map((ev) => (
         <div key={`f${ev.name}${ev.date}`} className="fest-today festival my-fest">
+          <FestiveSky ev={ev} count={16} />
           <span className="fest-emoji" aria-hidden="true">{ev.emoji}</span>
           <div className="fest-body">
             <strong>{ev.in_days === 0 ? `${ev.greeting}!` : `${ev.greeting} - tomorrow`}</strong>

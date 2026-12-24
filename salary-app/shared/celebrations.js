@@ -275,3 +275,42 @@ export function wishText(ev, company = '') {
   }
   return `👋 A warm welcome to ${ev.name}${ev.designation ? `, who joins us as ${ev.designation}` : ''}!\n\nWe are glad to have you on the team.${sign}`;
 }
+
+/**
+ * WHAT MOVES ON THE CARD - "halta chalta kuch banavo".
+ *
+ * Each festival gets its own pieces and its own motion: snow and stars fall at
+ * Christmas, diyas and sparkles float up at Diwali, kites drift at Uttarayan,
+ * colour rains at Holi. A birthday sends balloons up. Unknown festivals get
+ * plain confetti. `motion` is one of fall | rise | drift; `colours` is for the
+ * plain confetti strips drawn beside the emoji.
+ */
+const SKIES = {
+  Christmas: { pieces: ['❄️', '⭐', '🎁', '❄️', '🔔'], motion: 'fall', colours: ['#ffffff', '#dc2626', '#16a34a'] },
+  Diwali: { pieces: ['🪔', '✨', '🎆', '🪔', '💫'], motion: 'rise', colours: ['#f59e0b', '#f97316', '#facc15'] },
+  Dhanteras: { pieces: ['🪙', '✨', '🪔'], motion: 'rise', colours: ['#f59e0b', '#facc15'] },
+  'Gujarati New Year': { pieces: ['✨', '🎆', '🪔', '🎇'], motion: 'rise', colours: ['#f59e0b', '#db2777'] },
+  Holi: { pieces: ['🎨', '💦', '🌈'], motion: 'fall', colours: ['#db2777', '#16a34a', '#2563eb', '#f59e0b', '#7c3aed'] },
+  'Makar Sankranti': { pieces: ['🪁', '🪁', '☀️', '🪁'], motion: 'drift', colours: ['#f97316', '#2563eb', '#db2777'] },
+  Navratri: { pieces: ['💃', '🪔', '✨', '🌺'], motion: 'rise', colours: ['#db2777', '#f59e0b'] },
+  'Eid-ul-Fitr': { pieces: ['🌙', '⭐', '✨'], motion: 'fall', colours: ['#16a34a', '#facc15'] },
+  'Eid-ul-Adha': { pieces: ['🌙', '⭐', '✨'], motion: 'fall', colours: ['#16a34a', '#facc15'] },
+  'Republic Day': { pieces: ['🇮🇳', '🎈', '✨'], motion: 'rise', colours: ['#f97316', '#ffffff', '#16a34a'] },
+  'Independence Day': { pieces: ['🇮🇳', '🪁', '🎈'], motion: 'rise', colours: ['#f97316', '#ffffff', '#16a34a'] },
+  'Raksha Bandhan': { pieces: ['🧵', '💛', '✨'], motion: 'fall', colours: ['#f59e0b', '#db2777'] },
+  'Ganesh Chaturthi': { pieces: ['🌺', '🪔', '✨'], motion: 'fall', colours: ['#f97316', '#db2777'] },
+  Janmashtami: { pieces: ['🦚', '🪈', '✨'], motion: 'drift', colours: ['#2563eb', '#facc15'] },
+};
+const PEOPLE_SKIES = {
+  birthday: { pieces: ['🎈', '🎈', '🎁', '🎈', '🎉'], motion: 'rise', colours: ['#db2777', '#2563eb', '#f59e0b'] },
+  anniversary: { pieces: ['🎉', '⭐', '🏆', '✨'], motion: 'fall', colours: ['#f59e0b', '#7c3aed', '#16a34a'] },
+  joined: { pieces: ['🌟', '👋', '✨'], motion: 'drift', colours: ['#2563eb', '#16a34a'] },
+};
+const PLAIN_SKY = { pieces: ['🎉', '✨', '🎊'], motion: 'fall', colours: ['#f5b301', '#1d4ed8', '#16a34a', '#db2777'] };
+
+export function skyFor(ev) {
+  if (!ev) return PLAIN_SKY;
+  if (ev.kind !== 'festival') return PEOPLE_SKIES[ev.kind] || PLAIN_SKY;
+  const name = matchFestival(ev.name)?.name || ev.name;
+  return SKIES[name] || PLAIN_SKY;
+}
