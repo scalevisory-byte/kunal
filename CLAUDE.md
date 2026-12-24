@@ -6864,6 +6864,27 @@ Dinesh: *"need to chek by click oin put all time"*. `SundayDayDetail.jsx` (porta
 or phone with the existing `PunchPhotoButton`. `td.sun-open` cells only. Reads, never writes (tested
 in `sundayReportLayout.test.js`). Offline: says the punch record needs the server.
 
+### Festival wishes and celebrations on both dashboards (v2.81.0) — `shared/celebrations.js`
+
+Dinesh: *"need all festival wishes and celebration on dashboard"*. `CelebrationBoard.jsx` sits right
+under the office dashboard's filter strip; `my/MyCelebrations.jsx` on every staff dashboard.
+- **A festival's date is never guessed** (the festivals.js rule): only holidays the office put on a
+  month (Attendance → Festivals & holidays) or the fixed-date ones. The office's date wins over the
+  calendar's for that year; the office's typed name is shown ("Uttarayan"), the wish comes from the list.
+- `WISHES` gives each festival an emoji, greeting and line; unknown names get "Happy <name>".
+- `celebrationBoard({ employees, holidays, today })` → today + next 30 days (`LOOK_AHEAD_DAYS`) of
+  festivals, birthdays, work anniversaries (a first day is a joining) and joinings (future ones too),
+  across a year end; 29 Feb kept on the 28th; drafts, inactive and leavers excluded.
+- A festival tomorrow is shown as the banner today ("Merry Christmas - tomorrow").
+- Office: every line has **Copy wish** / **WhatsApp** (`wishText`, signed "Team <company>"); a
+  birthday wish never states an age. Holidays fetched per period overlapping the window via the
+  existing `/periods/:id/holidays` (so the single file works); company filter honoured.
+- Staff: `GET /api/me/celebrations` - festivals NOT narrowed by religion (a wish is for everybody),
+  `off_for_you` says whether it is their holiday; colleagues by **name/designation/department only**
+  (no dob, no age, no figure - tested); `self` off the login. Own birthday/anniversary → confetti
+  popup once per day key per device (`salary-app-own-day-v1`).
+- Writes nothing. Tests: `backend/test/celebrationsBoard.test.js`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

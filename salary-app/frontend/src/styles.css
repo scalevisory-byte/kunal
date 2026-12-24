@@ -8989,3 +8989,36 @@ td.sun-open:hover { outline: 2px solid var(--brand); outline-offset: -2px; }
 .sdd-list { list-style: none; margin: 0 0 0.4rem; padding: 0; max-height: 14rem; overflow-y: auto; }
 .sdd-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .sdd-times { grid-template-columns: repeat(2, 1fr); } }
+
+/* v2.81.0 - festivals and celebrations on both dashboards. */
+.fest-board h2 { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
+.fest-board h2 .grow { flex: 1; }
+.fest-said { font-size: 0.78rem; color: var(--good, #15803d); font-weight: 500; }
+.fest-today { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 12px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 90%, var(--gold, #f5a524)); margin: 0.4rem 0; }
+.fest-today.festival { background: linear-gradient(110deg, color-mix(in srgb, var(--gold, #f5a524) 22%, var(--surface)),
+  color-mix(in srgb, var(--brand) 12%, var(--surface))); border-color: color-mix(in srgb, var(--gold, #f5a524) 45%, var(--line)); }
+.fest-today.festival strong { font-size: 1.15rem; }
+.fest-emoji { font-size: 2rem; line-height: 1; flex: none; }
+.fest-today.festival .fest-emoji { font-size: 2.6rem; animation: celebrate-pop 0.6s ease-out both; }
+.fest-body { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.fest-body strong, .fest-body span { white-space: normal; word-break: normal; }
+.fest-people-today { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: 0 0.6rem; }
+.fest-people-today .fest-actions { flex-direction: column; align-items: stretch; }
+.fest-actions { display: inline-flex; gap: 0.3rem; flex: none; }
+.fest-none { margin: 0.3rem 0 0.5rem; }
+.fest-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.fest-list li { display: grid; grid-template-columns: 6.5rem 5.5rem minmax(0, 1fr) minmax(0, 12rem) auto; gap: 0.6rem;
+  align-items: center; padding: 0.3rem 0; border-top: 1px solid var(--line-soft); }
+.fest-list li.festival .fest-what { font-weight: 600; }
+.fest-date { font-variant-numeric: tabular-nums; }
+.fest-what, .fest-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fest-foot { margin: 0.6rem 0 0; }
+@media (max-width: 760px) {
+  .fest-list li { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .fest-list li .fest-when, .fest-list li .fest-note { display: none; }
+  .fest-list li .fest-actions { grid-column: 2; }
+  .fest-today { grid-template-columns: auto minmax(0, 1fr); }
+  .fest-today .fest-actions { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .fest-today.festival .fest-emoji { animation: none; } }

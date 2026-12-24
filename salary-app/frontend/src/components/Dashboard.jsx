@@ -20,6 +20,7 @@ import { actionCenter } from '../../../shared/actionCenter.js';
 import { shiftOfMonth } from '../standardTimes.js';
 import DailyReport from './DailyReport.jsx';
 import StarOfMonth from './StarOfMonth.jsx';
+import CelebrationBoard from './CelebrationBoard.jsx';
 import { appraisalKindLabel } from '../../../shared/appraisal.js';
 import { dayStats } from '../../../shared/frontOffice.js';
 import { hoursForEmployee, shiftTimesFor } from '../../../shared/lateEarly.js';
@@ -1575,6 +1576,8 @@ export default function Dashboard({
           {companyName ? ` · ${companyName}` : ''} — every figure below follows these filters
         </span>
       </div>
+
+      <CelebrationBoard periods={periods} employees={employees} companyId={companyId} mayUse={mayUse} />
 
       <div className="kpi-band">
         {kpis.map((k) => (

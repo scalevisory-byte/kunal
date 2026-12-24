@@ -20,10 +20,22 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.80.2';
+export const VERSION = '2.81.0';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.81.0',
+    date: '24 Dec 2026',
+    title: 'Festival wishes and celebrations on the dashboard',
+    items: [
+      '**A Festivals & celebrations card at the top of the dashboard**: today\'s festival with its greeting, then every festival, birthday, work anniversary and new joiner in the next 30 days - across the month end.',
+      'Every line has **Copy wish** and **WhatsApp**, with the wish already written and signed with the company\'s name. A birthday wish never says anybody\'s age.',
+      '**On every staff login too**: the festival greeting on the day (and the day before), colleagues\' birthdays and anniversaries for the next fortnight, and a party on their own birthday or work anniversary. Colleagues are shown by name only - never a date of birth or a figure.',
+      'Festival dates are never guessed. Diwali, Eid, Holi and the rest appear once they are added under Attendance → Festivals & holidays; fixed-date days such as Republic Day and Christmas appear by themselves.',
+      'Nothing is marked or paid from it.',
+    ],
+  },
   {
     version: '2.80.2',
     date: '19 Dec 2026',

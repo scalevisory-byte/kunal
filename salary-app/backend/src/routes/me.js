@@ -82,6 +82,7 @@ import {
   selfProgress,
 } from '../../../shared/selfRecord.js';
 import { todayIso } from '../../../shared/today.js';
+import { celebrationBoard } from '../../../shared/celebrations.js';
 
 /**
  * The staff side: one person, their own records, and nothing else.
@@ -934,6 +935,57 @@ meRouter.get('/holidays', (req, res) => {
   }
   out.sort((a, b) => a.date.localeCompare(b.date));
   res.json({ holidays: out });
+});
+
+/**
+ * FESTIVALS AND CELEBRATIONS for a staff login's dashboard.
+ *
+ * Every festival the office put on a month (a wish goes to everybody, so these
+ * are NOT narrowed by religion - only `off_for_you` is), plus the fixed-date
+ * ones, plus colleagues' birthdays, work anniversaries and joinings.
+ *
+ * What travels about a colleague is a name, a designation and a department -
+ * NEVER a date of birth, an age, a salary or a number. `self` marks the
+ * person's own day, taken off the LOGIN.
+ */
+meRouter.get('/celebrations', (req, res) => {
+  const employee = getEmployee(req.employeeId);
+  if (!employee) return res.status(404).json({ error: 'not found' });
+  const mine = String(employee.religion || '').trim().toLowerCase();
+  const holidays = [];
+  for (const period of listPeriods()) {
+    for (const h of listHolidays(period.id)) {
+      holidays.push({
+        date: `${period.year}-${String(period.month).padStart(2, '0')}-${String(h.day).padStart(2, '0')}`,
+        name: h.name,
+        religions: h.religions || [],
+        code: h.code,
+        applied: !!h.applied_at,
+      });
+    }
+  }
+  const board = celebrationBoard({ employees: listEmployees({}), holidays, today: todayIso() });
+  const clean = (ev) => {
+    if (ev.kind === 'festival') {
+      const covers = ev.religions || [];
+      return {
+        kind: ev.kind, date: ev.date, in_days: ev.in_days, name: ev.name, emoji: ev.emoji,
+        greeting: ev.greeting, line: ev.line, religions: covers, holiday: ev.holiday,
+        off_for_you: ev.holiday && ev.from_office
+          && (!covers.length || covers.some((r) => String(r).trim().toLowerCase() === mine)),
+      };
+    }
+    return {
+      kind: ev.kind, date: ev.date, in_days: ev.in_days, name: ev.name,
+      designation: ev.designation, department: ev.department,
+      ...(ev.kind === 'anniversary' ? { years: ev.years } : {}),
+      self: ev.id === employee.id,
+    };
+  };
+  res.json({
+    from: board.from, to: board.to, days: board.days,
+    today: board.today.map(clean), coming: board.coming.map(clean),
+  });
 });
 
 /* ---------------- what is on their record ---------------- */
