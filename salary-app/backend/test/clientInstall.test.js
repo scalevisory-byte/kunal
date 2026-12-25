@@ -280,3 +280,14 @@ test('INSTALL holds its window open at the end, finished or failed', () => {
   assert.match(s, /\} catch \{[\s\S]*It did not finish/);
   assert.doesNotMatch(s, /throw "Missing:/);
 });
+
+test('an update zip names the install it is for, so two HRMS on one PC need no -TaskName', () => {
+  const u = fs.readFileSync(path.join(root, 'deploy/make-update.sh'), 'utf8');
+  assert.match(u, /printf 'HRMS\\r\\n' > "\$U\/FOR-TASK\.txt"/);
+  assert.match(u, /printf 'BNFHRMS\\r\\n' > "\$U\/FOR-TASK\.txt"/);
+  const s = ps('UPDATE.ps1');
+  const read = s.indexOf("'FOR-TASK.txt'");
+  const ask = s.indexOf('more than one HRMS task');
+  assert.ok(read > 0 && read < ask, 'the marker is read before it gives up and asks');
+  assert.match(s, /\$named -and \(Get-ScheduledTask -TaskName \$named/, 'only a task that really exists');
+});

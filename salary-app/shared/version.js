@@ -20,10 +20,18 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.81.1';
+export const VERSION = '2.81.2';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.81.2',
+    date: '25 Dec 2026',
+    title: 'The update knows which HRMS it is for',
+    items: [
+      '**An update zip now names the install it was built for**, so a computer running two HRMS no longer stops and asks which one to update. Typing -TaskName still works and still wins.',
+    ],
+  },
   {
     version: '2.81.1',
     date: '24 Dec 2026',

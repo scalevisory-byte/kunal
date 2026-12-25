@@ -57,6 +57,11 @@ U="$WORK/$TOP"
 mkdir -p "$U"
 cp -r "$HERE/backend/public" "$U/public-new"
 cp "$HERE/deploy/windows-local/UPDATE.ps1" "$U/"
+# Which install this zip is for (v2.81.2). The BNF server carries BOTH the
+# BOOKNFLY HRMS (task BNFHRMS) and Arrohan's (task HRMS), and UPDATE.ps1 used
+# to stop and ask every time. The zip already knows which one it was built
+# for, so it says so; -TaskName still wins.
+if [ "$CLIENT" = true ]; then printf 'HRMS\r\n' > "$U/FOR-TASK.txt"; else printf 'BNFHRMS\r\n' > "$U/FOR-TASK.txt"; fi
 # The one-off jobs ride along so they are to hand on the server when they are
 # wanted, rather than being hunted for in a zip from three months ago. None
 # of them runs by itself: UPDATE.ps1 is the only thing anybody is told to

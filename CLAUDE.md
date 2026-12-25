@@ -6890,6 +6890,13 @@ under the office dashboard's filter strip; `my/MyCelebrations.jsx` on every staf
   a card's filter would trap `fixed`) for ~7 s on the first look of a festival day, once per device
   (`salary-app-fest-burst-v1`). `prefers-reduced-motion` hides it all.
 
+### An update zip names its install (v2.81.2)
+
+UPDATE.ps1 stopped on the BNF server every time (*"more than one HRMS task: BNFHRMS, HRMS"*).
+`make-update.sh` now writes `FOR-TASK.txt` into the zip (`BNFHRMS`, or `HRMS` with `--client`);
+UPDATE.ps1 reads it before the two-task check and uses it only if that task exists. `-TaskName`
+still wins. Zips built before v2.81.2 still need `-TaskName BNFHRMS`.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

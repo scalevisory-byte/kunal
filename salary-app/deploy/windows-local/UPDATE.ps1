@@ -112,6 +112,19 @@ try {
   # than one copy of the app on this server (an older attempt is still
   # lying about), and updating the wrong one changes nothing while
   # reporting success - which is worse than failing.
+  # The update zip names the install it was built for (FOR-TASK.txt): the
+  # BOOKNFLY zip says BNFHRMS, a client zip says HRMS. Used only when that
+  # task really exists here; -TaskName typed by hand still wins.
+  if (-not $TaskName) {
+    $forFile = Join-Path $here 'FOR-TASK.txt'
+    if (Test-Path $forFile) {
+      $named = ((Get-Content $forFile -Raw) -replace '[^A-Za-z0-9_-]', '')
+      if ($named -and (Get-ScheduledTask -TaskName $named -ErrorAction SilentlyContinue)) {
+        $TaskName = $named
+        Write-Host "This zip is for the task: $TaskName"
+      }
+    }
+  }
   if (-not $TaskName) {
     $known = @('BNFHRMS', 'HRMS') | Where-Object { Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue }
     $known = @($known)
