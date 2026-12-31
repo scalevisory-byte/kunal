@@ -6904,6 +6904,16 @@ with **`wish_only: true`**: it reaches the celebration board (named `New Year <y
 and rising animation) but `fixedFestivalsIn` skips it, so the Festivals panel never offers it as a
 one-click paid holiday. An office that closes types it in like any other holiday.
 
+### Next month opens from the 20th, so leave can be applied for (v2.81.4)
+
+Dinesh on 31 Dec: *"leave me apply me nahi aa raha tha 2027"*. A leave request belongs to a period
+and the staff form lists only months that exist; January did not. `PeriodBar.jsx` now offers
+**Open <next month>** from the 20th once the calendar month exists (`offerNext`), with a confirm
+saying it has not started. `App.jsx` does NOT switch the office onto a month opened ahead.
+**The grid fills nothing in a month that has not started** (`notStarted` in `Attendance.jsx`) -
+the v1.91 "marked ahead" bug would otherwise come back. Punch feeds, auto-absent and auto-double
+already only write into the calendar month / past days.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

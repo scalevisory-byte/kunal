@@ -3728,7 +3728,8 @@ test('FILLING BLANK DAYS AS PRESENT STOPS AT TODAY', () => {
    * than cosmetic: a day marked P is a day that owes its nine hours.
    *
    * In a past month `todayDay` is 0 and the whole month fills, which is
-   * right - a closed month is written up after the fact.
+   * right - a closed month is written up after the fact. A month that has not
+   * started (it can be opened early, v2.81.4) fills nothing.
    */
   const code = src('components/Attendance.jsx')
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -3736,8 +3737,8 @@ test('FILLING BLANK DAYS AS PRESENT STOPS AT TODAY', () => {
 
   assert.match(
     code,
-    /const fillableDays = useMemo\(\s*\(\) => \(todayDay \? dayList\.filter\(\(d\) => d <= todayDay\) : dayList\)/,
-    'the blank-fill must be bounded by today, and unbounded in a month that is not this one',
+    /const fillableDays = useMemo\(\s*\(\) => \(notStarted \? \[\] : todayDay \? dayList\.filter\(\(d\) => d <= todayDay\) : dayList\)/,
+    'the blank-fill must be bounded by today, fill nothing in a month not yet started, and fill a past month whole',
   );
 
   // Both blank-fills must walk that list, not the whole month.

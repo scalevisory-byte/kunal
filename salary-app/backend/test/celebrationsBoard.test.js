@@ -169,3 +169,13 @@ test('New Year is on the board with its year, and is never offered as a holiday'
   assert.equal(matchFestival('Gujarati New Year').name, 'Gujarati New Year');
   assert.equal(matchFestival('Parsi New Year').name, 'Navroz');
 });
+
+test('next month can be opened from the 20th, and a month not yet started fills nothing', () => {
+  const read = (f) => fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'frontend', 'src', f), 'utf8');
+  const bar = read('components/PeriodBar.jsx');
+  assert.match(bar, /now\.getDate\(\) >= 20 && !has\(nextYear, nextMonth\)/);
+  const grid = read('components/Attendance.jsx');
+  assert.match(grid, /notStarted \? \[\] :/, 'a month that has not started is never filled ahead');
+  const app = read('App.jsx');
+  assert.match(app, /if \(!ahead\) setPeriodId\(created\.id\)/, 'the office stays on its month');
+});

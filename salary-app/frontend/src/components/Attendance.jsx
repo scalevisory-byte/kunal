@@ -125,12 +125,19 @@ export default function Attendance({ period, rows, codes, onSave, locked, onGo }
    * nobody notices. On the monthly-hours rule it is worse than cosmetic: a
    * day marked P is a day that owes its hours.
    *
-   * In a past or future month `todayDay` is 0 and the whole month fills, which
-   * is right - a closed month is being written up after the fact.
+   * In a past month `todayDay` is 0 and the whole month fills, which is right -
+   * a closed month is being written up after the fact. A month that has NOT
+   * STARTED fills nothing (v2.81.4): it can now be opened a few days early so
+   * staff can apply for leave in it, and marking it Present ahead is the very
+   * thing this bound exists to stop.
    */
+  const notStarted = useMemo(() => {
+    const now = new Date();
+    return Number(period.year) * 12 + Number(period.month) > now.getFullYear() * 12 + now.getMonth() + 1;
+  }, [period.year, period.month]);
   const fillableDays = useMemo(
-    () => (todayDay ? dayList.filter((d) => d <= todayDay) : dayList),
-    [dayList, todayDay]
+    () => (notStarted ? [] : todayDay ? dayList.filter((d) => d <= todayDay) : dayList),
+    [dayList, todayDay, notStarted]
   );
   const daysAhead = dayList.length - fillableDays.length;
 

@@ -87,10 +87,23 @@ export default function PeriodBar({
    * because a figure somebody changed there should not quietly go back to
    * the default; everything else is what any new month starts on.
    */
-  const thisYear = now.getFullYear();
-  const thisMonth = now.getMonth() + 1;
-  const calendarMonthMissing =
-    periods.length > 0 && !periods.some((p) => Number(p.year) === thisYear && Number(p.month) === thisMonth);
+  /*
+   * WHICH MONTH THE BUTTON OFFERS. The calendar's month while it is missing;
+   * otherwise, from the 20th, NEXT month (v2.81.4) - staff could not apply for
+   * leave in January on the 31st of December, because a leave application
+   * belongs to a month and January did not exist yet. Opening it early writes
+   * no attendance: the grid will not fill a month that has not started, and
+   * the punch feeds only ever write into the calendar's month.
+   */
+  const has = (y, m) => periods.some((p) => Number(p.year) === y && Number(p.month) === m);
+  const calYear = now.getFullYear();
+  const calMonth = now.getMonth() + 1;
+  const nextYear = calMonth === 12 ? calYear + 1 : calYear;
+  const nextMonth = calMonth === 12 ? 1 : calMonth + 1;
+  const offerNext = periods.length > 0 && has(calYear, calMonth) && now.getDate() >= 20 && !has(nextYear, nextMonth);
+  const thisYear = offerNext ? nextYear : calYear;
+  const thisMonth = offerNext ? nextMonth : calMonth;
+  const calendarMonthMissing = offerNext || (periods.length > 0 && !has(calYear, calMonth));
   const newest = periods.reduce(
     (best, p) => (!best || p.year * 12 + p.month > best.year * 12 + best.month ? p : best),
     null
@@ -99,6 +112,7 @@ export default function PeriodBar({
   const openThisMonth = async () => {
     const ok = window.confirm(
       `Open ${thisMonthName}?\n\nEverybody on the staff list goes onto it. ` +
+        (offerNext ? 'It has not started yet: nothing is marked in it until its days come, but staff can apply for leave in it straight away. ' : '') +
         `${newest ? `${newest.label} stays exactly as it is. ` : ''}` +
         'It is paid on 26 working days' +
         (newest ? `, ${newest.hours_per_day || 9} hours a day, PT as in ${newest.label}.` : '.')
@@ -176,7 +190,9 @@ export default function PeriodBar({
         <button
           className="primary open-this-month"
           onClick={openThisMonth}
-          title={`${thisMonthName} has started and has not been opened yet`}
+          title={offerNext
+            ? `${thisMonthName} starts soon - open it now so staff can apply for leave in it`
+            : `${thisMonthName} has started and has not been opened yet`}
         >
           Open {thisMonthName}
         </button>

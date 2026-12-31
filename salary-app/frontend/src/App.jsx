@@ -644,7 +644,11 @@ function Shell() {
   const createPeriod = async (body) => {
     const created = await api.post('/periods', body);
     await loadPeriods();
-    setPeriodId(created.id);
+    /* A month opened ahead of time (v2.81.4) is for staff to apply for leave
+       in - the office stays on the month it is working in. */
+    const now = new Date();
+    const ahead = Number(body.year) * 12 + Number(body.month) > now.getFullYear() * 12 + now.getMonth() + 1;
+    if (!ahead) setPeriodId(created.id);
     return created;
   };
 

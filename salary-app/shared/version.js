@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.81.3';
+export const VERSION = '2.81.4';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.81.4',
+    date: '31 Dec 2026',
+    title: 'Next month opens a few days early, so leave can be applied for',
+    items: [
+      '**From the 20th, the month picker offers to open next month.** Staff could not apply for leave in a month that had not been opened yet; now the office opens it a few days ahead and the leave form lists it straight away.',
+      'Opening it early marks nobody: Mark everyone Present fills nothing in a month that has not started, and the office stays on the month it is working in.',
+    ],
+  },
   {
     version: '2.81.3',
     date: '31 Dec 2026',
