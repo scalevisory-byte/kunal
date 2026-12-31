@@ -6897,6 +6897,13 @@ UPDATE.ps1 stopped on the BNF server every time (*"more than one HRMS task: BNFH
 UPDATE.ps1 reads it before the two-task check and uses it only if that task exists. `-TaskName`
 still wins. Zips built before v2.81.2 still need `-TaskName BNFHRMS`.
 
+### New Year on the celebration board (v2.81.3)
+
+Dinesh, off the board on 31 Dec: *"2027 ad nahi he isme"*. `New Year` is a fixed festival (1 Jan)
+with **`wish_only: true`**: it reaches the celebration board (named `New Year <year>`, its own wish
+and rising animation) but `fixedFestivalsIn` skips it, so the Festivals panel never offers it as a
+one-click paid holiday. An office that closes types it in like any other holiday.
+
 ## Open questions put to Dinesh and still unanswered
 1. **PT on Sunday pay** — the sheet charges PT on the month's gross, which excludes Sunday
    pay. Including it would move exactly two people in April (Mahesh Shinde, Riya Pal) and

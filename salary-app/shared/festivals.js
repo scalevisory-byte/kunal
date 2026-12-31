@@ -54,6 +54,11 @@ export const FESTIVALS = [
   { name: 'Independence Day', religions: [], fixed: { month: 8, day: 15 } },
   { name: 'Gandhi Jayanti', aliases: ['Gandhi Jayanthi'], religions: [], fixed: { month: 10, day: 2 } },
   { name: 'Labour Day', aliases: ['May Day'], religions: [], fixed: { month: 5, day: 1 } },
+  // New Year's Day (v2.81.3). On the celebration board for everybody, but NOT
+  // offered as a one-click holiday: most offices work on 1 January, and a
+  // suggested paid holiday nobody decided on is a day's pay nobody decided on.
+  // An office that does close types it in like any other holiday.
+  { name: 'New Year', aliases: ["New Year's Day", 'Happy New Year', 'New Years Day'], religions: [], fixed: { month: 1, day: 1 }, wish_only: true },
   {
     name: 'Makar Sankranti',
     aliases: ['Uttarayan', 'Uttrayan', 'Sankranti', 'Pongal', 'Kite festival'],
@@ -153,7 +158,7 @@ export function festivalNames() {
 
 /** The ones whose date genuinely does not move, for a given month. */
 export function fixedFestivalsIn(month) {
-  return FESTIVALS.filter((f) => f.fixed?.month === Number(month));
+  return FESTIVALS.filter((f) => f.fixed?.month === Number(month) && !f.wish_only);
 }
 
 /**

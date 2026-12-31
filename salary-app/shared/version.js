@@ -20,10 +20,19 @@
  * now do that they could not before. Anything that moved money says so.
  */
 
-export const VERSION = '2.81.2';
+export const VERSION = '2.81.3';
 
 /** Newest first. The first entry is what `VERSION` names. */
 export const CHANGELOG = [
+  {
+    version: '2.81.3',
+    date: '31 Dec 2026',
+    title: 'New Year on the celebration board',
+    items: [
+      '**New Year now shows on the dashboard** with its year (New Year 2027), its own wish and animation, on the office dashboard and every staff login.',
+      'It is only a wish, not a holiday: it is never offered as a one-click paid holiday. An office that closes on 1 January adds it under Attendance like any other holiday.',
+    ],
+  },
   {
     version: '2.81.2',
     date: '25 Dec 2026',

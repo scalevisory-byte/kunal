@@ -59,7 +59,7 @@ test('a lunar festival is never guessed; a fixed one appears by itself; the offi
 
   const dec = festivalsBetween([], '2026-12-24', '2027-01-30');
   assert.deepEqual(dec.map((f) => [f.date, f.name]), [
-    ['2026-12-25', 'Christmas'], ['2027-01-14', 'Makar Sankranti'], ['2027-01-26', 'Republic Day'],
+    ['2026-12-25', 'Christmas'], ['2027-01-01', 'New Year 2027'], ['2027-01-14', 'Makar Sankranti'], ['2027-01-26', 'Republic Day'],
   ]);
 
   const office = festivalsBetween(
@@ -152,4 +152,20 @@ test('each festival has its own moving pieces, and the motion stops for anybody 
   const at = css.indexOf('.fest-sky { display: none; }');
   assert.ok(at > 0 && css.lastIndexOf('prefers-reduced-motion: reduce', at) > css.lastIndexOf('}\n}', at), 'hidden inside a reduce-motion block');
   assert.ok(!/Math\.random/.test(read('frontend/src/components/FestiveSky.jsx').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'pieces must not jump on a re-render');
+});
+
+test('New Year is on the board with its year, and is never offered as a holiday', async () => {
+  const { celebrationBoard, skyFor, wishText } = await import('../../shared/celebrations.js');
+  const { fixedFestivalsIn, matchFestival } = await import('../../shared/festivals.js');
+  const board = celebrationBoard({ employees: [], holidays: [], today: '2026-12-31' });
+  const ny = [...board.today, ...board.coming].find((e) => e.kind === 'festival' && /New Year/.test(e.name));
+  assert.ok(ny, 'New Year 2027 is on the board on 31 December');
+  assert.equal(ny.name, 'New Year 2027');
+  assert.equal(ny.date, '2027-01-01');
+  assert.equal(ny.holiday, false);
+  assert.equal(skyFor(ny).motion, 'rise');
+  assert.match(wishText(ny, 'Acme'), /Happy New Year 2027/);
+  assert.ok(!fixedFestivalsIn(1).some((f) => f.name === 'New Year'), 'not a one-click holiday for January');
+  assert.equal(matchFestival('Gujarati New Year').name, 'Gujarati New Year');
+  assert.equal(matchFestival('Parsi New Year').name, 'Navroz');
 });

@@ -60,6 +60,7 @@ const validIso = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v || ''));
  * still gets a plain "Happy <name>" rather than nothing.
  */
 const WISHES = {
+  'New Year': ['🎉', 'Happy New Year', 'Wishing you and your family a happy, healthy and successful year ahead.'],
   'Republic Day': ['🇮🇳', 'Happy Republic Day', 'Proud of our Constitution and of everybody who makes this country work.'],
   'Independence Day': ['🇮🇳', 'Happy Independence Day', 'Celebrating the freedom we share. Jai Hind!'],
   'Gandhi Jayanti': ['🕊️', 'Remembering Bapu on Gandhi Jayanti', 'Truth, simplicity and non-violence - his lessons still lead the way.'],
@@ -155,6 +156,8 @@ export function festivalsBetween(holidays = [], from, to) {
         kind: 'festival',
         date,
         ...festivalWish(f.name),
+        // New Year carries the year it starts: "New Year 2027".
+        ...(f.name === 'New Year' ? { name: `New Year ${y}`, greeting: `Happy New Year ${y}` } : {}),
         religions: f.religions || [],
         holiday: false,
         from_office: false,
@@ -286,6 +289,7 @@ export function wishText(ev, company = '') {
  * plain confetti strips drawn beside the emoji.
  */
 const SKIES = {
+  'New Year': { pieces: ['🎆', '🎉', '✨', '🎇', '🥳'], motion: 'rise', colours: ['#f59e0b', '#2563eb', '#db2777', '#16a34a'] },
   Christmas: { pieces: ['❄️', '⭐', '🎁', '❄️', '🔔'], motion: 'fall', colours: ['#ffffff', '#dc2626', '#16a34a'] },
   Diwali: { pieces: ['🪔', '✨', '🎆', '🪔', '💫'], motion: 'rise', colours: ['#f59e0b', '#f97316', '#facc15'] },
   Dhanteras: { pieces: ['🪙', '✨', '🪔'], motion: 'rise', colours: ['#f59e0b', '#facc15'] },
